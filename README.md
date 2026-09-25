@@ -7,7 +7,7 @@
 | Team Member Name | Email Address       |
 |------------------|---------------------|
 | [Name 1]         | [Email 1]           |
-| [Name 2]         | [Email 2]           |
+| Dimitris Deliakidis    | ddelias@engineering.upenn.edu  |
 | [Name 3]         | [Email 3]           |
 | [Name 4]         | [Email 4]           |
 
