@@ -4,12 +4,12 @@
 
 **Team Name:** AquaTap
 
-| Team Member Name | Email Address       |
-|------------------|---------------------|
-|Reider McFeely        | reiderm@engineering.upenn.edu     |
-|Dimitris Deliakidis  | ddelias@engineering.upenn.edu    |
-| [Name 3]         | [Email 3]           |
-| [Name 4]         | [Email 4]           |
+| Team Member Name    | Email Address                 |
+| ------------------- | ----------------------------- |
+| Reider McFeely      | reiderm@engineering.upenn.edu |
+| Dimitris Deliakidis | ddelias@engineering.upenn.edu |
+| Aktilek Skakova     | skakova@engineering.upenn.edu |
+| [Name 4]            | [Email 4]                     |
 
 **GitHub Repository URL:**
 
@@ -24,12 +24,12 @@ AquaTap detects the approaching pool wall and alerts a blind or low-vision swimm
 
 Haptic cue sequence:
 
-| Stage | Situation | Cue |
-|---|---|---|
-| 1 | Normal swim | None |
-| 2 | Wall enters warning zone | Slow vibration |
-| 3 | Distance decreasing | Faster vibration |
-| 4 | Prepare to turn or stop | Strongest / continuous cue |
+| Stage | Situation                | Cue                        |
+| ----- | ------------------------ | -------------------------- |
+| 1     | Normal swim              | None                       |
+| 2     | Wall enters warning zone | Slow vibration             |
+| 3     | Distance decreasing      | Faster vibration           |
+| 4     | Prepare to turn or stop  | Strongest / continuous cue |
 
 No camera, no tapper, no audio: the alert is silent and automatic.
 
@@ -37,31 +37,31 @@ No camera, no tapper, no audio: the alert is silent and automatic.
 
 **Beachhead:** adaptive swim programs and university rec centers, for training and lap swim (not competition). Competition rules still require tappers for the most visually impaired classes; daily training is where the tapper bottleneck hurts most.
 
-| Segment | Who | Notes |
-|---|---|---|
-| Primary user | Blind and low-vision swimmers | Recreational, fitness, and training athletes who want to swim laps without a tapper |
-| Secondary user | Adaptive swim coaches and instructors | Configure alerts through a BLE app; freed from tapping to actually coach |
-| Buyer | Organizations and individuals | Adaptive sports programs, swim clubs, rec centers, rehab facilities; swimmers and families |
+| Segment        | Who                                   | Notes                                                                                      |
+| -------------- | ------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Primary user   | Blind and low-vision swimmers         | Recreational, fitness, and training athletes who want to swim laps without a tapper        |
+| Secondary user | Adaptive swim coaches and instructors | Configure alerts through a BLE app; freed from tapping to actually coach                   |
+| Buyer          | Organizations and individuals         | Adaptive sports programs, swim clubs, rec centers, rehab facilities; swimmers and families |
 
 **Market sizing** (pricing assumption: $199 kit = wearable + purchased wall beacon; BOM ≈ $70–100 at prototype volumes, to be re-costed with the beacon's purchase price):
 
-| | Value | Basis |
-|---|---|---|
-| TAM | $215M | 1.08M blind Americans [1] × $199 (broad one-time ceiling) |
-| SAM | $10.7M | Assume 5% swim regularly or through a program → 54,000 kits × $199 (to validate in interviews) |
-| Year-1 SOM | $60K | 300 kits (~30 organizations × 10 kits) × $199 (planning goal, not a forecast) |
+|            | Value                                                                                                     | Basis |
+| ---------- | --------------------------------------------------------------------------------------------------------- | ----- |
+| TAM        | $215M | 1.08M blind Americans [1] × $199 (broad one-time ceiling)                                        |       |
+| SAM        | $10.7M | Assume 5% swim regularly or through a program → 54,000 kits × $199 (to validate in interviews) |       |
+| Year-1 SOM | $60K | 300 kits (~30 organizations × 10 kits) × $199 (planning goal, not a forecast)                    |       |
 
 [1] NORC / JAMA Ophthalmology, US prevalence of visual acuity loss and blindness (2017 est.): 7.08M with vision loss, 1.08M blind.
 
 **Competitive landscape:**
 
-| Option | How it works | Automatic? | Gap |
-|---|---|---|---|
-| Human tapper | Coach taps swimmer with a foam pole | No | Needs a trained person every session; bad timing → injury or DQ |
-| Samsung Blind Cap | Coach presses app button → cap vibrates | No | Still coach-triggered; never sold commercially |
-| Optic (Loughborough) | Wall unit + goggle wearable, bone-conduction audio | Yes | Student concept, not on market |
-| HydroSight | Ultrasonic sensing, audio cue | Yes | Licensing stage; audio only |
-| **AquaTap** | Purchased wall beacon + wearable, graded haptic alert | **Yes** | **Silent, automatic, swimmer trains solo** |
+| Option               | How it works                                          | Automatic?    | Gap                                                              |
+| -------------------- | ----------------------------------------------------- | ------------- | ---------------------------------------------------------------- |
+| Human tapper         | Coach taps swimmer with a foam pole                   | No            | Needs a trained person every session; bad timing → injury or DQ |
+| Samsung Blind Cap    | Coach presses app button → cap vibrates              | No            | Still coach-triggered; never sold commercially                   |
+| Optic (Loughborough) | Wall unit + goggle wearable, bone-conduction audio    | Yes           | Student concept, not on market                                   |
+| HydroSight           | Ultrasonic sensing, audio cue                         | Yes           | Licensing stage; audio only                                      |
+| **AquaTap**    | Purchased wall beacon + wearable, graded haptic alert | **Yes** | **Silent, automatic, swimmer trains solo**                 |
 
 ### Stakeholders
 
@@ -148,14 +148,14 @@ Draft targets. Wearable firmware runs Zephyr RTOS on the Nordic MCU.
 
 ![AquaTap development timeline](docs/images/development_timeline.png)
 
-| Date | Course milestone | AquaTap work |
-|---|---|---|
-| Sep 28 | Pitch #1 | Concept, market, and competitive analysis |
-| Oct 12 | Wireless demo + secure FW update | BLE and acoustic link on the bench rig; secure OTA (DFU); beacon purchased and tested |
-| Oct 19 | CI pipeline + peripheral TDD | Ultrasonic, IMU, and haptic driver unit tests running in CI |
-| Nov 2 | Pitch #2 | Refined concept with interview findings; pricing and BOM including the purchased beacon |
-| Nov 9 | HIL testing + AI | HIL rig with simulated wall echo; waterproof enclosure and power |
-| Nov 16 | Fleet management | OTA and telemetry for multi-unit pools |
-| Nov 23 | Stakeholder meeting | Interviews with swimmers, coaches, and pool operators complete |
-| Dec 7 | Demo Day: MVP + pitch | Wearable + purchased beacon working in pool trials |
-| Dec 12 | Final report (website) | |
+| Date   | Course milestone                 | AquaTap work                                                                            |
+| ------ | -------------------------------- | --------------------------------------------------------------------------------------- |
+| Sep 28 | Pitch #1                         | Concept, market, and competitive analysis                                               |
+| Oct 12 | Wireless demo + secure FW update | BLE and acoustic link on the bench rig; secure OTA (DFU); beacon purchased and tested   |
+| Oct 19 | CI pipeline + peripheral TDD     | Ultrasonic, IMU, and haptic driver unit tests running in CI                             |
+| Nov 2  | Pitch #2                         | Refined concept with interview findings; pricing and BOM including the purchased beacon |
+| Nov 9  | HIL testing + AI                 | HIL rig with simulated wall echo; waterproof enclosure and power                        |
+| Nov 16 | Fleet management                 | OTA and telemetry for multi-unit pools                                                  |
+| Nov 23 | Stakeholder meeting              | Interviews with swimmers, coaches, and pool operators complete                          |
+| Dec 7  | Demo Day: MVP + pitch            | Wearable + purchased beacon working in pool trials                                      |
+| Dec 12 | Final report (website)           |                                                                                         |
