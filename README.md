@@ -9,7 +9,7 @@
 | Reider McFeely      | reiderm@engineering.upenn.edu |
 | Dimitris Deliakidis | ddelias@engineering.upenn.edu |
 | Aktilek Skakova     | skakova@engineering.upenn.edu |
-| [Name 4]            | [Email 4]                     |
+| Talal Ammache       | tammache@engineering.upenn.edu|
 
 **GitHub Repository URL:**
 
