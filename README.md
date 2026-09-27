@@ -11,7 +11,7 @@
 | Aktilek Skakova     | skakova@engineering.upenn.edu |
 | Talal Ammache       | tammache@engineering.upenn.edu|
 
-**GitHub Repository URL:**
+**GitHub Repository URL:** https://github.com/ese5180/IoT_Venture_Project
 
 ## Concept Development
 
