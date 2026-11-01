@@ -57,3 +57,47 @@ A successful build does not establish that these hardware checks passed.
 - `src/main.c`: application startup and cooperative 10 ms loop.
 - `src/board_io.c`: heartbeat and debounced button input using board aliases.
 - `include/`: application interfaces.
+
+## Alert policy
+
+`src/alert.c` contains the hardware-independent alert state machine. It is
+compiled into the application but is not yet called by the board bring-up loop;
+the next chunk will connect sensor input and haptic output interfaces.
+
+Pass the previous state, distance in millimeters, measurement validity, and
+sample age in milliseconds to `alert_update()`. Initialize the state to
+`ALERT_SENSOR_FAULT`. Call on every application tick, even without a new sample,
+so a disconnected sensor eventually faults. The sensor backend is responsible
+for marking unusable measurements invalid.
+
+| State | Entry condition | Retreat / recovery |
+| --- | --- | --- |
+| `CLEAR` | Fresh, valid distance above 1500 mm, with no retained warning | Enters `APPROACHING` at 1500 mm or closer |
+| `APPROACHING` | Fresh, valid distance at or below 1500 mm and outside the near zone | Clears only above 1600 mm |
+| `NEAR` | Fresh, valid distance at or below 750 mm | Leaves only above 850 mm |
+| `SENSOR_FAULT` | Invalid measurement, negative sample age, or age of 500 ms or more | A fresh valid measurement determines the new state |
+
+Escalation is immediate, including a jump from `CLEAR` to `NEAR`. The 100 mm
+retreat hysteresis avoids flickering between warnings when measurements jitter.
+A large retreat can go directly from `NEAR` to `CLEAR`. Fault detection takes
+priority over every distance zone. These are initial tabletop-demo values, not
+validated swimming thresholds; constants live in `include/alert.h`.
+
+### Test the policy without a board
+
+From the activated Zephyr workspace, using the paths above:
+
+```powershell
+west build -p always -b qemu_cortex_m3 -d "$aquatapRepo/build/alert-tests" "$aquatapRepo/firmware/tests/alert"
+west build -d "$aquatapRepo/build/alert-tests" -t run
+```
+
+QEMU must be installed and discoverable. If configuration cannot find it, append
+`-DQEMU="C:/Program Files/qemu/qemu-system-arm.exe"` to the build command, adjusted
+for your installation. The run target uses that cached executable.
+
+Expect six passing tests and `PROJECT EXECUTION SUCCESSFUL`. The tests cover
+inclusive thresholds, retreat hysteresis, large distance changes, stale/invalid
+and future-dated samples, recovery, and jitter around both thresholds. They
+exercise the same `src/alert.c` used by the firmware; they do not test GPIOs or
+physical sensors. If QEMU stays open after the summary, exit with Ctrl+A then X.
