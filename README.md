@@ -77,12 +77,12 @@ Stakeholders to interview (Oct 5 – Nov 23, ahead of the Nov 23 stakeholder mee
 Two nodes: a wearable we design and build, and an off-the-shelf acoustic beacon we buy.
 
 ```mermaid
-flowchart LR
-    subgraph BEACON["Wall beacon (purchased, COTS)"]
+graph LR
+    subgraph Wall beacon - purchased COTS
         B1["Underwater acoustic beacon<br/>~200 kHz, wall-mounted at lane end"]
     end
 
-    subgraph WEAR["Wearable swimmer device (built by team)"]
+    subgraph Wearable swimmer device - built by team
         UT["Ultrasonic transducer<br/>(front-facing)"]
         IMU["IMU<br/>(accel + gyro)"]
         MCU["Nordic MCU<br/>Zephyr RTOS + BLE"]
@@ -92,17 +92,21 @@ flowchart LR
         PM["Power management<br/>(charger + regulation)"]
         UT --> MCU
         IMU --> MCU
-        MCU --> HD --> LRA
-        BAT --> PM --> MCU
+        MCU --> HD
+        HD --> LRA
+        BAT --> PM
+        PM --> MCU
         PM --> HD
     end
 
     APP["Coach / swimmer phone app"]
     CLOUD["Fleet management<br/>(OTA + telemetry)"]
 
-    B1 -. "acoustic link (underwater)" .-> UT
-    MCU <-- "BLE: config + data" --> APP
-    APP <-- "OTA images, device status" --> CLOUD
+    B1 -.->|acoustic link underwater| UT
+    MCU -->|BLE: config + data| APP
+    APP --> MCU
+    APP -->|OTA images, device status| CLOUD
+    CLOUD --> APP
 ```
 
 ### Security Requirements Specification
