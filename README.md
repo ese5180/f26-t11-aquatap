@@ -11,7 +11,7 @@
 | Aktilek Skakova     | skakova@engineering.upenn.edu  |
 | Talal Ammache       | tammache@engineering.upenn.edu |
 
-**GitHub Repository URL:** https://github.com/ese5180/IoT_Venture_Project
+**GitHub Repository URL:** https://github.com/ese5180/f26-t11-aquatap
 
 ## Concept Development
 
@@ -164,40 +164,107 @@ Draft targets. Wearable firmware runs Zephyr RTOS on the Nordic MCU.
 | Dec 7  | Demo Day: MVP + pitch            | Wearable + purchased beacon working in pool trials                                      |
 | Dec 12 | Final report (website)           |                                                                                         |
 
-## 3.5.6 Teaching Team Checkoff
+## 3.5 Wireless Demo & Secure Firmware Updates
 
-BLE communication and signed firmware updates on the **Seeed XIAO nRF52840 Sense**, running **Zephyr through nRF Connect SDK v3.4.0**. The implementation is in [aquatap_ble/](aquatap_ble/).
+### Development environment and demo scope
+
+The wireless check-in uses the **Seeed XIAO nRF52840 Sense**, board target `xiao_ble/nrf52840/sense`, running **Zephyr through nRF Connect SDK v3.4.0**. The shared application is [aquatap_ble/](aquatap_ble/); its [FOTA profile](aquatap_ble/fota/README.md) adds MCUboot, custom signing, external-flash staging, and BLE updates to the same BLE application. The separate [firmware/](firmware/README.md) project targets the nRF52840 DK and is not the XIAO wireless demo.
+
+This is a bench demonstration of the planned phone-to-wearable interface. The onboard red LED represents the haptic motor because the external sensor and motor were not yet available. Battery and heart-rate values are simulated. Underwater acoustic ranging, physical haptics, and pool operation have not been demonstrated by this check-in.
 
 ### Wireless demonstration
 
-An iPhone connected to the XIAO using nRF Connect for Mobile. Writes of `01` and `00` to the Immediate Alert characteristic (`1802` / `2A06`) turned the onboard red LED on and off. The LED represented the haptic motor because the sensor and motor were not yet available. BLE reads returned simulated battery data, and an SMP echo request returned `Hello!`.
+An iPhone connected to the XIAO using **nRF Connect for Mobile**. Writes of `01` and `00` to the Immediate Alert service / Alert Level characteristic (`1802` / `2A06`) turned the red LED on and off. These are single hexadecimal bytes sent with **Write Without Response**, not text strings. The firmware also maps `02` to LED on and clears the LED on disconnect; those additional behaviors should be checked during the live demonstration.
 
-### Boot process and firmware updates
+BLE reads returned simulated battery data. In **nRF Connect Device Manager**, an MCUmgr Simple Management Protocol (SMP) echo request returned `Hello!`, verifying the management connection used for firmware updates.
 
-```text
-Reset -> Existing UF2 loader -> MCUboot -> Signature check -> AquaTap
+### 3.5.1 Bootloading and firmware security
 
-Phone -> BLE/SMP -> Application downloads image to external flash
-      -> Reset -> MCUboot validates and swaps images -> New firmware
-      -> Phone confirms the running image
+The existing stock boot chain is preserved. MCUboot is installed at internal address `0x27000`, rather than replacing the stock UF2 loader or the existing S140/MBR region.
+
+```mermaid
+flowchart TD
+    R["Reset"] --> S["Existing stock boot chain<br/>S140 / MBR + UF2 loader preserved"]
+    S --> M["MCUboot at 0x27000"]
+    M --> V["Validate signed application"]
+    V --> A["Run AquaTap from internal slot 0 at 0x37000"]
 ```
 
-MCUboot was installed through USB while preserving the existing UF2 loader. Firmware was signed with a project-specific **ECDSA P-256 key**; the private key was excluded from Git. BLE was selected because it already provides the product's phone interface. The running application handled the download; MCUboot handled signature verification and image swapping at reboot.
+Firmware update flow:
 
-| Component                              |   Binary size | Storage allocation                                |
-| -------------------------------------- | ------------: | ------------------------------------------------- |
-| MCUboot                                |  37,864 bytes | Internal flash,`0x27000`, 64 KiB                |
-| AquaTap v2 application, before signing | 230,924 bytes | Internal slot 0,`0x37000`, 724 KiB              |
-| Signed v2 update                       | 231,074 bytes | External QSPI slot 1, offset `0x00000`, 724 KiB |
-| Swap scratch                           |            — | External QSPI, offset `0xB5000`, 4 KiB          |
+```text
+iPhone / nRF Connect Device Manager
+  -> BLE / MCUmgr SMP
+  -> Running AquaTap application writes signed image to external QSPI slot 1
+  -> Mark image for test and reset
+  -> MCUboot validates image and swaps it into internal slot 0 using scratch
+  -> New application boots; phone reconnects and confirms the running image
+```
 
-The signed v2 image was uploaded with nRF Connect Device Manager. MCUboot swapped the images, and the phone confirmed the new firmware. After the restart check, the device reported:
+The **application handles the image download**; **MCUboot handles signature validation and image swapping at reboot**. BLE was selected because it already provides AquaTap's phone interface and supports both configuration and updates without additional gateway hardware. The planned underwater acoustic link is for wall detection, not firmware transfer.
 
-| Image slot | Version | Status                      |
-| ---------- | ------- | --------------------------- |
-| Slot 0     | 2.0.0   | Bootable, Confirmed, Active |
-| Slot 1     | 1.0.0   | Bootable                    |
+Images are signed with a project-specific **ECDSA P-256 key**. The private key, `aquatap_ble/keys/aquatap-signing.pem`, is excluded from Git. Updates must reuse the key trusted by the installed MCUboot. The [build script](aquatap_ble/fota/build.ps1) and [packaging checks](aquatap_ble/fota/package.py) verify the application signature, version, BLE transport settings, and installation address ranges before producing the demo files.
 
-LED control also worked after the update.
+The following binary sizes are from the recorded v2 demo build. Binary size and reserved partition capacity are different; the [partition overlay](aquatap_ble/fota/partitions.overlay) defines the allocations.
 
-![1793579927713](image/README/1793579927713.png)
+| Component | Recorded binary size | Storage allocation |
+| --- | ---: | --- |
+| MCUboot | 37,864 bytes | Internal flash at `0x27000`, 64 KiB |
+| AquaTap v2 application, before signing | 230,924 bytes | Internal slot 0 at `0x37000`, 724 KiB |
+| Signed v2 update | 231,074 bytes | External QSPI slot 1 at offset `0x00000`, 724 KiB |
+| Swap scratch | Not an application binary | External QSPI at offset `0xB5000`, 4 KiB |
+
+### Firmware update results
+
+The signed v2 image was uploaded over BLE with **nRF Connect Device Manager**. MCUboot swapped the images, and the phone confirmed the new firmware. After the update restart, Device Manager reported:
+
+| Image slot | Version | Status |
+| --- | --- | --- |
+| Slot 0 | 2.0.0 | Bootable, Confirmed, Active |
+| Slot 1 | 1.0.0 | Bootable |
+
+LED control also worked after the update. This records a successful update and application restart; persistence after a separate power cycle remains to be verified.
+
+![nRF Connect Device Manager showing AquaTap-OTA-v2 with version 2.0.0 active and confirmed in slot 0 and version 1.0.0 in slot 1](image/README/1793579927713.png)
+
+### Update failure handling and current limits
+
+| Failure or concern | Configured handling | Verification status |
+| --- | --- | --- |
+| Wrong signing key, invalid signature, or corrupted image | MCUboot image validation checks integrity and the ECDSA signature before booting the candidate; primary-slot validation is also enabled. | Rejection tests on the board remain unverified. |
+| Faulty application with a valid signature | Scratch-swap test mode retains the previous image. A test image left unconfirmed is intended to revert on the next reset. | Unconfirmed-image reversion remains unverified. There is no configured watchdog, so a hung application requires a manual reset. Confirming a faulty image removes this test-mode fallback. |
+| Interrupted BLE download | The application stages the download in external slot 1 before requesting an update, leaving the running application in internal slot 0. | Interrupted-transfer recovery remains unverified. |
+| Unauthorized update access or downgrade | The demo permits SMP access without BLE pairing. Signing authenticates the image, but pairing and version-based downgrade prevention are not established by this demo. | SEC-02 and SEC-03 remain product requirements, not completed check-in results. |
+
+The preserved USB UF2 loader provides a physical recovery path that can replace MCUboot; this demonstration does not establish an immutable hardware root of trust. Signed UART recovery, the manual's extra-credit feature, is not implemented.
+
+### Reproduce the BLE and FOTA demonstration
+
+1. Install **nRF Connect SDK v3.4.0** and its matching toolchain, and pull this repository. Each team member must independently build and flash the shared project; per-member confirmation has not yet been recorded here.
+2. From the repository root, build the signed v1 installation and v2 update. The script defaults to `C:\ncs\v3.4.0` and toolchain `C:\ncs\toolchains\dcbdc366a1`; use its `-Sdk` and `-Toolchain` arguments if the local paths differ.
+
+   ```powershell
+   Set-Location aquatap_ble
+   ./fota/build.ps1 -Version 1
+   ./fota/build.ps1 -Version 2
+   ```
+
+   Before rebuilding an update for an already provisioned board, restore the team's existing signing key privately. Do not generate a replacement key for that board. Build outputs and private keys are not committed to the repository.
+
+3. Follow the [FOTA installation instructions](aquatap_ble/fota/README.md) to install `build-fota/install/01-mcuboot.uf2`, then `build-fota/install/02-aquatap-v1-mtu247-signed.uf2`, through the stock USB UF2 loader. This initial installation uses USB; the subsequent v1-to-v2 firmware transfer uses BLE. Do not substitute the ordinary unsigned BLE demo UF2 for the signed installation image.
+4. Connect to `AquaTap-OTA-v1` in nRF Connect for Mobile. Write `01`, then `00`, to `1802` / `2A06` and observe the LED; read the simulated battery value. Disconnect that app before connecting with Device Manager.
+5. In Device Manager, read the image state and confirm v1 if it is unconfirmed. Verify the SMP echo response. If scanning hides the device, disable the advertised-SMP-service filter; the application exposes SMP without advertising its UUID.
+6. Transfer `build-fota/install/aquatap-v2-mtu247.signed.bin` to the phone and select it for the BLE firmware upgrade. Use test-and-confirm when offered. Keep the board powered through upload, reset, reconnect, and confirmation. The profile requests ATT MTU 247 and 251-byte ACL buffers; an older build with a 62-byte write payload was rejected by the iPhone updater before transfer.
+7. Read image state again and verify slot 0 is `2.0.0`, **Bootable, Confirmed, Active**. Recheck LED control. Power-cycle separately and repeat those checks, recording that result. Use a separate unconfirmed test update for the rollback test rather than treating a confirmed update as rollback evidence.
+
+### 3.5.2 Teaching Team Checkoff (manual Section 3.5.6)
+
+Completed items below refer to the recorded bench session, not teaching-team signoff.
+
+- [x] Demonstrate phone-to-XIAO BLE communication and alert LED control in the Zephyr project.
+- [x] Demonstrate a signed BLE firmware update with MCUboot and external-flash staging; record v2 active and confirmed, with v1 retained in slot 1.
+- [x] Verify LED control after the update restart.
+- [ ] Verify a separate power cycle, unconfirmed-image rollback, wrong-key/corrupted-image rejection, and interrupted-transfer recovery.
+- [ ] Confirm every team member can pull, build, and flash the same shared project.
+- [ ] Submit the current documentation to Gradescope and ensure the corresponding code and README are on GitHub before requesting checkoff.
+- [ ] Demonstrate the wireless features and FOTA to a teaching-team member and explain the implementation, memory map, signing, and failure handling.
