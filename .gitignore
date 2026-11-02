@@ -1,0 +1,5 @@
+# Local Zephyr build output and Python caches
+build*/
+twister-out*/
+__pycache__/
+*.pyc

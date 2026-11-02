@@ -163,3 +163,7 @@ Draft targets. Wearable firmware runs Zephyr RTOS on the Nordic MCU.
 | Nov 23 | Stakeholder meeting              | Interviews with swimmers, coaches, and pool operators complete                          |
 | Dec 7  | Demo Day: MVP + pitch            | Wearable + purchased beacon working in pool trials                                      |
 | Dec 12 | Final report (website)           |                                                                                         |
+
+## Firmware prototype
+
+The nRF52840 DK breadboard firmware and build/bench instructions are in [firmware/](firmware/README.md).
