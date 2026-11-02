@@ -22,17 +22,18 @@ Zephyr and its modules remain in the external west workspace.
 
 ## Build on Windows
 
-In PowerShell, with repository and build paths containing no spaces:
+Open PowerShell in the repository root. Replace the workspace placeholder with
+your existing Zephyr workspace path; repository and build paths must contain no spaces.
 
 ```powershell
-$zephyrWorkspace = 'C:/Users/reide/zephyrproject'
-$aquatapRepo = 'C:/Users/reide/OneDrive/Desktop/Penn/ESE_5180/IoT_Venture_Project'
+$zephyrWorkspace = 'C:/path/to/your/zephyrproject'
+$aquatapRepo = (Get-Location).Path
 & "$zephyrWorkspace/.venv/Scripts/Activate.ps1"
 Set-Location $zephyrWorkspace
 west build -p always -b nrf52840dk/nrf52840 -d "$aquatapRepo/build/bringup" "$aquatapRepo/firmware"
 ```
 
-Build output is ignored by Git. On another computer, change the two paths.
+Build output is ignored by Git. The repository path is taken from the current directory.
 
 ## Flash and verify on the bench
 

@@ -4,12 +4,12 @@
 
 **Team Name:** AquaTap
 
-| Team Member Name    | Email Address                 |
-| ------------------- | ----------------------------- |
-| Reider McFeely      | reiderm@engineering.upenn.edu |
-| Dimitris Deliakidis | ddelias@engineering.upenn.edu |
-| Aktilek Skakova     | skakova@engineering.upenn.edu |
-| Talal Ammache       | tammache@engineering.upenn.edu|
+| Team Member Name    | Email Address                  |
+| ------------------- | ------------------------------ |
+| Reider McFeely      | reiderm@engineering.upenn.edu  |
+| Dimitris Deliakidis | ddelias@engineering.upenn.edu  |
+| Aktilek Skakova     | skakova@engineering.upenn.edu  |
+| Talal Ammache       | tammache@engineering.upenn.edu |
 
 **GitHub Repository URL:** https://github.com/ese5180/IoT_Venture_Project
 
@@ -146,7 +146,7 @@ Draft targets. Wearable firmware runs Zephyr RTOS on the Nordic MCU.
 - **SRS-05 IMU filtering:** Use IMU data to suppress false alerts, such as during turns, push-offs, or rest at the wall.
 - **SRS-06 OTA updates:** Support secure DFU over BLE (see SEC-01 and SEC-02).
 - **SRS-07 Fleet management:** Report firmware version, battery state, and session statistics so a pool operator can manage multiple units.
-- **SRS-08 Test coverage:** Peripheral drivers (ultrasonic, IMU, haptic) have unit tests run in CI, and ranging-to-haptic behavior is verified on a hardware-in-the-loop rig with a simulated wall echo.
+- **SRS-08 Test coverage (planned):** Peripheral drivers (ultrasonic, IMU, haptic) shall have unit tests run in CI, and ranging-to-haptic behavior shall be verified on a hardware-in-the-loop rig with a simulated wall echo. These tests were not part of the XIAO checkoff session reported below.
 
 ## Development Timeline
 
@@ -164,6 +164,40 @@ Draft targets. Wearable firmware runs Zephyr RTOS on the Nordic MCU.
 | Dec 7  | Demo Day: MVP + pitch            | Wearable + purchased beacon working in pool trials                                      |
 | Dec 12 | Final report (website)           |                                                                                         |
 
-## Firmware prototype
+## 3.5.6 Teaching Team Checkoff
 
-The nRF52840 DK breadboard firmware and build/bench instructions are in [firmware/](firmware/README.md).
+BLE communication and signed firmware updates on the **Seeed XIAO nRF52840 Sense**, running **Zephyr through nRF Connect SDK v3.4.0**. The implementation is in [aquatap_ble/](aquatap_ble/).
+
+### Wireless demonstration
+
+An iPhone connected to the XIAO using nRF Connect for Mobile. Writes of `01` and `00` to the Immediate Alert characteristic (`1802` / `2A06`) turned the onboard red LED on and off. The LED represented the haptic motor because the sensor and motor were not yet available. BLE reads returned simulated battery data, and an SMP echo request returned `Hello!`.
+
+### Boot process and firmware updates
+
+```text
+Reset -> Existing UF2 loader -> MCUboot -> Signature check -> AquaTap
+
+Phone -> BLE/SMP -> Application downloads image to external flash
+      -> Reset -> MCUboot validates and swaps images -> New firmware
+      -> Phone confirms the running image
+```
+
+MCUboot was installed through USB while preserving the existing UF2 loader. Firmware was signed with a project-specific **ECDSA P-256 key**; the private key was excluded from Git. BLE was selected because it already provides the product's phone interface. The running application handled the download; MCUboot handled signature verification and image swapping at reboot.
+
+| Component                              |   Binary size | Storage allocation                                |
+| -------------------------------------- | ------------: | ------------------------------------------------- |
+| MCUboot                                |  37,864 bytes | Internal flash,`0x27000`, 64 KiB                |
+| AquaTap v2 application, before signing | 230,924 bytes | Internal slot 0,`0x37000`, 724 KiB              |
+| Signed v2 update                       | 231,074 bytes | External QSPI slot 1, offset `0x00000`, 724 KiB |
+| Swap scratch                           |            — | External QSPI, offset `0xB5000`, 4 KiB          |
+
+The signed v2 image was uploaded with nRF Connect Device Manager. MCUboot swapped the images, and the phone confirmed the new firmware. After the restart check, the device reported:
+
+| Image slot | Version | Status                      |
+| ---------- | ------- | --------------------------- |
+| Slot 0     | 2.0.0   | Bootable, Confirmed, Active |
+| Slot 1     | 1.0.0   | Bootable                    |
+
+LED control also worked after the update.
+
+![1793579927713](image/README/1793579927713.png)
