@@ -1,0 +1,37 @@
+/* Preserve stock S140/MBR below 0x27000 and Adafruit UF2 at 0xf4000. */
+/delete-node/ &code_partition;
+/delete-node/ &boot_partition;
+
+&flash0 {
+    partitions {
+        boot_partition: partition@27000 {
+            label = "mcuboot";
+            reg = <0x27000 0x10000>;
+        };
+        slot0_partition: partition@37000 {
+            label = "image-0";
+            reg = <0x37000 0xb5000>;
+        };
+        uf2_partition: partition@f4000 {
+            label = "stock-uf2";
+            reg = <0xf4000 0xc000>;
+            read-only;
+        };
+    };
+};
+
+&p25q16h {
+    partitions {
+        compatible = "fixed-partitions";
+        #address-cells = <1>;
+        #size-cells = <1>;
+        slot1_partition: partition@0 {
+            label = "image-1";
+            reg = <0 0xb5000>;
+        };
+        scratch_partition: partition@b5000 {
+            label = "image-scratch";
+            reg = <0xb5000 0x1000>;
+        };
+    };
+};
