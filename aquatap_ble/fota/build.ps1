@@ -1,4 +1,4 @@
-param([string]$Sdk = 'C:\ncs\v3.4.0', [string]$Toolchain = 'C:\ncs\toolchains\dcbdc366a1', [ValidateSet(1, 2)][int]$Version = 1)
+param([string]$Sdk = 'C:\ncs\v3.4.0', [string]$Toolchain = 'C:\ncs\toolchains\dcbdc366a1', [ValidateSet(1, 2, 3, 4)][int]$Version = 1)
 $ErrorActionPreference = 'Stop'
 $appRoot = Split-Path $PSScriptRoot -Parent
 $tcEnv = Get-Content "$Toolchain\environment.json" -Raw | ConvertFrom-Json
@@ -28,11 +28,19 @@ if (!(Test-Path -LiteralPath $sysConfigPath) -or [IO.File]::ReadAllText($sysConf
     [IO.File]::WriteAllText($sysConfigPath, $sysConfig)
 }
 $appConfig = (Get-Content "$PSScriptRoot/app.conf" -Raw).Replace('AquaTap-OTA-v1', "AquaTap-OTA-v$Version").Replace('"1.0.0"', "`"$Version.0.0`"")
+$buildDir = Join-Path $appRoot 'build-fota'
+if ($Version -ge 3) {
+    $cloudKey = (Get-Content (Join-Path $keyDir 'nrf-cloud-project-key.txt') -Raw).Trim()
+    if ($cloudKey -notmatch '^[A-Za-z0-9]{32}$') { throw 'Cloud project key must contain 32 alphanumeric characters.' }
+    $appConfig += "`n" + (Get-Content "$PSScriptRoot/cloud.conf" -Raw)
+    $appConfig += "`nCONFIG_MEMFAULT_NCS_PROJECT_KEY=`"$cloudKey`"`nCONFIG_MEMFAULT_NCS_FW_VERSION=`"$Version.0.0`"`n"
+    $buildDir = Join-Path $appRoot 'build-cloud'
+}
 $appConfigPath = (Join-Path $keyDir "app-v$Version.generated.conf").Replace('\', '/')
 if (!(Test-Path -LiteralPath $appConfigPath) -or [IO.File]::ReadAllText($appConfigPath) -ne $appConfig) {
     [IO.File]::WriteAllText($appConfigPath, $appConfig)
 }
-west build -d "$appRoot\build-fota" -b xiao_ble/nrf52840/sense --sysbuild $appRoot -- `
+west build -d $buildDir -b xiao_ble/nrf52840/sense --sysbuild $appRoot -- `
     "-DSB_CONF_FILE=$sysConfigPath" `
     "-USB_CONFIG_BOOT_SIGNATURE_KEY_FILE" `
     "-DEXTRA_CONF_FILE=$appConfigPath" `

@@ -14,6 +14,9 @@
 #include <zephyr/sys/byteorder.h>
 #include <zephyr/kernel.h>
 #include <zephyr/drivers/gpio.h>
+#if defined(CONFIG_BT_MDS)
+#include <bluetooth/services/mds.h>
+#endif
 
 /* Onboard LED stands in for the pending haptic motor during the BLE demo. */
 static const struct gpio_dt_spec alert_led = GPIO_DT_SPEC_GET(DT_ALIAS(led0), gpios);
@@ -198,13 +201,29 @@ BT_GATT_SERVICE_DEFINE(vnd_svc,
 			       write_without_rsp_vnd, &vnd_wwr_value),
 );
 
+#if defined(CONFIG_BT_MDS)
+/* Cloud metadata is available only over an encrypted BLE connection. */
+static bool mds_access_enable(struct bt_conn *conn)
+{
+	return bt_conn_get_security(conn) >= BT_SECURITY_L2;
+}
+
+static const struct bt_mds_cb mds_cb = {
+	.access_enable = mds_access_enable,
+};
+#endif
+
 static const struct bt_data ad[] = {
 	BT_DATA_BYTES(BT_DATA_FLAGS, (BT_LE_AD_GENERAL | BT_LE_AD_NO_BREDR)),
 	BT_DATA_BYTES(BT_DATA_UUID16_ALL,
 		      BT_UUID_16_ENCODE(BT_UUID_HRS_VAL),
 		      BT_UUID_16_ENCODE(BT_UUID_BAS_VAL),
 		      BT_UUID_16_ENCODE(BT_UUID_CTS_VAL)),
+#if defined(CONFIG_BT_MDS)
+	BT_DATA_BYTES(BT_DATA_UUID128_ALL, BT_UUID_MDS_VAL),
+#else
 	BT_DATA_BYTES(BT_DATA_UUID128_ALL, BT_UUID_CUSTOM_SERVICE_VAL),
+#endif
 };
 
 static const struct bt_data sd[] = {
@@ -226,6 +245,12 @@ static void connected(struct bt_conn *conn, uint8_t err)
 		printk("Connection failed, err 0x%02x %s\n", err, bt_hci_err_to_str(err));
 	} else {
 		printk("Connected\n");
+#if defined(CONFIG_BT_MDS)
+		int security_err = bt_conn_set_security(conn, BT_SECURITY_L2);
+		if (security_err) {
+			printk("Encryption request failed: %d\n", security_err);
+		}
+#endif
 	}
 }
 
@@ -283,10 +308,12 @@ static void bt_ready(void)
 	printk("Advertising successfully started\n");
 }
 
+#if !defined(CONFIG_BT_MDS)
 static void auth_passkey_display(struct bt_conn *conn, unsigned int passkey)
 {
 	printk("Passkey for %s: %06u\n", bt_conn_dst_str(conn), passkey);
 }
+#endif
 
 static void auth_cancel(struct bt_conn *conn)
 {
@@ -294,7 +321,9 @@ static void auth_cancel(struct bt_conn *conn)
 }
 
 static struct bt_conn_auth_cb auth_cb_display = {
+#if !defined(CONFIG_BT_MDS)
 	.passkey_display = auth_passkey_display,
+#endif
 	.passkey_entry = NULL,
 	.cancel = auth_cancel,
 };
@@ -423,6 +452,13 @@ int main(void)
 		return 0;
 	}
 
+#if defined(CONFIG_BT_MDS)
+	err = bt_mds_cb_register(&mds_cb);
+	if (err) {
+		printk("Cloud service registration failed: %d\n", err);
+		return 0;
+	}
+#endif
 	err = bt_enable(NULL);
 	if (err != 0) {
 		printk("Bluetooth init failed (err %d)\n", err);

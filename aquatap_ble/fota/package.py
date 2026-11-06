@@ -5,13 +5,14 @@ import shutil
 import struct
 import subprocess
 import sys
+import zipfile
 
 root = Path(__file__).resolve().parents[1]
 sdk = Path(sys.argv[1])
 version = int(sys.argv[2]) if len(sys.argv) > 2 else 1
-if version not in (1, 2):
-    raise ValueError('Expected demo version 1 or 2')
-build = root / 'build-fota'
+if version not in (1, 2, 3, 4):
+    raise ValueError('Expected demo version 1, 2, 3 or 4')
+build = root / ('build-cloud' if version >= 3 else 'build-fota')
 dest = build / 'install'
 dest.mkdir(exist_ok=True)
 signed = build / 'aquatap_ble/zephyr/zephyr.signed.bin'
@@ -59,11 +60,24 @@ def check_uf2(path, low, high):
 boot = build / 'mcuboot/zephyr/zephyr.uf2'
 check_uf2(boot, 0x27000, 0x37000)
 shutil.copy2(boot, dest / '01-mcuboot.uf2')
-app = dest / '02-aquatap-v1-signed.uf2'
+app = dest / f'02-aquatap-v{version}-signed.uf2'
 subprocess.run([sys.executable, str(sdk / 'zephyr/scripts/build/uf2conv.py'),
                 str(signed), '--convert', '--base', '0x37000', '--family',
                 '0xADA52840', '--output', str(app)], check=True)
 check_uf2(app, 0x37000, 0xec000)
-shutil.copy2(app, dest / '02-aquatap-v1-mtu247-signed.uf2')
-shutil.copy2(signed, dest / 'aquatap-v1.signed.bin')
+if version == 1:
+    shutil.copy2(app, dest / '02-aquatap-v1-mtu247-signed.uf2')
+shutil.copy2(signed, dest / f'aquatap-v{version}.signed.bin')
+if version >= 3:
+    for setting in ('CONFIG_BT_MDS=y', 'CONFIG_MEMFAULT=y',
+                    f'CONFIG_MEMFAULT_NCS_FW_VERSION="{version}.0.0"'):
+        if setting not in config.splitlines():
+            raise ValueError(f'Cloud configuration missing: {setting}')
+    shutil.copy2(build / 'aquatap_ble/zephyr/zephyr.elf', dest / f'aquatap-v{version}.elf')
+    release = build / 'dfu_application.zip'
+    with zipfile.ZipFile(release) as archive:
+        images = [name for name in archive.namelist() if name.endswith('.bin')]
+        if len(images) != 1 or archive.read(images[0]) != payload:
+            raise ValueError('Cloud ZIP does not contain the verified signed application')
+    shutil.copy2(release, dest / f'aquatap-v{version}-dfu.zip')
 print('Packaging passed. Hardware boot and OTA tests remain pending.')
