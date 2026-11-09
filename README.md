@@ -185,38 +185,44 @@ The existing stock boot chain is preserved. MCUboot is installed at internal add
 ```mermaid
 flowchart TD
     R["Reset"] --> S["Existing stock boot chain<br/>S140 / MBR + UF2 loader preserved"]
-    S --> M["MCUboot at 0x27000"]
-    M --> V["Validate signed application"]
+    S --> M["MCUboot at 0x27000<br/>signature check, downgrade prevention,<br/>watchdog fed during swaps"]
+    M --> V["Validate signed application (slot 0, every boot)"]
     V --> A["Run AquaTap from internal slot 0 at 0x37000"]
+    A --> H["Self-tests, watchdog supervision,<br/>trial image confirmed or reverted by the firmware"]
 ```
 
 Firmware update flow:
 
 ```text
 iPhone / nRF Connect Device Manager
-  -> BLE / MCUmgr SMP
-  -> Running AquaTap application writes signed image to external QSPI slot 1
-  -> Mark image for test and reset
-  -> MCUboot validates image and swaps it into internal slot 0 using scratch
-  -> New application boots; phone reconnects and confirms the running image
+  -> BLE / MCUmgr SMP over an encrypted (paired) link
+  -> AquaTap admission hook: rejects a lower version at the first chunk (SEC-02) and any
+     upload while the running image is still on trial (slot 1 is the rollback image)
+  -> Signed image written to external QSPI slot 1, marked for test, reset requested
+  -> MCUboot validates the image (signature, version >= running), swaps it into slot 0 via scratch
+  -> New application boots on trial: self-tests, advertising, a phone connection and 30 s of
+     supervised uptime -> it confirms itself; otherwise (or at 10 min) it reboots and MCUboot
+     swaps the previous image back
 ```
 
-The **application handles the image download**; **MCUboot handles signature validation and image swapping at reboot**. BLE was selected because it already provides AquaTap's phone interface and supports both configuration and updates without additional gateway hardware. The planned underwater acoustic link is for wall detection, not firmware transfer.
+The **application handles the download, admission and acceptance**; **MCUboot handles signature validation, downgrade prevention and the swap/revert at reboot**. BLE was selected because it already provides AquaTap's phone interface and supports both configuration and updates without additional gateway hardware. The planned underwater acoustic link is for wall detection, not firmware transfer. The full design, memory map, configuration options and hardware test procedure are in [aquatap_ble/fota/README.md](aquatap_ble/fota/README.md); the fleet variant (metrics, reboot reasons, flash-backed coredumps) in [aquatap_ble/fota/FLEET.md](aquatap_ble/fota/FLEET.md).
 
-Images are signed with a project-specific **ECDSA P-256 key**. The private key, `aquatap_ble/keys/aquatap-signing.pem`, is excluded from Git. Updates must reuse the key trusted by the installed MCUboot. The [build script](aquatap_ble/fota/build.ps1) and [packaging checks](aquatap_ble/fota/package.py) verify the application signature, version, BLE transport settings, and installation address ranges before producing the demo files.
+Images are signed with a project-specific **ECDSA P-256 key** per board (`aquatap_ble/keys/`, excluded from Git; the second XIAO has its own key directory). Updates must reuse the key trusted by the installed MCUboot; the build script refuses to generate a key for an update. The [build script](aquatap_ble/fota/build.ps1) and [packaging checks](aquatap_ble/fota/package.py) verify the signature, the header version against `aquatap_ble/VERSION`, the DIS firmware-revision string, the BLE transport settings, the installation address ranges and the security-relevant configuration (downgrade prevention, slot-0 validation, watchdog feed, encrypted SMP and alert characteristics, and for the fleet variant the coredump flash layout) before producing the demo files, and record SHA-256 digests in `manifest.json`.
 
-The following binary sizes are from the recorded v2 demo build. Binary size and reserved partition capacity are different; the [partition overlay](aquatap_ble/fota/partitions.overlay) defines the allocations.
+Binary sizes from the container build of the current profile (`7.0.0`). Binary size and reserved partition capacity are different; the [partition overlay](aquatap_ble/fota/partitions.overlay) defines the allocations, which are the same for every build variant.
 
-| Component                              |      Recorded binary size | Storage allocation                                  |
-| -------------------------------------- | ------------------------: | --------------------------------------------------- |
-| MCUboot                                |              37,864 bytes | Internal flash at `0x27000`, 64 KiB               |
-| AquaTap v2 application, before signing |             230,924 bytes | Internal slot 0 at `0x37000`, 724 KiB             |
-| Signed v2 update                       |             231,074 bytes | External QSPI slot 1 at offset `0x00000`, 724 KiB |
-| Swap scratch                           | Not an application binary | External QSPI at offset `0xB5000`, 4 KiB          |
+| Component                               |               Binary size | Storage allocation                                                            |
+| --------------------------------------- | ------------------------: | ----------------------------------------------------------------------------- |
+| MCUboot                                 |              38,032 bytes | Internal flash at `0x27000`, 64 KiB                                           |
+| AquaTap 7.0.0 application (BLE / fleet) | 240,108 / 300,416 bytes | Internal slot 0 at `0x37000`, 660 KiB (minus the 2 KiB swap trailer)          |
+| Signed 7.0.0 update (BLE / fleet)       | 240,260 / 300,568 bytes | External QSPI slot 1 at offset `0x00000`, 660 KiB                             |
+| Memfault coredump (fleet variant)       | Not an application binary | Internal flash at `0xDC000`, 64 KiB, untouched by swaps                       |
+| Swap scratch                            | Not an application binary | External QSPI at offset `0xB5000`, 4 KiB                                      |
+| Health record                           |             64 bytes used | Retained SRAM at `0x2003FC00`, 1 KiB (excluded from both images)              |
 
 ### Firmware update results
 
-The signed v2 image was uploaded over BLE with **nRF Connect Device Manager**. MCUboot swapped the images, and the phone confirmed the new firmware. After the update restart, Device Manager reported:
+Recorded with the previous profile (`AquaTap-OTA-v1` → `v2`, before the supervision work): the signed v2 image was uploaded over BLE with **nRF Connect Device Manager**. MCUboot swapped the images, and the phone confirmed the new firmware. After the update restart, Device Manager reported:
 
 | Image slot | Version | Status                      |
 | ---------- | ------- | --------------------------- |
@@ -227,43 +233,50 @@ LED control also worked after the update. This records a successful update and a
 
 ![nRF Connect Device Manager showing AquaTap-OTA-v2 with version 2.0.0 active and confirmed in slot 0 and version 1.0.0 in slot 1](image/README/1793579927713.png)
 
+Cloud-delivered updates (3.0.0 → 4.0.0 → 5.0.0) and the first installation of the current flash layout (6.0.0, with a flash-stored coredump read back over USB) are recorded in [section 3.6](#36-fleet-management) and in [FLEET.md](aquatap_ble/fota/FLEET.md). The current profile (7.0.0) has been compile-verified for all variants and its decision logic is unit-tested (31 host tests in `aquatap_ble/tests/fw_policy`, 22 packaging tests in `aquatap_ble/fota/tests`), but its hardware test procedure ([fota/README.md §8](aquatap_ble/fota/README.md)) has not been run yet.
+
 ### Update failure handling and current limits
 
-| Failure or concern                                       | Configured handling                                                                                                                                                    | Verification status                                                                                                                                                                        |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Wrong signing key, invalid signature, or corrupted image | MCUboot image validation checks integrity and the ECDSA signature before booting the candidate; primary-slot validation is also enabled.                               | Rejection tests on the board remain unverified.                                                                                                                                            |
-| Faulty application with a valid signature                | Scratch-swap test mode retains the previous image. A test image left unconfirmed is intended to revert on the next reset.                                              | Unconfirmed-image reversion remains unverified. There is no configured watchdog, so a hung application requires a manual reset. Confirming a faulty image removes this test-mode fallback. |
-| Interrupted BLE download                                 | The application stages the download in external slot 1 before requesting an update, leaving the running application in internal slot 0.                                | Interrupted-transfer recovery remains unverified.                                                                                                                                          |
-| Unauthorized update access or downgrade                  | The demo permits SMP access without BLE pairing. Signing authenticates the image, but pairing and version-based downgrade prevention are not established by this demo. | SEC-02 and SEC-03 remain product requirements, not completed check-in results.                                                                                                             |
+| Failure or concern                                       | Configured handling                                                                                                                                                                                                                                                                                                                                                                                                                 | Verification status                                                                                                     |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Wrong signing key, invalid signature, or corrupted image | MCUboot image validation checks integrity and the ECDSA signature before booting the candidate; primary-slot validation runs on every boot. A rejected candidate is erased from slot 1.                                                                                                                                                                                                                                              | Rejection tests on the board remain unverified (T8, T9).                                                                |
+| Faulty application with a valid signature                | Scratch-swap test mode retains the previous image. The new image must pass its self-tests, advertise, accept a connection and run 30 s under watchdog supervision before it confirms itself; a crash, watchdog reset, failed self-test or 10 min without meeting the criteria reverts it. Confirming a faulty image from the phone (Device Manager "Confirm" mode) removes this fallback, so use "Test" or "Test and Confirm". | Unconfirmed-image reversion remains unverified (T3, T4, T5).                                                            |
+| Hung application or hung BLE controller                  | 10 s hardware watchdog, fed only while the main loop and a periodic HCI liveness probe of the controller both report in; the watchdog pre-timeout interrupt records which checkpoint starved. MCUboot feeds the watchdog during swaps.                                                                                                                                                                                                | Unverified (T5).                                                                                                        |
+| Crash loop of a confirmed image                          | Consecutive abnormal resets are counted in retained RAM (Memfault's reboot record is consulted too, so the fleet `CRASH` assertion counts); at 3 the firmware starts in safe mode (BLE + SMP + alert only, `AquaTap-v<ver>-SAFE`) so a fix can be installed; 10 min healthy or a power cycle clears the count.                                                                                                                      | Unverified (T14, T16).                                                                                                  |
+| Interrupted BLE download                                 | The application stages the download in external slot 1 before requesting an update, leaving the running application in internal slot 0; a new upload restarts (or resumes by hash).                                                                                                                                                                                                                                                 | Interrupted-transfer recovery remains unverified (T10).                                                                 |
+| Unauthorized update access                               | SMP, the alert level and the fleet diagnostic characteristic are only reachable over an encrypted LE Secure Connections link (Just Works pairing by default, fixed-passkey authenticated pairing optional).                                                                                                                                                                                                                          | Unverified on the phone (T12). SEC-03 is implemented as "encrypted"; "authenticated" needs the passkey variant.          |
+| Downgrade                                                | Bootloader (`CONFIG_MCUBOOT_DOWNGRADE_PREVENTION`) and application (upload hook) both refuse an image with a lower `major.minor.revision`; reverting an unconfirmed image is not a downgrade and stays possible.                                                                                                                                                                                                                       | Unverified (T6, T7).                                                                                                    |
+| Flash layout change                                      | Boards installed before 6.0.0 have 724 KiB slots; the swap trailer moves with the slot end, so they must take MCUboot and application together over USB (`00-aquatap-<ver>-usb-install.uf2`). The combined installer is produced for every build.                                                                                                                                                                                  | Procedure documented; the original XIAO (`76048F1047FD964C`, 5.0.0) still has to be migrated.                           |
 
-The preserved USB UF2 loader provides a physical recovery path that can replace MCUboot; this demonstration does not establish an immutable hardware root of trust. Signed UART recovery, the manual's extra-credit feature, is not implemented.
+The preserved USB UF2 loader provides a physical recovery path that can replace MCUboot; this demonstration does not establish an immutable hardware root of trust. Signed UART recovery, the manual's extra-credit feature, is not implemented. Whether the stock loader clears the reset-reason register is unknown; the design captures the register before Memfault clears it and classifies resets from its own breadcrumbs first, so it does not depend on it (T15).
 
 ### Reproduce the BLE and FOTA demonstration
 
 1. Install **nRF Connect SDK v3.4.0** and its matching toolchain, and pull this repository. Each team member must independently build and flash the shared project; per-member confirmation has not yet been recorded here.
-2. From the repository root, build the signed v1 installation and v2 update. The script defaults to `C:\ncs\v3.4.0` and toolchain `C:\ncs\toolchains\dcbdc366a1`; use its `-Sdk` and `-Toolchain` arguments if the local paths differ.
+2. Obtain the signing key of the target board as `aquatap_ble/keys/aquatap-signing.pem` (original XIAO) or `aquatap_ble/keys/new-xiao-B3E0490E1C63B4D0/aquatap-signing.pem` (second XIAO); never commit it. From the repository root in PowerShell:
 
    ```powershell
-   Set-Location aquatap_ble
-   ./fota/build.ps1 -Version 1
-   ./fota/build.ps1 -Version 2
+   ./aquatap_ble/fota/build.ps1                                   # BLE variant for the version in aquatap_ble/VERSION
+   ./aquatap_ble/fota/build.ps1 -Fleet -KeyDirectory ./aquatap_ble/keys/new-xiao-B3E0490E1C63B4D0
+   ./aquatap_ble/fota/build.ps1 -Version 6.9.0                    # lower-version image for the downgrade-rejection test
    ```
 
-   Before rebuilding an update for an already provisioned board, restore the team's existing signing key privately. Do not generate a replacement key for that board. Build outputs and private keys are not committed to the repository.
-3. Follow the [FOTA installation instructions](aquatap_ble/fota/README.md) to install `build-fota/install/01-mcuboot.uf2`, then `build-fota/install/02-aquatap-v1-mtu247-signed.uf2`, through the stock USB UF2 loader. This initial installation uses USB; the subsequent v1-to-v2 firmware transfer uses BLE. Do not substitute the ordinary unsigned BLE demo UF2 for the signed installation image.
-4. Connect to `AquaTap-OTA-v1` in nRF Connect for Mobile. Write `01`, then `00`, to `1802` / `2A06` and observe the LED; read the simulated battery value. Disconnect that app before connecting with Device Manager.
-5. In Device Manager, read the image state and confirm v1 if it is unconfirmed. Verify the SMP echo response. If scanning hides the device, disable the advertised-SMP-service filter; the application exposes SMP without advertising its UUID.
-6. Transfer `build-fota/install/aquatap-v2-mtu247.signed.bin` to the phone and select it for the BLE firmware upgrade. Use test-and-confirm when offered. Keep the board powered through upload, reset, reconnect, and confirmation. The profile requests ATT MTU 247 and 251-byte ACL buffers; an older build with a 62-byte write payload was rejected by the iPhone updater before transfer.
-7. Read image state again and verify slot 0 is `2.0.0`, **Bootable, Confirmed, Active**. Recheck LED control. Power-cycle separately and repeat those checks, recording that result. Use a separate unconfirmed test update for the rollback test rather than treating a confirmed update as rollback evidence.
+   Packaging fails if the signature, header version, DIS string, UF2 address ranges or the security configuration are wrong; outputs land in `aquatap_ble/build-<variant>/install/` with a `manifest.json`.
+3. Follow the [FOTA installation instructions](aquatap_ble/fota/README.md) to install `00-aquatap-<ver>-usb-install.uf2` (MCUboot and application) through the stock USB UF2 loader, and open the USB serial console to capture the boot log (self-test result, image state, acceptance decisions).
+4. Connect to `AquaTap-v<ver>` in nRF Connect for Mobile. Write `01`, then `00`, to `1802` / `2A06`; accept the pairing prompt that the first write triggers; observe the LED. Read Device Information → Firmware Revision. Disconnect that app before connecting with Device Manager.
+5. In Device Manager, read the image state and the bootloader info (`no-downgrade: true`), and verify the SMP echo response.
+6. Bump `PATCHLEVEL` in `aquatap_ble/VERSION`, rebuild, transfer `aquatap-<ver>.signed.bin` to the phone and run the update in **Test** mode (to see the firmware confirm itself after 30 s) or **Test and Confirm**. Keep the board powered through upload, reset, reconnect, and confirmation.
+7. Read the image state again and verify slot 0 is the new version, **Bootable, Confirmed, Active**. Recheck LED control. Then run the remaining tests of [fota/README.md §8](aquatap_ble/fota/README.md): power cycle, automatic revert, crash revert, downgrade rejection (application and bootloader), wrong-key and corrupted-image rejection, interrupted transfer, pairing enforcement, trial lock-out, safe mode, fleet crash classification.
 
 ### 3.5.2 Teaching Team Checkoff (manual Section 3.5.6)
 
-Completed items below refer to the recorded bench session, not teaching-team signoff.
+Completed items below refer to the recorded bench sessions, not teaching-team signoff.
 
 - [X] Demonstrate phone-to-XIAO BLE communication and alert LED control in the Zephyr project.
 - [X] Demonstrate a signed BLE firmware update with MCUboot and external-flash staging; record v2 active and confirmed, with v1 retained in slot 1.
 - [X] Verify LED control after the update restart.
-- [ ] Verify a separate power cycle, unconfirmed-image rollback, wrong-key/corrupted-image rejection, and interrupted-transfer recovery.
+- [X] Implement bootloader- and application-side downgrade prevention (SEC-02), encrypted-link SMP and alert access (SEC-03), watchdog supervision, reset-cause record with restart limit and safe mode, and firmware-side trial acceptance with automatic revert; one flash layout for all variants; compile-verified for all build variants, decision logic unit-tested.
+- [ ] Run the hardware acceptance tests T1–T16 of `aquatap_ble/fota/README.md` on both XIAOs and record the serial logs and Device Manager evidence (power cycle, unconfirmed-image rollback, crash rollback, wrong-key/corrupted-image rejection, downgrade rejection, interrupted-transfer recovery, pairing enforcement, safe mode, fleet crash classification); migrate the original XIAO to the current layout with the combined USB installer first.
 - [ ] Confirm every team member can pull, build, and flash the same shared project.
 - [ ] Submit the current documentation to Gradescope and ensure the corresponding code and README are on GitHub before requesting checkoff.
 - [ ] Demonstrate the wireless features and FOTA to a teaching-team member and explain the implementation, memory map, signing, and failure handling.

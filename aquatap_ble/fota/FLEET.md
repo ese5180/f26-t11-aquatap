@@ -1,37 +1,42 @@
 # AquaTap fleet diagnostics
 
-Version 6 replaces the v5 RAM coredump buffer with **64 KiB of internal flash**.
-It uses Nordic's NVMC coredump backend, which writes from the fault handler
-without using RTOS flash locks. Assertions and supported CPU faults save CPU
-registers, the active stack, and configured Zephyr kernel/thread state before
-rebooting. The saved dump can survive a power cycle before collection.
+The fleet variant (`build.ps1 -Fleet`) stores crash dumps in **64 KiB of
+internal flash** (`memfault_coredump_partition`, `0xdc000`) using Nordic's
+NVMC coredump backend, which writes from the fault handler without using RTOS
+flash locks. Assertions and supported CPU faults save CPU registers, the
+active stack, and configured Zephyr kernel/thread state before rebooting. The
+saved dump can survive a power cycle before collection. This is the flash
+layout of every AquaTap build since 6.0.0 (see README.md §1); the earlier
+RAM-backed buffer ("v5") is gone.
 
 ## Build and first installation
 
 ```powershell
-./aquatap_ble/fota/build.ps1 -Version 6 -KeyDirectory ./aquatap_ble/keys/new-xiao-B3E0490E1C63B4D0
+./aquatap_ble/fota/build.ps1 -Fleet -KeyDirectory ./aquatap_ble/keys/new-xiao-B3E0490E1C63B4D0
 ```
 
-Use the existing signing and project keys for the target board. Never commit
-keys or build outputs. The new XIAO's key is not the original board's key.
-On Windows, use a short source path under `C:/ncs/tmp` if compiler paths exceed
-the toolchain limit.
+Use the existing signing and project keys for the target board (the original
+XIAO uses the default `aquatap_ble/keys/`). Never commit keys or build outputs.
+On Windows, use a short source path under `C:/ncs/tmp` if compiler paths
+exceed the toolchain limit.
 
-Outputs are in `aquatap_ble/build-coredump/install/`:
+Outputs are in `aquatap_ble/build-fleet/install/`:
 
-- `00-aquatap-v6-USB-MIGRATION.uf2`: matching MCUboot plus signed application.
-- `aquatap-v6.elf`: exact symbols to upload under **Symbol Files**.
-- `aquatap-v6.signed.bin` and `aquatap-v6-dfu.zip`: application updates for
-  devices **already migrated to the v6 flash layout**.
-- `installation-manifest.json`: SHA-256 hashes and installation constraints.
+- `00-aquatap-<ver>-usb-install.uf2`: matching MCUboot plus signed application.
+- `aquatap-<ver>.elf`: exact symbols to upload under **Symbol Files**.
+- `aquatap-<ver>.signed.bin` and `aquatap-<ver>-dfu.zip`: application updates
+  for devices **already on this flash layout** (6.0.0 or later).
+- `manifest.json`: SHA-256 hashes, configuration evidence and installation
+  constraints.
 
-**The first v1-v5 to v6 installation must use the combined USB migration UF2.**
-The primary and secondary slots shrink together to reserve crash storage.
-An old MCUboot has different trailer addresses; do not distribute v6 as an
-application-only OTA update to a v1-v5 device. Close both phone apps, double-tap
-reset to expose `XIAO-SENSE`, and copy the combined migration UF2 to that drive.
-Reconnect to `AquaTap-OTA-v6` and check that the running image is active and
-confirmed before crash testing.
+**A board still on the 724 KiB slot layout (anything before 6.0.0) must take
+the combined USB install file.** An old MCUboot has different trailer
+addresses; do not distribute this firmware as an application-only OTA update
+to such a device. Close both phone apps, double-tap reset to expose
+`XIAO-SENSE`, and copy the combined UF2 to that drive. Reconnect to
+`AquaTap-v<ver>` and check that the running image is active and confirmed
+before crash testing (the firmware confirms a USB-installed image itself after
+its self-tests, advertising and 30 s; see README.md §3).
 
 | Region | Device | Start | Size |
 | --- | --- | --- | --- |
@@ -46,12 +51,20 @@ confirmed before crash testing.
 The installer writes only MCUboot and the signed application. The stock
 S140/MBR, settings partition, and stock UF2 loader are preserved. Packaging
 checks both generated devicetrees, the linked flash backend, signed-image
-bounds, and retained reboot-info RAM placement. These checks do not replace a
-physical crash/collection test.
+bounds, and retained reboot-info RAM placement (`diagnostics.py`, run by
+`package.py --fleet`). These checks do not replace a physical crash/collection
+test.
+
+Interaction with the health supervision (README.md §4): `REBOOT` leaves a
+breadcrumb and is classified as a requested reset; `CRASH` is a real assertion,
+classified as a fatal-error reset from Memfault's reboot record, and counts
+toward the restart limit: three `CRASH` commands within ten minutes put the
+device in safe mode (`AquaTap-v<ver>-SAFE`, BLE and SMP still available). A
+power cycle or ten minutes of healthy running clears the count.
 
 ## Phone commands and coredump collection
 
-In nRF Connect, connect and pair with `AquaTap-OTA-v6`. Find service
+In nRF Connect, connect and pair with `AquaTap-v<ver>`. Find service
 `12345678-1234-5678-1234-56789abcdf10`, characteristic
 `12345678-1234-5678-1234-56789abcdf11`. Both reading and writing require an
 encrypted connection. Write exact uppercase UTF-8 text, without a newline:
@@ -64,9 +77,9 @@ Reading the same characteristic returns, for example,
 `storage=flash coredump_pending=1 bytes=12345`. This is a non-consuming check
 of the stored dump. A new `CRASH` write is rejected while a dump remains, so
 collect the first failure before requesting another. This classroom demo
-control is disabled in v1-v4.
+control exists only in the fleet variant (`CONFIG_AQUATAP_FLEET_DEMO`).
 
-1. Upload this exact build's `aquatap-v6.elf` to Memfault **Symbol Files**.
+1. Upload this exact build's `aquatap-<ver>.elf` to Memfault **Symbol Files**.
 2. In nRF Connect, write `CRASH` once. After the reboot, reconnect and read
    the diagnostic characteristic to verify a pending flash dump.
 3. Disconnect nRF Connect and disable its automatic reconnect. Connect Device
@@ -132,7 +145,7 @@ Do not describe an unobserved cloud trace as completed.
 References: [Memfault coredumps](https://docs.memfault.com/docs/mcu/coredumps)
 and [MCU reboot reasons](https://docs.memfault.com/docs/mcu/reboot-reason-tracking).
 
-## Observed v6 verification, 2026-11-08
+## Observed v6 verification, 2026-11-08 (layout and coredump path unchanged since)
 
 Installed on XIAO serial `B3E0490E1C63B4D0`, GNU build ID
 `7d19caa0cc5b7235d39711cff7b681c430a016c7`. Application and MCUboot compiled,
