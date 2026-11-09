@@ -14,6 +14,7 @@
 #include <zephyr/sys/byteorder.h>
 #include <zephyr/kernel.h>
 #include <zephyr/drivers/gpio.h>
+#include "fleet.h"
 #if defined(CONFIG_BT_MDS)
 #include <bluetooth/services/mds.h>
 #endif
@@ -27,6 +28,8 @@ static void set_alert_led(bool enabled)
 
 	if (err) {
 		printk("Alert LED update failed: %d\n", err);
+	} else {
+		fleet_alert_changed(enabled);
 	}
 }
 
@@ -482,6 +485,7 @@ int main(void)
 	 */
 	while (1) {
 		k_sleep(K_SECONDS(1));
+		fleet_poll();
 
 		/* Current time update notification example
 		 * For testing purposes, we send a manual update notification every second.

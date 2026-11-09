@@ -1,4 +1,4 @@
-param([string]$Sdk = 'C:\ncs\v3.4.0', [string]$Toolchain = 'C:\ncs\toolchains\dcbdc366a1', [ValidateSet(1, 2, 3, 4)][int]$Version = 1)
+param([string]$Sdk = 'C:\ncs\v3.4.0', [string]$Toolchain = 'C:\ncs\toolchains\dcbdc366a1', [ValidateSet(1, 2, 3, 4, 5)][int]$Version = 1)
 $ErrorActionPreference = 'Stop'
 $appRoot = Split-Path $PSScriptRoot -Parent
 $tcEnv = Get-Content "$Toolchain\environment.json" -Raw | ConvertFrom-Json
@@ -37,6 +37,9 @@ if ($Version -ge 3) {
     $buildDir = Join-Path $appRoot 'build-cloud'
 }
 $appConfigPath = (Join-Path $keyDir "app-v$Version.generated.conf").Replace('\', '/')
+if ($Version -eq 5) {
+    $appConfig += "`n" + (Get-Content "$PSScriptRoot/fleet.conf" -Raw)
+}
 if (!(Test-Path -LiteralPath $appConfigPath) -or [IO.File]::ReadAllText($appConfigPath) -ne $appConfig) {
     [IO.File]::WriteAllText($appConfigPath, $appConfig)
 }

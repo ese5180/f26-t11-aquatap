@@ -1,0 +1,5 @@
+/* Actual device state; no synthetic battery or distance measurements. */
+MEMFAULT_METRICS_KEY_DEFINE(usb_power_present, kMemfaultMetricType_Unsigned)
+MEMFAULT_METRICS_KEY_DEFINE(alert_active, kMemfaultMetricType_Unsigned)
+MEMFAULT_METRICS_KEY_DEFINE(alert_count_since_boot, kMemfaultMetricType_Unsigned)
+MEMFAULT_METRICS_KEY_DEFINE(uptime_seconds, kMemfaultMetricType_Unsigned)

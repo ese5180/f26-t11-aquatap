@@ -1,0 +1,8 @@
+mainmenu "AquaTap"
+
+config AQUATAP_FLEET_DEMO
+	bool "Enable fleet checkoff telemetry and deliberate crash command"
+	depends on MEMFAULT && BT_MDS
+	default n
+
+source "Kconfig.zephyr"

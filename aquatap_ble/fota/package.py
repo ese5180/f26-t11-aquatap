@@ -6,12 +6,13 @@ import struct
 import subprocess
 import sys
 import zipfile
+import re
 
 root = Path(__file__).resolve().parents[1]
 sdk = Path(sys.argv[1])
 version = int(sys.argv[2]) if len(sys.argv) > 2 else 1
-if version not in (1, 2, 3, 4):
-    raise ValueError('Expected demo version 1, 2, 3 or 4')
+if version not in (1, 2, 3, 4, 5):
+    raise ValueError('Expected demo version 1 through 5')
 build = root / ('build-cloud' if version >= 3 else 'build-fota')
 dest = build / 'install'
 dest.mkdir(exist_ok=True)
@@ -29,6 +30,22 @@ if struct.unpack_from('<I', payload)[0] != 0x96F3B83D or payload[20] != version:
     raise ValueError('Signed image header has unexpected version')
 if f'AquaTap-OTA-v{version}'.encode() not in payload:
     raise ValueError('Expected advertised version missing from application')
+if version == 5:
+    for setting in ('CONFIG_AQUATAP_FLEET_DEMO=y',
+                    'CONFIG_MEMFAULT_METRICS_HEARTBEAT_INTERVAL_SECS=60',
+                    'CONFIG_MEMFAULT_METRICS_DEFAULT_SET_ENABLE=y',
+                    'CONFIG_MEMFAULT_RAM_BACKED_COREDUMP_SIZE=16384',
+                    'CONFIG_MEMFAULT_REBOOT_REASON_GET_HWINFO=y'):
+        if setting not in config.splitlines():
+            raise ValueError(f'Fleet configuration missing: {setting}')
+    # MCUboot must not overwrite the application's retained crash buffer.
+    app_map = (build / 'aquatap_ble/zephyr/zephyr.map').read_text()
+    boot_map = (build / 'mcuboot/zephyr/zephyr.map').read_text()
+    dump = re.search(r'\.noinit\.mflt_coredump\s+0x([0-9a-f]+)\s+0x([0-9a-f]+)', app_map)
+    boot_end = re.search(r'0x([0-9a-f]+)\s+_image_ram_end\s*=', boot_map)
+    if not dump or not boot_end or int(dump[1], 16) < int(boot_end[1], 16):
+        raise ValueError('Unable to verify crash-buffer separation from MCUboot RAM')
+    print('Fleet configuration and retained crash-buffer placement verified.')
 if version == 2:
     shutil.copy2(signed, dest / 'aquatap-v2.signed.bin')
     shutil.copy2(signed, dest / 'aquatap-v2-mtu247.signed.bin')
