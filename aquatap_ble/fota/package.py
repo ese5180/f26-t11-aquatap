@@ -1,126 +1,331 @@
-"""Validate and package USB-installable images; never writes to a device."""
+#!/usr/bin/env python3
+"""Validate an AquaTap FOTA build and package the installation files.
+
+Invoked by build.ps1 after `west build`. Never writes to a device.
+
+Checks (any failure stops packaging):
+  * the signed application verifies with the board's ECDSA P-256 key (imgtool);
+  * the MCUboot header carries the expected version, and the DIS firmware
+    revision string compiled into the application matches it;
+  * the signed image, trailer included, fits the 660 KiB slot;
+  * MCUboot was built with downgrade prevention, primary-slot validation and
+    watchdog feeding; the application with encrypted (or authenticated) SMP
+    and alert characteristics, the watchdog, and the update supervision;
+  * the BLE OTA transport sizes are the ones the iOS updater needs;
+  * fleet variant: Memfault flash coredump storage, reboot tracking and the
+    generated flash layout (diagnostics.py), so a crash record cannot be lost
+    at the next reboot;
+  * every UF2 block of the installation files lands inside its partition.
+
+Outputs in <build>/install/:
+  00-aquatap-<ver>-usb-install.uf2 (MCUboot + application), 01-mcuboot.uf2,
+  02-aquatap-<ver>-signed.uf2, aquatap-<ver>.signed.bin, (cloud/fleet)
+  aquatap-<ver>.elf and aquatap-<ver>-dfu.zip, and manifest.json with the
+  SHA-256 of every file plus the configuration evidence listed above.
+"""
+
+import argparse
+import datetime
 import hashlib
 import json
-from pathlib import Path
 import shutil
 import struct
 import subprocess
 import sys
 import zipfile
+from pathlib import Path
 
-from diagnostics import validate_diagnostics
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from diagnostics import validate_diagnostics  # noqa: E402
 
-root = Path(__file__).resolve().parents[1]
-sdk = Path(sys.argv[1])
-version = int(sys.argv[2]) if len(sys.argv) > 2 else 1
-if version not in (1, 2, 3, 4, 5, 6):
-    raise ValueError('Expected demo version 1 through 6')
-build = root / ('build-coredump' if version >= 6 else 'build-cloud' if version >= 3 else 'build-fota')
-app_image_dir = build / root.name / 'zephyr'
-dest = build / 'install'
-dest.mkdir(exist_ok=True)
-signed = app_image_dir / 'zephyr.signed.bin'
-config = (app_image_dir / '.config').read_text()
-for setting in ('CONFIG_BT_L2CAP_TX_MTU=247', 'CONFIG_BT_BUF_ACL_RX_SIZE=251',
-                'CONFIG_BT_BUF_ACL_TX_SIZE=251', 'CONFIG_BT_CTLR_DATA_LENGTH_MAX=251'):
-    if setting not in config.splitlines():
-        raise ValueError(f'OTA transport setting missing: {setting}')
-key = Path(sys.argv[3]) if len(sys.argv) > 3 else root / 'keys/aquatap-signing.pem'
-imgtool = sdk / 'bootloader/mcuboot/scripts/imgtool.py'
-subprocess.run([sys.executable, str(imgtool), 'verify', '-k', str(key), str(signed)], check=True)
-payload = signed.read_bytes()
-if struct.unpack_from('<I', payload)[0] != 0x96F3B83D or payload[20] != version:
-    raise ValueError('Signed image header has unexpected version')
-if f'AquaTap-OTA-v{version}'.encode() not in payload:
-    raise ValueError('Expected advertised version missing from application')
-if version >= 5:
-    for setting in ('CONFIG_AQUATAP_FLEET_DEMO=y',
-                    'CONFIG_MEMFAULT_METRICS_HEARTBEAT_INTERVAL_SECS=60',
-                    'CONFIG_MEMFAULT_METRICS_DEFAULT_SET_ENABLE=y',
-                    'CONFIG_MEMFAULT_REBOOT_REASON_GET_HWINFO=y'):
-        if setting not in config.splitlines():
-            raise ValueError(f'Fleet configuration missing: {setting}')
-    # Check the generated bootloader and application, not just source overlays.
-    app_map = (app_image_dir / 'zephyr.map').read_text()
-    boot_map = (build / 'mcuboot/zephyr/zephyr.map').read_text()
-    boot_config = (build / 'mcuboot/zephyr/.config').read_text()
-    validate_diagnostics(config, boot_config, app_map, boot_map,
-                         storage='flash' if version >= 6 else 'ram',
-                         app_dts=(app_image_dir / 'zephyr.dts').read_text(),
-                         boot_dts=(build / 'mcuboot/zephyr/zephyr.dts').read_text())
-    print('Fleet configuration, coredump storage, and reboot-info placement verified.')
-if version == 2:
-    shutil.copy2(signed, dest / 'aquatap-v2.signed.bin')
-    shutil.copy2(signed, dest / 'aquatap-v2-mtu247.signed.bin')
-    print('Verified v2 signed update ready for BLE transfer; v1 installation files preserved.')
-    sys.exit(0)
+# Flash layout (must match fota/partitions.overlay)
+MCUBOOT_START, MCUBOOT_END = 0x27000, 0x37000
+SLOT0_START, SLOT0_END = 0x37000, 0xDC000
+COREDUMP_START, COREDUMP_END = 0xDC000, 0xEC000
+UF2_FAMILY_NRF52840 = 0xADA52840
+IMAGE_MAGIC = 0x96F3B83D
 
-def check_uf2(path, low, high):
+# Configuration that must hold for the security and robustness claims.
+REQUIRED_MCUBOOT = (
+    "CONFIG_BOOT_SIGNATURE_TYPE_ECDSA_P256=y",
+    "CONFIG_BOOT_SWAP_USING_SCRATCH=y",
+    "CONFIG_BOOT_VALIDATE_SLOT0=y",
+    "CONFIG_MCUBOOT_DOWNGRADE_PREVENTION=y",
+    "CONFIG_BOOT_WATCHDOG_FEED=y",
+    "CONFIG_BOOT_MAX_IMG_SECTORS_AUTO=y",
+)
+REQUIRED_APP = (
+    "CONFIG_BOOTLOADER_MCUBOOT=y",
+    "CONFIG_MCUBOOT_BOOTLOADER_MODE_SWAP_SCRATCH=y",
+    "CONFIG_MCUBOOT_BOOTLOADER_NO_DOWNGRADE=y",
+    "CONFIG_AQUATAP_FOTA=y",
+    "CONFIG_WATCHDOG=y",
+    "CONFIG_HWINFO=y",
+    "CONFIG_MCUMGR_GRP_IMG_UPLOAD_CHECK_HOOK=y",
+    "CONFIG_MCUMGR_GRP_OS_RESET_HOOK=y",
+    "CONFIG_BT_SMP_SC_PAIR_ONLY=y",
+    "CONFIG_BT_L2CAP_TX_MTU=247",
+    "CONFIG_BT_BUF_ACL_RX_SIZE=251",
+    "CONFIG_BT_BUF_ACL_TX_SIZE=251",
+    "CONFIG_BT_CTLR_DATA_LENGTH_MAX=251",
+)
+FORBIDDEN_APP = (
+    "CONFIG_MCUMGR_TRANSPORT_BT_PERM_RW=y",  # SMP without a paired link
+    "CONFIG_BT_IAS_SEC_NONE=y",              # alert level writable by anyone
+    "CONFIG_RESET_ON_FATAL_ERROR=y",         # would replace the breadcrumb handler
+)
+REQUIRED_FLEET = (
+    "CONFIG_AQUATAP_FLEET_DEMO=y",
+    "CONFIG_MEMFAULT_METRICS_HEARTBEAT_INTERVAL_SECS=60",
+    "CONFIG_MEMFAULT_METRICS_DEFAULT_SET_ENABLE=y",
+    "CONFIG_MEMFAULT_REBOOT_REASON_GET_HWINFO=y",
+    "CONFIG_MEMFAULT_FAULT_HANDLER_RETURN=y",
+)
+
+
+def fail(msg):
+    raise SystemExit(f"package: {msg}")
+
+
+def sha256_file(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def read_config(path: Path) -> set:
+    return {line.strip() for line in path.read_text().splitlines() if line and not line.startswith("#")}
+
+
+def config_value(config: set, name: str):
+    prefix = name + "="
+    for line in config:
+        if line.startswith(prefix):
+            return line[len(prefix):].strip('"')
+    return None
+
+
+def check_config(name: str, config: set, required, forbidden=()):
+    for setting in required:
+        if setting not in config:
+            fail(f"{name}: required setting missing: {setting}")
+    for setting in forbidden:
+        if setting in config:
+            fail(f"{name}: forbidden setting present: {setting}")
+
+
+def parse_version(text: str):
+    main, _, build = text.partition("+")
+    major, minor, revision = (int(x) for x in main.split("."))
+    return major, minor, revision, int(build or 0)
+
+
+def check_uf2(path: Path, low: int, high: int) -> str:
     raw = path.read_bytes()
     if not raw or len(raw) % 512:
-        raise ValueError('Invalid UF2 file length')
+        fail(f"{path.name}: invalid UF2 file length")
     addresses = []
     previous_end = low
     for offset in range(0, len(raw), 512):
-        magic0, magic1, flags, addr, size, block, count, family = struct.unpack_from('<8I', raw, offset)
+        magic0, magic1, flags, addr, size, block, count, family = struct.unpack_from("<8I", raw, offset)
         if (magic0, magic1) != (0x0A324655, 0x9E5D5157):
-            raise ValueError('Invalid UF2 magic')
-        if struct.unpack_from('<I', raw, offset + 508)[0] != 0x0AB16F30:
-            raise ValueError('Invalid UF2 end marker')
-        if not flags & 0x2000 or family != 0xADA52840 or flags & 1:
-            raise ValueError('Unexpected UF2 flags or family')
+            fail(f"{path.name}: invalid UF2 magic")
+        if struct.unpack_from("<I", raw, offset + 508)[0] != 0x0AB16F30:
+            fail(f"{path.name}: invalid UF2 end marker")
+        if not flags & 0x2000 or family != UF2_FAMILY_NRF52840 or flags & 1:
+            fail(f"{path.name}: unexpected UF2 flags or family")
         if not (0 < size <= 476 and low <= addr and addr + size <= high):
-            raise ValueError(f'Out-of-partition write: {addr:#x}, length {size}')
+            fail(f"{path.name}: out-of-partition write: {addr:#x}, length {size}")
         if block != offset // 512 or count != len(raw) // 512:
-            raise ValueError('Invalid block numbering')
+            fail(f"{path.name}: invalid block numbering")
         if addr < previous_end:
-            raise ValueError('Overlapping or unordered UF2 blocks')
+            fail(f"{path.name}: overlapping or unordered UF2 blocks")
         previous_end = addr + size
         addresses.append(addr)
     if min(addresses) != low:
-        raise ValueError('Wrong start address')
-    print(f'{path.name}: verified partition {low:#x}..{high:#x}, SHA256 {hashlib.sha256(raw).hexdigest()}')
+        fail(f"{path.name}: wrong start address {min(addresses):#x}")
+    digest = sha256_file(path)
+    print(f"{path.name}: {len(raw) // 512} blocks inside {low:#x}..{high:#x}, SHA-256 {digest}")
+    return digest
 
-boot = build / 'mcuboot/zephyr/zephyr.uf2'
-check_uf2(boot, 0x27000, 0x37000)
-shutil.copy2(boot, dest / '01-mcuboot.uf2')
-app = dest / f'02-aquatap-v{version}-signed.uf2'
-subprocess.run([sys.executable, str(sdk / 'zephyr/scripts/build/uf2conv.py'),
-                str(signed), '--convert', '--base', '0x37000', '--family',
-                '0xADA52840', '--output', str(app)], check=True)
-check_uf2(app, 0x37000, 0xdc000 if version >= 6 else 0xec000)
-if version >= 6:
-    # First install changes the slot layout: bootloader + signed app together.
-    # Never offer this migration as an OTA application-only update to v1-v5.
-    combined = bytearray(boot.read_bytes() + app.read_bytes())
+
+def combine_uf2(parts, out: Path):
+    """Concatenate UF2 files (ascending addresses) and renumber the blocks."""
+    combined = bytearray(b"".join(p.read_bytes() for p in parts))
+    total = len(combined) // 512
     for index, offset in enumerate(range(0, len(combined), 512)):
-        struct.pack_into('<II', combined, offset + 20, index, len(combined) // 512)
-    installer = dest / f'00-aquatap-v{version}-USB-MIGRATION.uf2'
-    installer.write_bytes(combined)
-    check_uf2(installer, 0x27000, 0xdc000)
-if version == 1:
-    shutil.copy2(app, dest / '02-aquatap-v1-mtu247-signed.uf2')
-shutil.copy2(signed, dest / f'aquatap-v{version}.signed.bin')
-if version >= 3:
-    for setting in ('CONFIG_BT_MDS=y', 'CONFIG_MEMFAULT=y',
-                    f'CONFIG_MEMFAULT_NCS_FW_VERSION="{version}.0.0"'):
-        if setting not in config.splitlines():
-            raise ValueError(f'Cloud configuration missing: {setting}')
-    shutil.copy2(app_image_dir / 'zephyr.elf', dest / f'aquatap-v{version}.elf')
-    release = build / 'dfu_application.zip'
-    with zipfile.ZipFile(release) as archive:
-        images = [name for name in archive.namelist() if name.endswith('.bin')]
-        if len(images) != 1 or archive.read(images[0]) != payload:
-            raise ValueError('Cloud ZIP does not contain the verified signed application')
-    shutil.copy2(release, dest / f'aquatap-v{version}-dfu.zip')
-if version >= 6:
-    files = [installer, dest / f'aquatap-v{version}.elf', dest / f'aquatap-v{version}.signed.bin',
-             dest / f'aquatap-v{version}-dfu.zip']
+        struct.pack_into("<II", combined, offset + 20, index, total)
+    out.write_bytes(combined)
+
+
+def key_fingerprint(key: Path) -> str:
+    """SHA-256 (first 16 hex digits) of the DER public key, to tell keys apart in records."""
+    try:
+        from cryptography.hazmat.primitives import serialization
+    except ImportError:
+        return "unavailable"
+    private = serialization.load_pem_private_key(key.read_bytes(), password=None)
+    der = private.public_key().public_bytes(serialization.Encoding.DER,
+                                            serialization.PublicFormat.SubjectPublicKeyInfo)
+    return hashlib.sha256(der).hexdigest()[:16]
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--sdk", required=True, type=Path, help="nRF Connect SDK root (contains zephyr/ and bootloader/)")
+    ap.add_argument("--build", required=True, type=Path, help="sysbuild build directory")
+    ap.add_argument("--key", required=True, type=Path, help="private signing key (PEM)")
+    ap.add_argument("--version", required=True, help="expected application version major.minor.revision")
+    ap.add_argument("--image-version", required=True, help="expected header/DIS version major.minor.revision+build")
+    ap.add_argument("--cloud", action="store_true", help="Memfault / nRF Cloud variant")
+    ap.add_argument("--fleet", action="store_true", help="fleet variant (implies --cloud)")
+    ap.add_argument("--authenticated", action="store_true", help="built with fota/security-passkey.conf")
+    args = ap.parse_args()
+    if args.fleet:
+        args.cloud = True
+
+    build = args.build
+    app_root = Path(__file__).resolve().parents[1]
+    # sysbuild names the application image after its directory, so a copy of
+    # the tree under a short path keeps working.
+    app_dir = build / app_root.name / "zephyr"
+    mcuboot_dir = build / "mcuboot" / "zephyr"
+    signed = app_dir / "zephyr.signed.bin"
+    boot_uf2 = mcuboot_dir / "zephyr.uf2"
+    for required in (signed, boot_uf2, app_dir / ".config", mcuboot_dir / ".config"):
+        if not required.is_file():
+            fail(f"missing build output {required}")
+
+    dest = build / "install"
+    dest.mkdir(exist_ok=True)
+    ver = args.version
+    evidence = {}
+
+    # --- configuration ----------------------------------------------------
+    app_cfg = read_config(app_dir / ".config")
+    boot_cfg = read_config(mcuboot_dir / ".config")
+    check_config("mcuboot", boot_cfg, REQUIRED_MCUBOOT)
+    check_config("application", app_cfg, REQUIRED_APP, FORBIDDEN_APP)
+    smp_perm = "CONFIG_MCUMGR_TRANSPORT_BT_PERM_RW_AUTHEN=y" if args.authenticated \
+        else "CONFIG_MCUMGR_TRANSPORT_BT_PERM_RW_ENCRYPT=y"
+    ias_perm = "CONFIG_BT_IAS_SEC_AUTH=y" if args.authenticated else "CONFIG_BT_IAS_SEC_ENC=y"
+    check_config("application", app_cfg, (smp_perm, ias_perm))
+    if args.cloud:
+        check_config("application", app_cfg, ("CONFIG_BT_MDS=y", "CONFIG_MEMFAULT=y",
+                                              f'CONFIG_MEMFAULT_NCS_FW_VERSION="{ver}"'))
+    if args.fleet:
+        check_config("application", app_cfg, REQUIRED_FLEET)
+        # Generated bootloader and application, not just source overlays:
+        # coredump flash untouched by swaps, reboot info above MCUboot's RAM.
+        try:
+            validate_diagnostics((app_dir / ".config").read_text(), (mcuboot_dir / ".config").read_text(),
+                                 (app_dir / "zephyr.map").read_text(), (mcuboot_dir / "zephyr.map").read_text(),
+                                 storage="flash", app_dts=(app_dir / "zephyr.dts").read_text(),
+                                 boot_dts=(mcuboot_dir / "zephyr.dts").read_text())
+        except ValueError as exc:
+            fail(f"fleet diagnostics: {exc}")
+        print("Fleet configuration, coredump flash storage and reboot-info placement verified.")
+    evidence["mcuboot"] = sorted(REQUIRED_MCUBOOT)
+    evidence["application"] = sorted(REQUIRED_APP + (smp_perm, ias_perm) + (REQUIRED_FLEET if args.fleet else ()))
+    evidence["application_absent"] = sorted(FORBIDDEN_APP)
+    for name in ("CONFIG_AQUATAP_WDT_TIMEOUT_MS", "CONFIG_AQUATAP_ACCEPT_MIN_UPTIME_S",
+                 "CONFIG_AQUATAP_ACCEPT_DEADLINE_S", "CONFIG_AQUATAP_RESTART_LIMIT",
+                 "CONFIG_AQUATAP_HEALTHY_UPTIME_S", "CONFIG_BT_DEVICE_NAME",
+                 "CONFIG_MCUBOOT_UPDATE_FOOTER_SIZE"):
+        evidence[name] = config_value(app_cfg, name)
+
+    # --- signature and version --------------------------------------------
+    imgtool = args.sdk / "bootloader" / "mcuboot" / "scripts" / "imgtool.py"
+    subprocess.run([sys.executable, str(imgtool), "verify", "-k", str(args.key), str(signed)], check=True)
+
+    payload = signed.read_bytes()
+    magic, _load, hdr_size, _prot, img_size, _flags, major, minor, revision, build_num = \
+        struct.unpack_from("<IIHHIIBBHI", payload, 0)
+    if magic != IMAGE_MAGIC:
+        fail("signed image header magic mismatch")
+    expected = parse_version(args.image_version)
+    if (major, minor, revision, build_num) != expected:
+        fail(f"signed header version {major}.{minor}.{revision}+{build_num}, expected {args.image_version}")
+    if config_value(app_cfg, "CONFIG_MCUBOOT_IMGTOOL_SIGN_VERSION") != args.image_version:
+        fail("CONFIG_MCUBOOT_IMGTOOL_SIGN_VERSION does not match the requested image version")
+    if config_value(app_cfg, "CONFIG_BT_DIS_FW_REV_STR") != args.image_version:
+        fail("CONFIG_BT_DIS_FW_REV_STR does not match the image version (phones would show the wrong revision)")
+    if args.image_version.encode() not in payload:
+        fail("DIS firmware revision string not found in the application image")
+    if config_value(app_cfg, "CONFIG_BT_DEVICE_NAME").encode() not in payload:
+        fail("advertised device name not found in the application image")
+
+    # --- size against the slot --------------------------------------------
+    footer = int(config_value(app_cfg, "CONFIG_MCUBOOT_UPDATE_FOOTER_SIZE") or "0", 0)
+    slot_size = SLOT0_END - SLOT0_START
+    if len(payload) + footer > slot_size:
+        fail(f"signed image ({len(payload)} B) plus swap trailer ({footer} B) exceeds the {slot_size} B slot")
+    print(f"signed image {len(payload)} B + trailer {footer} B = {100 * (len(payload) + footer) / slot_size:.1f}% of slot")
+
+    # --- installation files -----------------------------------------------
+    outputs = {}
+    boot_out = dest / "01-mcuboot.uf2"
+    shutil.copy2(boot_uf2, boot_out)
+    outputs[boot_out.name] = check_uf2(boot_out, MCUBOOT_START, MCUBOOT_END)
+
+    app_out = dest / f"02-aquatap-{ver}-signed.uf2"
+    subprocess.run([sys.executable, str(args.sdk / "zephyr" / "scripts" / "build" / "uf2conv.py"),
+                    str(signed), "--convert", "--base", hex(SLOT0_START), "--family",
+                    hex(UF2_FAMILY_NRF52840), "--output", str(app_out)], check=True)
+    outputs[app_out.name] = check_uf2(app_out, SLOT0_START, SLOT0_END)
+
+    # MCUboot and application in one file: a first installation, and the only
+    # safe way onto this slot layout for a board installed with the former
+    # 724 KiB slots (the swap trailer moves with the slot end).
+    combo_out = dest / f"00-aquatap-{ver}-usb-install.uf2"
+    combine_uf2((boot_out, app_out), combo_out)
+    outputs[combo_out.name] = check_uf2(combo_out, MCUBOOT_START, SLOT0_END)
+
+    ble_out = dest / f"aquatap-{ver}.signed.bin"
+    shutil.copy2(signed, ble_out)
+    outputs[ble_out.name] = sha256_file(ble_out)
+
+    if args.cloud:
+        elf_out = dest / f"aquatap-{ver}.elf"
+        shutil.copy2(app_dir / "zephyr.elf", elf_out)
+        outputs[elf_out.name] = sha256_file(elf_out)
+        release = build / "dfu_application.zip"
+        with zipfile.ZipFile(release) as archive:
+            images = [name for name in archive.namelist() if name.endswith(".bin")]
+            if len(images) != 1 or archive.read(images[0]) != payload:
+                fail("cloud ZIP does not contain the verified signed application")
+        zip_out = dest / f"aquatap-{ver}-dfu.zip"
+        shutil.copy2(release, zip_out)
+        outputs[zip_out.name] = sha256_file(zip_out)
+
     manifest = {
-        'version': f'{version}.0.0',
-        'initial_install': 'USB only: install 00-aquatap-v6-USB-MIGRATION.uf2; v1-v5 MCUboot has a different slot layout',
-        'coredump_flash': {'address': '0xdc000', 'size': '0x10000'},
-        'sha256': {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in files},
+        "product": "AquaTap wearable (xiao_ble/nrf52840/sense)",
+        "version": ver,
+        "image_version": args.image_version,
+        "variant": "fleet" if args.fleet else "cloud" if args.cloud else "ble",
+        "pairing": "authenticated (fixed passkey)" if args.authenticated else "encrypted (LESC Just Works)",
+        "built": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+        "signing_key": str(args.key),
+        "signing_key_fingerprint": key_fingerprint(args.key),
+        "mcuboot_size": (mcuboot_dir / "zephyr.bin").stat().st_size,
+        "application_size": img_size + hdr_size,
+        "signed_image_size": len(payload),
+        "flash_layout": {
+            "mcuboot": f"{MCUBOOT_START:#x}-{MCUBOOT_END:#x}",
+            "slot0": f"{SLOT0_START:#x}-{SLOT0_END:#x}",
+            "coredump": f"{COREDUMP_START:#x}-{COREDUMP_END:#x}",
+            "slot1_qspi": "0x0-0xa5000",
+            "scratch_qspi": "0xb5000-0xb6000",
+        },
+        "initial_install": f"USB: {combo_out.name} (MCUboot + application). Boards on the former 724 KiB "
+                           "slot layout must take this file; an application-only update across the layout "
+                           "change is never confirmed by the old bootloader.",
+        "files": outputs,
+        "configuration_evidence": evidence,
     }
-    (dest / 'installation-manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
-print('Packaging passed. Hardware boot and OTA tests remain pending.')
+    (dest / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+
+    print(f"Packaging passed: {dest}")
+    print("Hardware boot, update, revert and rejection tests remain to be run (fota/README.md).")
+
+
+if __name__ == "__main__":
+    main()
