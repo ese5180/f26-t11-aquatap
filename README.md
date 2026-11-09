@@ -272,13 +272,12 @@ Completed items below refer to the recorded bench session, not teaching-team sig
 
 ### OTA Management with Version Information
 
-AquaTap used Memfault/nRF Cloud to distribute signed firmware through an iPhone running nRF Connect Device Manager. Release **4.0.0** was uploaded and activated for the **default** cohort. The phone downloaded the update from the cloud and transferred it to the XIAO over BLE. After the update, Device Manager showed **4.0.0 — Bootable, Confirmed, Active**, with **3.0.0** retained in the secondary slot. LED control also worked after the update.
+AquaTap used Memfault/nRF Cloud to distribute signed firmware through an iPhone running nRF Connect Device Manager. Release **7.0.0** was uploaded and activated for the **default** cohort. The phone downloaded the update from the cloud and transferred it to the XIAO over BLE. After the update, Device Manager showed **7.0.0 — Bootable, Confirmed, Active**, with **6.0.0** retained in the secondary slot. LED control also worked after the update.
 
-Release **5.0.0** was subsequently activated, and the cloud device list showed both XIAOs reporting **5.0.0** with hardware version `aquatap-xiao-sense`. Each board appeared under its own device ID.
+Release **6.0.0** was subsequently activated, and the cloud device list showed both XIAOs reporting **7.0.0** with hardware version `aquatap-xiao-sense`. Each board appeared under its own device ID.
 
-![1794237694030](image/README/1794237694030.png)
+![1794250196826](image/README/1794250196826.png)
 
-![1794237869350](image/README/1794237869350.png)
 
 ### Metrics
 
