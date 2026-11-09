@@ -1,0 +1,24 @@
+#include "app.overlay"
+
+/* v6 repurposes the former internal settings region for persistent dumps.
+ * Pairing/settings start fresh in unused external flash. OTA slots stay fixed.
+ */
+&storage_partition {
+    label = "memfault-coredump";
+};
+
+&p25q16h {
+    partitions {
+        fleet_settings_partition: partition@b6000 {
+            label = "fleet-settings";
+            reg = <0xb6000 0x8000>;
+        };
+    };
+};
+
+/ {
+    chosen {
+        nordic,memfault-coredump-partition = &storage_partition;
+        zephyr,settings-partition = &fleet_settings_partition;
+    };
+};
