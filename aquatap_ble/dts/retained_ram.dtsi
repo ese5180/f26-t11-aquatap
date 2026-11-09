@@ -1,0 +1,27 @@
+/*
+ * Retained RAM for the AquaTap health record.
+ *
+ * The top 1 KiB of the nRF52840's 256 KiB SRAM is taken out of the Zephyr
+ * image (application and MCUboot both include this file through their
+ * devicetree overlays) so that reset breadcrumbs and the restart counter in
+ * src/sys_health.c survive warm resets: watchdog, CPU lockup, soft reset.
+ * A power-on or brown-out reset invalidates the record (CRC check).
+ *
+ * Address check: the stock Adafruit UF2 loader and the MBR confine their RAM
+ * use to the bottom of SRAM (below 0x20008000), so this region is never
+ * written by the boot chain between a reset and the application start.
+ */
+
+/ {
+	aquatap_retained: sram@2003fc00 {
+		compatible = "zephyr,memory-region", "mmio-sram";
+		reg = <0x2003fc00 DT_SIZE_K(1)>;
+		zephyr,memory-region = "RetainedMem";
+		status = "okay";
+	};
+};
+
+&sram0 {
+	/* 256 KiB minus the retained region above. */
+	reg = <0x20000000 DT_SIZE_K(255)>;
+};

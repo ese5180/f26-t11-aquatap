@@ -1,2 +1,0 @@
-#include "partitions-coredump.overlay"
-/ { chosen { zephyr,code-partition = &boot_partition; }; };

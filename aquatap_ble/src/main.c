@@ -1,536 +1,118 @@
-/* main.c - Application main entry point */
-
 /*
- * Copyright (c) 2015-2016 Intel Corporation
+ * AquaTap wearable firmware: application entry point.
+ *
+ * Boot sequence
+ *   1. sys_health_init     reset cause, retained record, restart limit,
+ *                          safe-mode decision, hardware watchdog started
+ *   2. sys_health_selftest bounded start-up checks (watchdog, flash areas,
+ *                          image header, retained RAM, alert output, settings)
+ *   3. fw_update_init      running image identity, MCUmgr admission hooks
+ *   4. ble_peripheral_init Bluetooth, bonds, advertising
+ *   5. fw_update_start     trial-image acceptance (confirm or revert)
+ *   6. supervisor          watchdog fed only while every checkpoint is alive
+ *
+ * The main loop then runs once a second: it reports its own checkpoint, runs
+ * the fleet telemetry poll and the demo services, and probes the BLE
+ * controller every CONFIG_AQUATAP_BLE_PROBE_PERIOD_S seconds for the BLE
+ * checkpoint.
  *
  * SPDX-License-Identifier: Apache-2.0
  */
 
-#include <zephyr/types.h>
-#include <stddef.h>
-#include <string.h>
-#include <errno.h>
-#include <zephyr/sys/printk.h>
-#include <zephyr/sys/byteorder.h>
-#include <zephyr/kernel.h>
 #include <zephyr/drivers/gpio.h>
+#include <zephyr/kernel.h>
+#include <zephyr/logging/log.h>
+
+#include "ble_peripheral.h"
 #include "fleet.h"
-#if defined(CONFIG_BT_MDS)
-#include <bluetooth/services/mds.h>
-#endif
+#include "fw_policy.h"
+#include "fw_update.h"
+#include "sys_health.h"
 
-/* Onboard LED stands in for the pending haptic motor during the BLE demo. */
-static const struct gpio_dt_spec alert_led = GPIO_DT_SPEC_GET(DT_ALIAS(led0), gpios);
-
-static void set_alert_led(bool enabled)
-{
-	int err = gpio_pin_set_dt(&alert_led, enabled);
-
-	if (err) {
-		printk("Alert LED update failed: %d\n", err);
-	} else {
-		fleet_alert_changed(enabled);
-	}
-}
-
-#include <zephyr/settings/settings.h>
-
-#include <zephyr/bluetooth/bluetooth.h>
-#include <zephyr/bluetooth/hci.h>
-#include <zephyr/bluetooth/conn.h>
-#include <zephyr/bluetooth/uuid.h>
-#include <zephyr/bluetooth/gatt.h>
-#include <zephyr/bluetooth/services/bas.h>
-#include <zephyr/bluetooth/services/cts.h>
-#include <zephyr/bluetooth/services/hrs.h>
-#include <zephyr/bluetooth/services/ias.h>
-
-/* Custom Service Variables */
-#define BT_UUID_CUSTOM_SERVICE_VAL \
-	BT_UUID_128_ENCODE(0x12345678, 0x1234, 0x5678, 0x1234, 0x56789abcdef0)
-
-static const struct bt_uuid_128 vnd_uuid = BT_UUID_INIT_128(
-	BT_UUID_CUSTOM_SERVICE_VAL);
-
-static const struct bt_uuid_128 vnd_enc_uuid = BT_UUID_INIT_128(
-	BT_UUID_128_ENCODE(0x12345678, 0x1234, 0x5678, 0x1234, 0x56789abcdef1));
-
-static const struct bt_uuid_128 vnd_auth_uuid = BT_UUID_INIT_128(
-	BT_UUID_128_ENCODE(0x12345678, 0x1234, 0x5678, 0x1234, 0x56789abcdef2));
-
-#define VND_MAX_LEN 20
-#define BT_HR_HEARTRATE_DEFAULT_MIN 90U
-#define BT_HR_HEARTRATE_DEFAULT_MAX 160U
-
-static uint8_t vnd_value[VND_MAX_LEN + 1] = { 'V', 'e', 'n', 'd', 'o', 'r'};
-static uint8_t vnd_auth_value[VND_MAX_LEN + 1] = { 'V', 'e', 'n', 'd', 'o', 'r'};
-static uint8_t vnd_wwr_value[VND_MAX_LEN + 1] = { 'V', 'e', 'n', 'd', 'o', 'r' };
-
-static ssize_t read_vnd(struct bt_conn *conn, const struct bt_gatt_attr *attr,
-			void *buf, uint16_t len, uint16_t offset)
-{
-	const char *value = attr->user_data;
-
-	return bt_gatt_attr_read(conn, attr, buf, len, offset, value,
-				 strlen(value));
-}
-
-static ssize_t write_vnd(struct bt_conn *conn, const struct bt_gatt_attr *attr,
-			 const void *buf, uint16_t len, uint16_t offset,
-			 uint8_t flags)
-{
-	uint8_t *value = attr->user_data;
-
-	if (offset + len > VND_MAX_LEN) {
-		return BT_GATT_ERR(BT_ATT_ERR_INVALID_OFFSET);
-	}
-
-	memcpy(value + offset, buf, len);
-	value[offset + len] = 0;
-
-	return len;
-}
-
-static uint8_t simulate_vnd;
-static uint8_t indicating;
-static struct bt_gatt_indicate_params ind_params;
-
-static void vnd_ccc_cfg_changed(const struct bt_gatt_attr *attr, uint16_t value)
-{
-	simulate_vnd = (value == BT_GATT_CCC_INDICATE) ? 1 : 0;
-}
-
-static void indicate_cb(struct bt_conn *conn,
-			struct bt_gatt_indicate_params *params, uint8_t err)
-{
-	printk("Indication %s\n", err != 0U ? "fail" : "success");
-}
-
-static void indicate_destroy(struct bt_gatt_indicate_params *params)
-{
-	printk("Indication complete\n");
-	indicating = 0U;
-}
-
-#define VND_LONG_MAX_LEN 74
-static uint8_t vnd_long_value[VND_LONG_MAX_LEN + 1] = {
-		  'V', 'e', 'n', 'd', 'o', 'r', ' ', 'd', 'a', 't', 'a', '1',
-		  'V', 'e', 'n', 'd', 'o', 'r', ' ', 'd', 'a', 't', 'a', '2',
-		  'V', 'e', 'n', 'd', 'o', 'r', ' ', 'd', 'a', 't', 'a', '3',
-		  'V', 'e', 'n', 'd', 'o', 'r', ' ', 'd', 'a', 't', 'a', '4',
-		  'V', 'e', 'n', 'd', 'o', 'r', ' ', 'd', 'a', 't', 'a', '5',
-		  'V', 'e', 'n', 'd', 'o', 'r', ' ', 'd', 'a', 't', 'a', '6',
-		  '.', ' ' };
-
-static ssize_t write_long_vnd(struct bt_conn *conn,
-			      const struct bt_gatt_attr *attr, const void *buf,
-			      uint16_t len, uint16_t offset, uint8_t flags)
-{
-	uint8_t *value = attr->user_data;
-
-	if (flags & BT_GATT_WRITE_FLAG_PREPARE) {
-		return 0;
-	}
-
-	if (offset + len > VND_LONG_MAX_LEN) {
-		return BT_GATT_ERR(BT_ATT_ERR_INVALID_OFFSET);
-	}
-
-	memcpy(value + offset, buf, len);
-	value[offset + len] = 0;
-
-	return len;
-}
-
-static const struct bt_uuid_128 vnd_long_uuid = BT_UUID_INIT_128(
-	BT_UUID_128_ENCODE(0x12345678, 0x1234, 0x5678, 0x1234, 0x56789abcdef3));
-
-static struct bt_gatt_cep vnd_long_cep = {
-	.properties = BT_GATT_CEP_RELIABLE_WRITE,
-};
-
-static const struct bt_uuid_128 vnd_write_cmd_uuid = BT_UUID_INIT_128(
-	BT_UUID_128_ENCODE(0x12345678, 0x1234, 0x5678, 0x1234, 0x56789abcdef4));
-
-static ssize_t write_without_rsp_vnd(struct bt_conn *conn,
-				     const struct bt_gatt_attr *attr,
-				     const void *buf, uint16_t len, uint16_t offset,
-				     uint8_t flags)
-{
-	uint8_t *value = attr->user_data;
-
-	if (!(flags & BT_GATT_WRITE_FLAG_CMD)) {
-		/* Write Request received. Reject it since this Characteristic
-		 * only accepts Write Without Response.
-		 */
-		return BT_GATT_ERR(BT_ATT_ERR_WRITE_REQ_REJECTED);
-	}
-
-	if (offset + len > VND_MAX_LEN) {
-		return BT_GATT_ERR(BT_ATT_ERR_INVALID_OFFSET);
-	}
-
-	memcpy(value + offset, buf, len);
-	value[offset + len] = 0;
-
-	return len;
-}
-
-/* Vendor Primary Service Declaration */
-BT_GATT_SERVICE_DEFINE(vnd_svc,
-	BT_GATT_PRIMARY_SERVICE(&vnd_uuid),
-	BT_GATT_CHARACTERISTIC(&vnd_enc_uuid.uuid,
-			       BT_GATT_CHRC_READ | BT_GATT_CHRC_WRITE |
-			       BT_GATT_CHRC_INDICATE,
-			       BT_GATT_PERM_READ_ENCRYPT |
-			       BT_GATT_PERM_WRITE_ENCRYPT,
-			       read_vnd, write_vnd, vnd_value),
-	BT_GATT_CCC(vnd_ccc_cfg_changed,
-		    BT_GATT_PERM_READ | BT_GATT_PERM_WRITE_ENCRYPT),
-	BT_GATT_CHARACTERISTIC(&vnd_auth_uuid.uuid,
-			       BT_GATT_CHRC_READ | BT_GATT_CHRC_WRITE,
-			       BT_GATT_PERM_READ_AUTHEN |
-			       BT_GATT_PERM_WRITE_AUTHEN,
-			       read_vnd, write_vnd, vnd_auth_value),
-	BT_GATT_CHARACTERISTIC(&vnd_long_uuid.uuid, BT_GATT_CHRC_READ |
-			       BT_GATT_CHRC_WRITE | BT_GATT_CHRC_EXT_PROP,
-			       BT_GATT_PERM_READ | BT_GATT_PERM_WRITE |
-			       BT_GATT_PERM_PREPARE_WRITE,
-			       read_vnd, write_long_vnd, &vnd_long_value),
-	BT_GATT_CEP(&vnd_long_cep),
-	BT_GATT_CHARACTERISTIC(&vnd_write_cmd_uuid.uuid,
-			       BT_GATT_CHRC_WRITE_WITHOUT_RESP,
-			       BT_GATT_PERM_WRITE, NULL,
-			       write_without_rsp_vnd, &vnd_wwr_value),
-);
-
-#if defined(CONFIG_BT_MDS)
-/* Cloud metadata is available only over an encrypted BLE connection. */
-static bool mds_access_enable(struct bt_conn *conn)
-{
-	return bt_conn_get_security(conn) >= BT_SECURITY_L2;
-}
-
-static const struct bt_mds_cb mds_cb = {
-	.access_enable = mds_access_enable,
-};
-#endif
-
-static const struct bt_data ad[] = {
-	BT_DATA_BYTES(BT_DATA_FLAGS, (BT_LE_AD_GENERAL | BT_LE_AD_NO_BREDR)),
-	BT_DATA_BYTES(BT_DATA_UUID16_ALL,
-		      BT_UUID_16_ENCODE(BT_UUID_HRS_VAL),
-		      BT_UUID_16_ENCODE(BT_UUID_BAS_VAL),
-		      BT_UUID_16_ENCODE(BT_UUID_CTS_VAL)),
-#if defined(CONFIG_BT_MDS)
-	BT_DATA_BYTES(BT_DATA_UUID128_ALL, BT_UUID_MDS_VAL),
+#if __has_include(<zephyr/app_version.h>)
+#include <zephyr/app_version.h> /* generated from aquatap_ble/VERSION */
+#define AQUATAP_BUILD_VERSION APP_VERSION_EXTENDED_STRING
 #else
-	BT_DATA_BYTES(BT_DATA_UUID128_ALL, BT_UUID_CUSTOM_SERVICE_VAL),
+#define AQUATAP_BUILD_VERSION "unversioned"
 #endif
-};
 
-static const struct bt_data sd[] = {
-	BT_DATA(BT_DATA_NAME_COMPLETE, CONFIG_BT_DEVICE_NAME, sizeof(CONFIG_BT_DEVICE_NAME) - 1),
-};
+LOG_MODULE_REGISTER(aquatap, CONFIG_AQUATAP_LOG_LEVEL);
 
-static void advertising_start(struct k_work *work)
+static const struct gpio_dt_spec status_led = GPIO_DT_SPEC_GET(DT_ALIAS(led0), gpios);
+
+/* Fault indication when Bluetooth could not be brought up in safe mode:
+ * three short blinks every two seconds (SEC-06: never fail silently).
+ */
+static void fault_blink(uint32_t pass)
 {
-	ARG_UNUSED(work);
+	uint32_t phase = pass % 4U;
 
-	int err = bt_le_adv_start(BT_LE_ADV_CONN_FAST_1, ad, ARRAY_SIZE(ad),
-				 sd, ARRAY_SIZE(sd));
-
-	if (err) {
-		printk("Advertising failed to start (err %d)\n", err);
+	if (!gpio_is_ready_dt(&status_led)) {
 		return;
 	}
-
-	printk("Advertising successfully started\n");
-}
-
-static K_WORK_DEFINE(advertising_work, advertising_start);
-
-static void recycled(void)
-{
-	/* Wait for a free connection slot, then restart outside the BLE callback. */
-	k_work_submit(&advertising_work);
-}
-
-void mtu_updated(struct bt_conn *conn, uint16_t tx, uint16_t rx)
-{
-	printk("Updated MTU: TX: %d RX: %d bytes\n", tx, rx);
-}
-
-static struct bt_gatt_cb gatt_callbacks = {
-	.att_mtu_updated = mtu_updated
-};
-
-static void connected(struct bt_conn *conn, uint8_t err)
-{
-	if (err) {
-		printk("Connection failed, err 0x%02x %s\n", err, bt_hci_err_to_str(err));
-	} else {
-		printk("Connected\n");
-#if defined(CONFIG_BT_MDS)
-		int security_err = bt_conn_set_security(conn, BT_SECURITY_L2);
-		if (security_err) {
-			printk("Encryption request failed: %d\n", security_err);
-		}
-#endif
+	for (uint32_t i = 0; (phase == 0U) && (i < 3U); i++) {
+		(void)gpio_pin_set_dt(&status_led, 1);
+		k_msleep(80);
+		(void)gpio_pin_set_dt(&status_led, 0);
+		k_msleep(120);
 	}
 }
-
-static void disconnected(struct bt_conn *conn, uint8_t reason)
-{
-	set_alert_led(false);
-	printk("Disconnected, reason 0x%02x %s\n", reason, bt_hci_err_to_str(reason));
-}
-
-static void alert_stop(void)
-{
-	set_alert_led(false);
-	printk("Alert stopped\n");
-}
-
-static void alert_start(void)
-{
-	set_alert_led(true);
-	printk("Mild alert started\n");
-}
-
-static void alert_high_start(void)
-{
-	set_alert_led(true);
-	printk("High alert started\n");
-}
-
-BT_CONN_CB_DEFINE(conn_callbacks) = {
-	.connected = connected,
-	.disconnected = disconnected,
-	.recycled = recycled,
-};
-
-BT_IAS_CB_DEFINE(ias_callbacks) = {
-	.no_alert = alert_stop,
-	.mild_alert = alert_start,
-	.high_alert = alert_high_start,
-};
-
-static void bt_ready(void)
-{
-	printk("Bluetooth initialized\n");
-
-	if (IS_ENABLED(CONFIG_SETTINGS)) {
-		settings_load();
-	}
-
-	k_work_submit(&advertising_work);
-}
-
-#if !defined(CONFIG_BT_MDS)
-static void auth_passkey_display(struct bt_conn *conn, unsigned int passkey)
-{
-	printk("Passkey for %s: %06u\n", bt_conn_dst_str(conn), passkey);
-}
-#endif
-
-static void auth_cancel(struct bt_conn *conn)
-{
-	printk("Pairing cancelled: %s\n", bt_conn_dst_str(conn));
-}
-
-static struct bt_conn_auth_cb auth_cb_display = {
-#if !defined(CONFIG_BT_MDS)
-	.passkey_display = auth_passkey_display,
-#endif
-	.passkey_entry = NULL,
-	.cancel = auth_cancel,
-};
-
-static void bas_notify(void)
-{
-	uint8_t battery_level = bt_bas_get_battery_level();
-
-	battery_level--;
-
-	if (!battery_level) {
-		battery_level = 100U;
-	}
-
-	bt_bas_set_battery_level(battery_level);
-}
-
-static uint8_t bt_heartrate = BT_HR_HEARTRATE_DEFAULT_MIN;
-
-static void hrs_notify(void)
-{
-	/* Heartrate measurements simulation */
-	bt_heartrate++;
-	if (bt_heartrate == BT_HR_HEARTRATE_DEFAULT_MAX) {
-		bt_heartrate = BT_HR_HEARTRATE_DEFAULT_MIN;
-	}
-
-	bt_hrs_notify(bt_heartrate);
-}
-
-/**
- * variable to hold reference milliseconds to epoch when device booted
- * this is only for demo purpose, for more precise synchronization please
- * review clock_settime API implementation.
- */
-static struct bt_cts_local_time local_time = {
-	.timezone_offset = BT_CTS_TIMEZONE_DEFAULT_VALUE,
-	.dst_offset = BT_CTS_DST_OFFSET_UNKNOWN,
-};
-static bool cts_notification_enabled;
-static int64_t unix_ms_ref;
-
-static void cts_notification_changed_cb(bool enabled)
-{
-	cts_notification_enabled = enabled;
-}
-
-static int cts_time_write_cb(struct bt_cts_time_format *cts_time)
-{
-	int err;
-	int64_t unix_ms;
-
-	if (IS_ENABLED(CONFIG_BT_CTS_HELPER_API)) {
-		err = bt_cts_time_to_unix_ms(cts_time, &unix_ms);
-		if (err != 0) {
-			return err;
-		}
-	} else {
-		return -ENOTSUP;
-	}
-
-	/* recalculate reference value */
-	unix_ms_ref = unix_ms - k_uptime_get();
-	return 0;
-}
-
-static int cts_fill_current_cts_time_cb(struct bt_cts_time_format *cts_time)
-{
-	int64_t unix_ms = unix_ms_ref + k_uptime_get();
-
-	if (IS_ENABLED(CONFIG_BT_CTS_HELPER_API)) {
-		return bt_cts_time_from_unix_ms(cts_time, unix_ms);
-	} else {
-		return -ENOTSUP;
-	}
-}
-
-static int cts_local_time_write_cb(const struct bt_cts_local_time *cts_local_time)
-{
-	memcpy(&local_time, cts_local_time, sizeof(local_time));
-	return 0;
-}
-
-static int cts_fill_local_time_cb(struct bt_cts_local_time *cts_local_time)
-{
-	memcpy(cts_local_time, &local_time, sizeof(local_time));
-	return 0;
-}
-
-const struct bt_cts_cb cts_cb = {
-	.notification_changed = cts_notification_changed_cb,
-	.cts_time_write = cts_time_write_cb,
-	.fill_current_cts_time = cts_fill_current_cts_time_cb,
-	.cts_local_time_write = cts_local_time_write_cb,
-	.fill_current_cts_local_time = cts_fill_local_time_cb,
-};
-
-static int bt_hrs_ctrl_point_write(uint8_t request)
-{
-	printk("HRS Control point request: %d\n", request);
-	if (request != BT_HRS_CONTROL_POINT_RESET_ENERGY_EXPANDED_REQ) {
-		return -ENOTSUP;
-	}
-
-	bt_heartrate = BT_HR_HEARTRATE_DEFAULT_MIN;
-	return 0;
-}
-
-static struct bt_hrs_cb hrs_cb = {
-	.ctrl_point_write = bt_hrs_ctrl_point_write,
-};
 
 int main(void)
 {
-	struct bt_gatt_attr *vnd_ind_attr;
-	char str[BT_UUID_STR_LEN];
-	int err;
+	struct fw_version running = { 0 };
+	uint32_t running_packed = 0;
+	uint32_t selftest;
+	int ble_err;
+	uint32_t pass = 0;
 
-	if (!gpio_is_ready_dt(&alert_led)) {
-		printk("Alert LED GPIO is not ready\n");
-		return 0;
-	}
-	err = gpio_pin_configure_dt(&alert_led, GPIO_OUTPUT_INACTIVE);
-	if (err) {
-		printk("Alert LED initialization failed: %d\n", err);
-		return 0;
+	if (fw_update_read_running_version(&running) == 0) {
+		running_packed = fw_version_pack(&running);
 	}
 
-#if defined(CONFIG_BT_MDS)
-	err = bt_mds_cb_register(&mds_cb);
-	if (err) {
-		printk("Cloud service registration failed: %d\n", err);
-		return 0;
+	sys_health_init(running_packed);
+
+	LOG_INF("AquaTap %s starting (image %u.%u.%u+%u)%s", AQUATAP_BUILD_VERSION,
+		running.major, running.minor, running.revision, running.build,
+		sys_health_safe_mode() ? " in SAFE MODE" : "");
+
+	selftest = sys_health_selftest();
+
+	(void)fw_update_init();
+
+	ble_err = ble_peripheral_init(sys_health_safe_mode());
+	if (ble_err) {
+		LOG_ERR("BLE unavailable (%d)", ble_err);
 	}
-#endif
-	err = bt_enable(NULL);
-	if (err != 0) {
-		printk("Bluetooth init failed (err %d)\n", err);
-		return 0;
+
+	fw_update_start();
+	sys_health_supervisor_start();
+
+	if (selftest != 0) {
+		LOG_ERR("running with failed self-tests: %s", sys_health_selftest_str(selftest));
 	}
 
-	bt_ready();
-	bt_cts_init(&cts_cb);
-	bt_hrs_cb_register(&hrs_cb);
-
-	bt_gatt_cb_register(&gatt_callbacks);
-	bt_conn_auth_cb_register(&auth_cb_display);
-
-	vnd_ind_attr = bt_gatt_find_by_uuid(vnd_svc.attrs, vnd_svc.attr_count,
-					    &vnd_enc_uuid.uuid);
-	bt_uuid_to_str(&vnd_enc_uuid.uuid, str, sizeof(str));
-	printk("Indicate VND attr %p (UUID %s)\n", vnd_ind_attr, str);
-
-	/* Implement notification. At the moment there is no suitable way
-	 * of starting delayed work so we do it here
-	 */
 	while (1) {
 		k_sleep(K_SECONDS(1));
+		pass++;
+
+		sys_health_checkpoint(SYS_CP_MAIN);
 		fleet_poll();
 
-		/* Current time update notification example
-		 * For testing purposes, we send a manual update notification every second.
-		 * In production `bt_cts_send_notification` should only be used when time is changed
-		 */
-		if (cts_notification_enabled) {
-			bt_cts_send_notification(BT_CTS_UPDATE_REASON_MANUAL);
-		}
-		/* Heartrate measurements simulation */
-		hrs_notify();
+		if (ble_err == 0) {
+			ble_peripheral_periodic();
 
-		/* Battery level simulation */
-		bas_notify();
+			if ((pass % CONFIG_AQUATAP_BLE_PROBE_PERIOD_S) == 0U) {
+				int rc = ble_peripheral_probe();
 
-		/* Vendor indication simulation */
-		if (simulate_vnd && vnd_ind_attr) {
-			if (indicating) {
-				continue;
+				if (rc == 0) {
+					sys_health_checkpoint(SYS_CP_BLE);
+				} else {
+					LOG_ERR("BLE controller probe failed: %d", rc);
+				}
 			}
-
-			ind_params.attr = vnd_ind_attr;
-			ind_params.func = indicate_cb;
-			ind_params.destroy = indicate_destroy;
-			ind_params.data = &indicating;
-			ind_params.len = sizeof(indicating);
-
-			if (bt_gatt_indicate(NULL, &ind_params) == 0) {
-				indicating = 1U;
-			}
+		} else if (sys_health_safe_mode()) {
+			fault_blink(pass);
 		}
 	}
 	return 0;

@@ -1,8 +1,140 @@
-mainmenu "AquaTap"
+# AquaTap wearable firmware configuration
+#
+# SPDX-License-Identifier: Apache-2.0
+
+mainmenu "AquaTap wearable firmware"
+
+menu "AquaTap"
+
+module = AQUATAP
+module-str = AquaTap
+source "subsys/logging/Kconfig.template.log_config"
+
+config AQUATAP_FOTA
+	bool "Firmware update supervision (trial acceptance, upload admission)"
+	default y
+	depends on MCUBOOT_IMG_MANAGER
+	depends on MCUMGR_GRP_IMG && MCUMGR_GRP_IMG_UPLOAD_CHECK_HOOK && MCUMGR_GRP_IMG_STATUS_HOOKS
+	depends on MCUMGR_GRP_OS && MCUMGR_GRP_OS_RESET_HOOK
+	help
+	  Confirms a trial image only after it has proven itself (self-tests,
+	  BLE connection, uptime) and reboots an image that cannot so that
+	  MCUboot reverts it. Rejects uploads that would downgrade the device
+	  or overwrite the rollback image while a trial is pending. Requires
+	  the MCUboot image manager and the MCUmgr hooks (fota/app.conf).
+
+if AQUATAP_FOTA
+
+config AQUATAP_ACCEPT_MIN_UPTIME_S
+	int "Minimum uptime before a trial image confirms itself (s)"
+	default 30
+	range 5 3600
+
+config AQUATAP_ACCEPT_DEADLINE_S
+	int "Trial deadline: revert if not confirmed by then (s)"
+	default 600
+	range 30 86400
+	help
+	  Must be larger than AQUATAP_ACCEPT_MIN_UPTIME_S. An unconfirmed trial
+	  image reboots at this uptime so that MCUboot swaps the previous
+	  firmware back. Does not apply to an image with nothing to revert to
+	  (first installation over USB).
+
+config AQUATAP_ACCEPT_REQUIRE_BLE_CONNECTION
+	bool "Require a BLE connection before confirming a trial image"
+	default y
+	help
+	  A connection proves the radio, the host stack and the SMP path of
+	  the new image. Without it the device could confirm firmware that is
+	  no longer reachable by the phone.
+
+config AQUATAP_ACCEPT_PERIOD_MS
+	int "Acceptance evaluation period (ms)"
+	default 1000
+	range 100 10000
+
+config AQUATAP_DFU_ALLOW_SAME_VERSION
+	bool "Accept uploads of the version already running"
+	default y
+	help
+	  MCUboot's downgrade prevention accepts equal versions; disabling
+	  this makes the device stricter than the bootloader, which is
+	  useful in production but inconvenient while iterating on a bench.
+
+endif # AQUATAP_FOTA
 
 config AQUATAP_FLEET_DEMO
-	bool "Enable fleet checkoff telemetry and deliberate crash command"
+	bool "Fleet checkoff telemetry and diagnostic GATT service"
 	depends on MEMFAULT && BT_MDS
 	default n
+	help
+	  Memfault heartbeat metrics (USB power, alert state, uptime), and the
+	  diagnostic characteristic accepting METRICS / REBOOT / CRASH over an
+	  encrypted link (src/fleet.c, fota/FLEET.md). The deliberate CRASH is a
+	  real assertion: it saves a coredump and counts as an abnormal reset
+	  for the restart limit below.
+
+config AQUATAP_WDT_TIMEOUT_MS
+	int "Hardware watchdog timeout (ms)"
+	default 10000
+	range 2000 60000
+	help
+	  One WDT channel, fed by the supervisor while every checkpoint is
+	  alive. Must cover the longest stretch in which MCUboot does not feed
+	  the watchdog after a soft reset (image validation, about 2 s) with
+	  margin. Keep it stable across releases: after a soft reset the next
+	  image inherits the running configuration.
+
+config AQUATAP_SUPERVISOR_PERIOD_MS
+	int "Checkpoint supervisor period (ms)"
+	default 1000
+	range 100 5000
+
+config AQUATAP_CP_MAIN_INTERVAL_MS
+	int "Main loop checkpoint: maximum interval (ms)"
+	default 5000
+	range 1000 60000
+
+config AQUATAP_CP_BLE_INTERVAL_MS
+	int "BLE liveness checkpoint: maximum interval (ms)"
+	default 30000
+	range 5000 300000
+
+config AQUATAP_BLE_PROBE_PERIOD_S
+	int "BLE controller liveness probe period (s)"
+	default 10
+	range 1 120
+	help
+	  Must be shorter than AQUATAP_CP_BLE_INTERVAL_MS. The probe is an
+	  HCI Read BD_ADDR command answered by the link layer.
+
+config AQUATAP_RESTART_LIMIT
+	int "Consecutive abnormal resets before safe mode (0 disables)"
+	default 3
+	range 0 20
+	help
+	  Watchdog, lockup, fatal-error and self-test resets of the same
+	  firmware image are counted in retained RAM. At the limit the
+	  firmware starts in safe mode: BLE and SMP stay available so a fix
+	  can be installed, the demo services stay quiet, and only the main
+	  loop is supervised.
+
+config AQUATAP_HEALTHY_UPTIME_S
+	int "Healthy uptime that clears the restart counter (s)"
+	default 600
+	range 30 86400
+
+config AQUATAP_PAIRING_PASSKEY
+	int "Fixed pairing passkey (0 = Just Works)"
+	default 0
+	range 0 999999
+	help
+	  With a non-zero value and CONFIG_BT_APP_PASSKEY the device pairs
+	  with Passkey Entry using this fixed code, which makes the bond
+	  authenticated (allows the *_AUTHEN permissions in
+	  fota/security-passkey.conf). The code belongs on the unit's label;
+	  use a per-unit value in production.
+
+endmenu
 
 source "Kconfig.zephyr"

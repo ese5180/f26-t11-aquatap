@@ -1,7 +1,6 @@
 #include <string.h>
 #include <zephyr/kernel.h>
 #include <zephyr/sys/atomic.h>
-#include <zephyr/sys/reboot.h>
 #include <zephyr/bluetooth/gatt.h>
 #include <hal/nrf_power.h>
 #include <memfault/metrics/metrics.h>
@@ -9,6 +8,7 @@
 #include <memfault/panics/coredump.h>
 #include <memfault/core/reboot_tracking.h>
 #include "fleet.h"
+#include "sys_health.h"
 
 enum fleet_command { NONE, METRICS, REBOOT, CRASH };
 static atomic_t pending_command;
@@ -91,7 +91,8 @@ void fleet_poll(void)
 		break;
 	case REBOOT:
 		MEMFAULT_REBOOT_MARK_RESET_IMMINENT(kMfltRebootReason_UserReset);
-		sys_reboot(SYS_REBOOT_COLD);
+		/* Breadcrumb so the next boot classifies this as a requested reset. */
+		sys_health_reboot(FW_CRUMB_SELF_REBOOT, 0x464c4554 /* "FLET" */);
 		break;
 	case CRASH:
 		/* Checkoff-only assertion, never triggered automatically after reboot. */
