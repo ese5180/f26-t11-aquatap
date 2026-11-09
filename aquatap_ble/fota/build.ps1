@@ -1,4 +1,4 @@
-param([string]$Sdk = 'C:\ncs\v3.4.0', [string]$Toolchain = 'C:\ncs\toolchains\dcbdc366a1', [ValidateSet(1, 2, 3, 4, 5)][int]$Version = 1)
+param([string]$Sdk = 'C:\ncs\v3.4.0', [string]$Toolchain = 'C:\ncs\toolchains\dcbdc366a1', [ValidateSet(1, 2, 3, 4, 5, 6)][int]$Version = 1, [string]$KeyDirectory = '')
 $ErrorActionPreference = 'Stop'
 $appRoot = Split-Path $PSScriptRoot -Parent
 $tcEnv = Get-Content "$Toolchain\environment.json" -Raw | ConvertFrom-Json
@@ -12,7 +12,7 @@ foreach ($entry in $tcEnv.env_vars) {
     [Environment]::SetEnvironmentVariable($entry.key, $value, 'Process')
 }
 $env:ZEPHYR_BASE = "$Sdk\zephyr"
-$keyDir = Join-Path $appRoot 'keys'
+$keyDir = if ($KeyDirectory) { [IO.Path]::GetFullPath($KeyDirectory) } else { Join-Path $appRoot 'keys' }
 New-Item -ItemType Directory -Force -Path $keyDir | Out-Null
 $keyPath = Join-Path $keyDir 'aquatap-signing.pem'
 if (!(Test-Path -LiteralPath $keyPath)) {
@@ -37,19 +37,27 @@ if ($Version -ge 3) {
     $buildDir = Join-Path $appRoot 'build-cloud'
 }
 $appConfigPath = (Join-Path $keyDir "app-v$Version.generated.conf").Replace('\', '/')
-if ($Version -eq 5) {
+if ($Version -ge 5) {
     $appConfig += "`n" + (Get-Content "$PSScriptRoot/fleet.conf" -Raw)
+}
+if ($Version -ge 6) {
+    # Do not assign the RAM size when that backend is disabled (Kconfig warns).
+    $appConfig = $appConfig.Replace('CONFIG_MEMFAULT_RAM_BACKED_COREDUMP=y', '').Replace('CONFIG_MEMFAULT_RAM_BACKED_COREDUMP_SIZE=16384', '')
+    $appConfig += "`n" + (Get-Content "$PSScriptRoot/coredump-flash.conf" -Raw)
+    $buildDir = Join-Path $appRoot 'build-coredump'
 }
 if (!(Test-Path -LiteralPath $appConfigPath) -or [IO.File]::ReadAllText($appConfigPath) -ne $appConfig) {
     [IO.File]::WriteAllText($appConfigPath, $appConfig)
 }
+$appOverlay = if ($Version -ge 6) { 'app-coredump.overlay' } else { 'app.overlay' }
+$bootOverlay = if ($Version -ge 6) { 'mcuboot-coredump.overlay' } else { 'mcuboot.overlay' }
 west build -d $buildDir -b xiao_ble/nrf52840/sense --sysbuild $appRoot -- `
     "-DSB_CONF_FILE=$sysConfigPath" `
     "-USB_CONFIG_BOOT_SIGNATURE_KEY_FILE" `
     "-DEXTRA_CONF_FILE=$appConfigPath" `
-    "-DDTC_OVERLAY_FILE=$configRoot/app.overlay" `
+    "-DDTC_OVERLAY_FILE=$configRoot/$appOverlay" `
     "-Dmcuboot_EXTRA_CONF_FILE=$configRoot/mcuboot.conf" `
-    "-Dmcuboot_DTC_OVERLAY_FILE=$configRoot/mcuboot.overlay"
+    "-Dmcuboot_DTC_OVERLAY_FILE=$configRoot/$bootOverlay"
 if ($LASTEXITCODE) { throw 'FOTA build failed' }
-python "$PSScriptRoot/package.py" $Sdk $Version
+python "$PSScriptRoot/package.py" $Sdk $Version $keyPath
 if ($LASTEXITCODE) { throw 'FOTA package validation failed' }

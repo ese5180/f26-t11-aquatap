@@ -6,6 +6,7 @@
 #include <hal/nrf_power.h>
 #include <memfault/metrics/metrics.h>
 #include <memfault/panics/assert.h>
+#include <memfault/panics/coredump.h>
 #include <memfault/core/reboot_tracking.h>
 #include "fleet.h"
 
@@ -37,6 +38,11 @@ static ssize_t fleet_write(struct bt_conn *conn, const struct bt_gatt_attr *attr
 	} else if (len == 6 && !memcmp(buf, "REBOOT", 6)) {
 		cmd = REBOOT;
 	} else if (len == 5 && !memcmp(buf, "CRASH", 5)) {
+		/* Preserve the first failure until the collector has drained it. */
+		size_t stored_size;
+		if (memfault_coredump_has_valid_coredump(&stored_size)) {
+			return BT_GATT_ERR(BT_ATT_ERR_INSUFFICIENT_RESOURCES);
+		}
 		cmd = CRASH;
 	} else {
 		return BT_GATT_ERR(BT_ATT_ERR_VALUE_NOT_ALLOWED);
@@ -47,12 +53,28 @@ static ssize_t fleet_write(struct bt_conn *conn, const struct bt_gatt_attr *attr
 	return len;
 }
 
+static ssize_t fleet_read(struct bt_conn *conn, const struct bt_gatt_attr *attr,
+			 void *buf, uint16_t len, uint16_t offset)
+{
+	size_t stored_size = 0;
+	bool saved = memfault_coredump_has_valid_coredump(&stored_size);
+	char status[80];
+	const char *storage = IS_ENABLED(CONFIG_MEMFAULT_NCS_INTERNAL_FLASH_BACKED_COREDUMP)
+		? "flash" : "ram";
+	int size = snprintk(status, sizeof(status),
+		"storage=%s coredump_pending=%u bytes=%u", storage, (unsigned int)saved,
+		saved ? (unsigned int)stored_size : 0);
+	return bt_gatt_attr_read(conn, attr, buf, len, offset, status, size);
+}
+
 BT_GATT_SERVICE_DEFINE(fleet_service,
 	BT_GATT_PRIMARY_SERVICE(BT_UUID_DECLARE_128(
 		BT_UUID_128_ENCODE(0x12345678, 0x1234, 0x5678, 0x1234, 0x56789abcdf10))),
 	BT_GATT_CHARACTERISTIC(BT_UUID_DECLARE_128(
 		BT_UUID_128_ENCODE(0x12345678, 0x1234, 0x5678, 0x1234, 0x56789abcdf11)),
-		BT_GATT_CHRC_WRITE, BT_GATT_PERM_WRITE_ENCRYPT, NULL, fleet_write, NULL)
+		BT_GATT_CHRC_READ | BT_GATT_CHRC_WRITE,
+		BT_GATT_PERM_READ_ENCRYPT | BT_GATT_PERM_WRITE_ENCRYPT,
+		fleet_read, fleet_write, NULL)
 );
 
 void fleet_poll(void)
