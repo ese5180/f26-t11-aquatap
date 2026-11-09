@@ -1,3 +1,29 @@
+/*
+ * AquaTap flash layout (XIAO nRF52840 Sense), shared by the application and
+ * MCUboot overlays. One layout for every build variant.
+ *
+ * Internal flash (1 MiB)                External QSPI (P25Q16H, 2 MiB)
+ *   0x00000  S140 / MBR     (stock)       0x00000  slot 1: staged update  (660 KiB)
+ *   0x27000  MCUboot        ( 64 KiB)     0xb5000  swap scratch           (  4 KiB)
+ *   0x37000  slot 0: app    (660 KiB)
+ *   0xdc000  crash storage  ( 64 KiB, Memfault flash coredump)
+ *   0xec000  settings/NVS   ( 32 KiB, board default "storage")
+ *   0xf4000  UF2 loader     (stock, 48 KiB)
+ *
+ * Both slots are the same size and both flash devices erase in 4 KiB pages,
+ * so MCUboot's scratch swap works sector for sector (165 sectors per slot;
+ * CONFIG_BOOT_MAX_IMG_SECTORS_AUTO sizes the swap status area from this
+ * devicetree). Neither a swap nor an update touches the crash storage.
+ *
+ * Boards installed with the earlier 724 KiB slots must take MCUboot and the
+ * application together over USB once (00-aquatap-<ver>-usb-install.uf2): the
+ * swap trailer moves with the slot end, so an application-only update across
+ * the layout change would never be seen as confirmed by the old bootloader.
+ */
+
+/* Shared retained RAM region, see dts/retained_ram.dtsi. */
+#include "../dts/retained_ram.dtsi"
+
 /* Preserve stock S140/MBR below 0x27000 and Adafruit UF2 at 0xf4000. */
 /delete-node/ &code_partition;
 /delete-node/ &boot_partition;
@@ -10,7 +36,12 @@
         };
         slot0_partition: partition@37000 {
             label = "image-0";
-            reg = <0x37000 0xb5000>;
+            reg = <0x37000 0xa5000>;
+        };
+        memfault_coredump_partition: partition@dc000 {
+            compatible = "zephyr,mapped-partition";
+            label = "memfault_coredump_partition";
+            reg = <0xdc000 0x10000>;
         };
         uf2_partition: partition@f4000 {
             label = "stock-uf2";
@@ -27,11 +58,21 @@
         #size-cells = <1>;
         slot1_partition: partition@0 {
             label = "image-1";
-            reg = <0 0xb5000>;
+            reg = <0 0xa5000>;
         };
         scratch_partition: partition@b5000 {
             label = "image-scratch";
             reg = <0xb5000 0x1000>;
         };
+    };
+};
+
+/ {
+    chosen {
+        /* Consumed by the NCS flash-backed Memfault coredump storage when
+         * CONFIG_MEMFAULT_NCS_INTERNAL_FLASH_BACKED_COREDUMP is enabled
+         * (fleet variant); harmless otherwise.
+         */
+        nordic,memfault-coredump-partition = &memfault_coredump_partition;
     };
 };

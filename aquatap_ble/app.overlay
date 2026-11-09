@@ -1,0 +1,6 @@
+/*
+ * Default overlay for builds without the FOTA profile (plain BLE bench demo,
+ * see DEMO.md). The FOTA profile applies fota/app.overlay instead, which
+ * includes the same retained-RAM definition through fota/partitions.overlay.
+ */
+#include "dts/retained_ram.dtsi"
