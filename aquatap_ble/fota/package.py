@@ -11,8 +11,8 @@ import re
 root = Path(__file__).resolve().parents[1]
 sdk = Path(sys.argv[1])
 version = int(sys.argv[2]) if len(sys.argv) > 2 else 1
-if version not in (1, 2, 3, 4, 5):
-    raise ValueError('Expected demo version 1 through 5')
+if version not in (1, 2, 3, 4, 5, 6):
+    raise ValueError('Expected demo version 1 through 6')
 build = root / ('build-cloud' if version >= 3 else 'build-fota')
 dest = build / 'install'
 dest.mkdir(exist_ok=True)
@@ -30,14 +30,20 @@ if struct.unpack_from('<I', payload)[0] != 0x96F3B83D or payload[20] != version:
     raise ValueError('Signed image header has unexpected version')
 if f'AquaTap-OTA-v{version}'.encode() not in payload:
     raise ValueError('Expected advertised version missing from application')
-if version == 5:
+if version >= 5:
     for setting in ('CONFIG_AQUATAP_FLEET_DEMO=y',
                     'CONFIG_MEMFAULT_METRICS_HEARTBEAT_INTERVAL_SECS=60',
                     'CONFIG_MEMFAULT_METRICS_DEFAULT_SET_ENABLE=y',
-                    'CONFIG_MEMFAULT_RAM_BACKED_COREDUMP_SIZE=16384',
                     'CONFIG_MEMFAULT_REBOOT_REASON_GET_HWINFO=y'):
         if setting not in config.splitlines():
             raise ValueError(f'Fleet configuration missing: {setting}')
+if version == 6:
+    if 'CONFIG_MEMFAULT_NCS_INTERNAL_FLASH_BACKED_COREDUMP=y' not in config.splitlines():
+        raise ValueError('Persistent coredump backend missing')
+    if 'CONFIG_MEMFAULT_RAM_BACKED_COREDUMP=y' in config.splitlines():
+        raise ValueError('RAM coredump backend unexpectedly enabled')
+    print('Persistent flash coredump backend verified.')
+if version == 5:
     # MCUboot must not overwrite the application's retained crash buffer.
     app_map = (build / 'aquatap_ble/zephyr/zephyr.map').read_text()
     boot_map = (build / 'mcuboot/zephyr/zephyr.map').read_text()

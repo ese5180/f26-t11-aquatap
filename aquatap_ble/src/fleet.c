@@ -9,6 +9,27 @@
 #include <memfault/core/reboot_tracking.h>
 #include "fleet.h"
 
+#if defined(CONFIG_MEMFAULT_NCS_INTERNAL_FLASH_BACKED_COREDUMP)
+/* Refuse layouts that could overwrite firmware, UF2, or external OTA storage. */
+#define DUMP_NODE DT_CHOSEN(nordic_memfault_coredump_partition)
+#define SETTINGS_NODE DT_CHOSEN(zephyr_settings_partition)
+BUILD_ASSERT(DT_SAME_NODE(DT_GPARENT(DUMP_NODE), DT_NODELABEL(flash0)));
+BUILD_ASSERT(DT_REG_ADDR(DUMP_NODE) == 0xec000);
+BUILD_ASSERT(DT_REG_SIZE(DUMP_NODE) == 0x8000);
+BUILD_ASSERT(DT_REG_ADDR(DT_NODELABEL(slot0_partition)) +
+	     DT_REG_SIZE(DT_NODELABEL(slot0_partition)) == DT_REG_ADDR(DUMP_NODE));
+BUILD_ASSERT(DT_REG_ADDR(DUMP_NODE) + DT_REG_SIZE(DUMP_NODE) ==
+	     DT_REG_ADDR(DT_NODELABEL(uf2_partition)));
+BUILD_ASSERT(DT_SAME_NODE(DT_GPARENT(SETTINGS_NODE), DT_NODELABEL(p25q16h)));
+BUILD_ASSERT(DT_REG_ADDR(SETTINGS_NODE) == 0xb6000);
+BUILD_ASSERT(DT_REG_SIZE(SETTINGS_NODE) == 0x8000);
+BUILD_ASSERT(DT_REG_ADDR(DT_NODELABEL(slot1_partition)) +
+	     DT_REG_SIZE(DT_NODELABEL(slot1_partition)) ==
+	     DT_REG_ADDR(DT_NODELABEL(scratch_partition)));
+BUILD_ASSERT(DT_REG_ADDR(DT_NODELABEL(scratch_partition)) +
+	     DT_REG_SIZE(DT_NODELABEL(scratch_partition)) == DT_REG_ADDR(SETTINGS_NODE));
+#endif
+
 enum fleet_command { NONE, METRICS, REBOOT, CRASH };
 static atomic_t pending_command;
 static atomic_t alert_active;

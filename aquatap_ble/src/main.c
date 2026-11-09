@@ -242,6 +242,24 @@ static struct bt_gatt_cb gatt_callbacks = {
 	.att_mtu_updated = mtu_updated
 };
 
+static void restart_advertising(struct k_work *work)
+{
+	ARG_UNUSED(work);
+	int err = bt_le_adv_start(BT_LE_ADV_CONN_FAST_1, ad, ARRAY_SIZE(ad),
+				 sd, ARRAY_SIZE(sd));
+	if (err) {
+		printk("Advertising restart failed: %d\n", err);
+	}
+}
+
+static K_WORK_DEFINE(advertising_work, restart_advertising);
+
+static void recycled(void)
+{
+	/* Wait until the connection object is released before advertising again. */
+	k_work_submit(&advertising_work);
+}
+
 static void connected(struct bt_conn *conn, uint8_t err)
 {
 	if (err) {
@@ -284,6 +302,7 @@ static void alert_high_start(void)
 BT_CONN_CB_DEFINE(conn_callbacks) = {
 	.connected = connected,
 	.disconnected = disconnected,
+	.recycled = recycled,
 };
 
 BT_IAS_CB_DEFINE(ias_callbacks) = {

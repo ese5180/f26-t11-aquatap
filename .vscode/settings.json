@@ -1,5 +1,6 @@
 {
     "nrf-connect.applications": [
         "${workspaceFolder}\\aquatap_ble"
-    ]
+    ],
+    "cmake.sourceDirectory": "C:/Users/Aktilek/Desktop/VS/IoT_Venture_Project/aquatap_ble"
 }

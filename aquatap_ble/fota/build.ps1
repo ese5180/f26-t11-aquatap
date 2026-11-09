@@ -1,4 +1,4 @@
-param([string]$Sdk = 'C:\ncs\v3.4.0', [string]$Toolchain = 'C:\ncs\toolchains\dcbdc366a1', [ValidateSet(1, 2, 3, 4, 5)][int]$Version = 1)
+param([string]$Sdk = 'C:\ncs\v3.4.0', [string]$Toolchain = 'C:\ncs\toolchains\dcbdc366a1', [ValidateSet(1, 2, 3, 4, 5, 6)][int]$Version = 1)
 $ErrorActionPreference = 'Stop'
 $appRoot = Split-Path $PSScriptRoot -Parent
 $tcEnv = Get-Content "$Toolchain\environment.json" -Raw | ConvertFrom-Json
@@ -37,8 +37,14 @@ if ($Version -ge 3) {
     $buildDir = Join-Path $appRoot 'build-cloud'
 }
 $appConfigPath = (Join-Path $keyDir "app-v$Version.generated.conf").Replace('\', '/')
-if ($Version -eq 5) {
+if ($Version -ge 5) {
     $appConfig += "`n" + (Get-Content "$PSScriptRoot/fleet.conf" -Raw)
+}
+$appOverlay = "$configRoot/app.overlay"
+if ($Version -eq 6) {
+    $appConfig = $appConfig.Replace('CONFIG_MEMFAULT_RAM_BACKED_COREDUMP=y', 'CONFIG_MEMFAULT_RAM_BACKED_COREDUMP=n')
+    $appConfig = $appConfig.Replace('CONFIG_MEMFAULT_RAM_BACKED_COREDUMP_SIZE=16384', 'CONFIG_MEMFAULT_NCS_INTERNAL_FLASH_BACKED_COREDUMP=y')
+    $appOverlay = "$configRoot/app-v6.overlay"
 }
 if (!(Test-Path -LiteralPath $appConfigPath) -or [IO.File]::ReadAllText($appConfigPath) -ne $appConfig) {
     [IO.File]::WriteAllText($appConfigPath, $appConfig)
@@ -47,7 +53,7 @@ west build -d $buildDir -b xiao_ble/nrf52840/sense --sysbuild $appRoot -- `
     "-DSB_CONF_FILE=$sysConfigPath" `
     "-USB_CONFIG_BOOT_SIGNATURE_KEY_FILE" `
     "-DEXTRA_CONF_FILE=$appConfigPath" `
-    "-DDTC_OVERLAY_FILE=$configRoot/app.overlay" `
+    "-DDTC_OVERLAY_FILE=$appOverlay" `
     "-Dmcuboot_EXTRA_CONF_FILE=$configRoot/mcuboot.conf" `
     "-Dmcuboot_DTC_OVERLAY_FILE=$configRoot/mcuboot.overlay"
 if ($LASTEXITCODE) { throw 'FOTA build failed' }

@@ -1,5 +1,27 @@
 # Section 3.6 fleet-management demonstration
 
+## v6 persistent crash storage
+
+Build with `./aquatap_ble/fota/build.ps1 -Version 6`. The v5 test reported
+`coredump_saved: true`, but only the assertion reboot event reached the cloud;
+retention through the complete boot chain was not verified. v6 uses Nordic's
+internal-flash coredump backend instead of retained RAM.
+
+The former settings region at internal `0xec000..0xf4000` is now a 32 KiB
+coredump partition. Settings use external QSPI `0xb6000..0xbe000`, after the
+OTA scratch partition. Application, secondary image, scratch, MCUboot and stock
+UF2 ranges are unchanged. Compile-time assertions check partition boundaries.
+Pair the phone again after the upgrade; old internal pairing records are not
+migrated and may be erased by a crash. Returning to v5 restores the old settings
+layout and can overwrite the dump; complete/upload a crash test on v6 first.
+
+Install `build-cloud/install/02-aquatap-v6-signed.uf2` using the stock USB drive,
+or publish `aquatap-v6-dfu.zip` as cloud release 6.0.0. Upload the matching
+`aquatap-v6.elf` to Symbol Files. No MCUboot reinstall is needed. Verify v6 is
+active and confirmed before sending `CRASH`; reconnect Device Manager to upload
+the dump and inspect the decoded cloud issue. On-device crash capture and cloud
+decoding for v6 remain pending until demonstrated.
+
 Version 5 adds actual USB VBUS status and alert activity metrics, one-minute
 heartbeats, and explicit demo commands for reboot and crash collection. No
 external sensor or battery is required. Alert telemetry describes the onboard
@@ -42,6 +64,13 @@ Alert Level `2A06`, write hex `01` to turn on the alert. Keep it on while
 collecting a heartbeat; `00` or disconnect turns it off. Toggle off/on several
 times to increase the count. Device Manager then forwards buffered metrics.
 Only connect one phone app at a time.
+
+The reconnect fix restarts advertising from a work item after Zephyr releases
+the disconnected connection object (`recycled` callback). Disconnect still
+turns off the alert LED; it does not intentionally reboot the board.
+After installing a rebuilt v5, upload its matching `aquatap-v5.elf` before
+the crash test. Older v5 artifacts are preserved in
+`build-cloud/install/v5-before-reconnect-fix/`.
 
 ## Demo command characteristic
 
