@@ -1,0 +1,218 @@
+{
+ "parts": {
+  "pod_top_shell": {
+   "material": "PC/ABS",
+   "volume_mm3": 2945.1,
+   "mass_g": 3.39,
+   "bbox_mm": [
+    52.0,
+    26.07,
+    18.64
+   ],
+   "solids": 1
+  },
+  "led_light_pipe": {
+   "material": "clear PC",
+   "volume_mm3": 8.3,
+   "mass_g": 0.01,
+   "bbox_mm": [
+    1.8,
+    1.8,
+    3.25
+   ],
+   "solids": 1
+  },
+  "pod_base_plate": {
+   "material": "PC/ABS",
+   "volume_mm3": 2130.2,
+   "mass_g": 2.45,
+   "bbox_mm": [
+    51.94,
+    28.82,
+    3.95
+   ],
+   "solids": 1
+  },
+  "gasket": {
+   "material": "silicone",
+   "volume_mm3": 76.2,
+   "mass_g": 0.09,
+   "bbox_mm": [
+    51.34,
+    25.25,
+    0.75
+   ],
+   "solids": 1
+  },
+  "bezel": {
+   "material": "PC/ABS",
+   "volume_mm3": 25.1,
+   "mass_g": 0.03,
+   "bbox_mm": [
+    0.8,
+    13.3,
+    13.3
+   ],
+   "solids": 1
+  },
+  "acoustic_window": {
+   "material": "urethane",
+   "volume_mm3": 171.8,
+   "mass_g": 0.19,
+   "bbox_mm": [
+    1.4,
+    12.5,
+    12.5
+   ],
+   "solids": 1
+  },
+  "xdcr_oring": {
+   "material": "silicone",
+   "volume_mm3": 16.3,
+   "mass_g": 0.02,
+   "bbox_mm": [
+    0.7,
+    14.2,
+    14.2
+   ],
+   "solids": 1
+  },
+  "transducer_200khz": {
+   "material": "piezo assy",
+   "volume_mm3": 726.5,
+   "mass_g": 3.0,
+   "bbox_mm": [
+    6.55,
+    14.4,
+    14.4
+   ],
+   "solids": 1
+  },
+  "pcb": {
+   "material": "FR4",
+   "volume_mm3": 408.0,
+   "mass_g": 0.78,
+   "bbox_mm": [
+    25.5,
+    16.0,
+    1.0
+   ],
+   "solids": 1
+  },
+  "lipo": {
+   "material": "Li-Po ~120 mAh",
+   "volume_mm3": 1338.4,
+   "mass_g": 3.0,
+   "bbox_mm": [
+    23.0,
+    15.6,
+    3.8
+   ],
+   "solids": 1
+  },
+  "lra": {
+   "material": "LRA",
+   "volume_mm3": 160.8,
+   "mass_g": 1.0,
+   "bbox_mm": [
+    8.0,
+    8.0,
+    3.2
+   ],
+   "solids": 1
+  },
+  "pogo_pin_1": {
+   "material": "brass",
+   "volume_mm3": 14.3,
+   "mass_g": 0.1,
+   "bbox_mm": [
+    3.0,
+    3.0,
+    3.15
+   ],
+   "solids": 1
+  },
+  "pogo_pin_2": {
+   "material": "brass",
+   "volume_mm3": 14.3,
+   "mass_g": 0.1,
+   "bbox_mm": [
+    3.0,
+    3.0,
+    3.15
+   ],
+   "solids": 1
+  },
+  "strap_base": {
+   "material": "TPE 70A",
+   "volume_mm3": 5810.7,
+   "mass_g": 6.39,
+   "bbox_mm": [
+    28.0,
+    38.0,
+    8.25
+   ],
+   "solids": 1
+  },
+  "nrf52840_module": {
+   "material": "component",
+   "volume_mm3": 180.0,
+   "mass_g": 0.15,
+   "bbox_mm": [
+    10.0,
+    10.0,
+    1.8
+   ],
+   "solids": 1
+  },
+  "ultrasonic_afe": {
+   "material": "component",
+   "volume_mm3": 14.4,
+   "mass_g": 0.15,
+   "bbox_mm": [
+    4.0,
+    4.0,
+    0.9
+   ],
+   "solids": 1
+  },
+  "haptic_driver": {
+   "material": "component",
+   "volume_mm3": 5.6,
+   "mass_g": 0.15,
+   "bbox_mm": [
+    2.5,
+    2.5,
+    0.9
+   ],
+   "solids": 1
+  },
+  "imu": {
+   "material": "component",
+   "volume_mm3": 5.6,
+   "mass_g": 0.15,
+   "bbox_mm": [
+    2.5,
+    2.5,
+    0.9
+   ],
+   "solids": 1
+  },
+  "charger": {
+   "material": "component",
+   "volume_mm3": 8.1,
+   "mass_g": 0.15,
+   "bbox_mm": [
+    3.0,
+    3.0,
+    0.9
+   ],
+   "solids": 1
+  }
+ },
+ "interference_mm3": {
+  "pod_top_shell x gasket": 15.29
+ },
+ "mass_total_g": 21.3,
+ "interference_note": "pod_top_shell x gasket is the intended 0.15 mm gasket squeeze; any other entry is a clash"
+}
