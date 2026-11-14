@@ -1,0 +1,67 @@
+name: Closed loop checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: closed-loop-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  diagnostics:
+    name: Diagnostics (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run diagnostics and whitespace checks
+        run: python tools/check.py
+      - name: Preserve test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagnostics-${{ matrix.os }}
+          path: build/checks/
+
+  zephyr:
+    name: Zephyr policy tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    container:
+      # Nordic's NCS v3.4.0 toolchain, pinned to its published digest.
+      image: ghcr.io/nrfconnect/sdk-nrf-toolchain@sha256:f1dca44678dae83e37404e33f369786f5b2ffe2ed497eec1815f66c3a868bace
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare matching nRF Connect SDK sources
+        shell: bash
+        run: |
+          west init -m https://github.com/nrfconnect/sdk-nrf --mr v3.4.0 "$RUNNER_TEMP/ncs"
+          cd "$RUNNER_TEMP/ncs"
+          west update --narrow -o=--depth=1
+          west zephyr-export
+      - name: Execute both C policy suites and diagnostics
+        shell: bash
+        run: |
+          python tools/check.py --zephyr --zephyr-base "$RUNNER_TEMP/ncs/zephyr" --platform qemu_cortex_m3
+      - name: Preserve logs, JUnit reports and build evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zephyr-policy-tests
+          path: |
+            build/checks/**/summary.json
+            build/checks/**/*.log
+            build/checks/**/*.xml
+            build/checks/**/twister.json

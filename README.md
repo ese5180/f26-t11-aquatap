@@ -148,6 +148,17 @@ Draft targets. Wearable firmware runs Zephyr RTOS on the Nordic MCU.
 - **SRS-07 Fleet management:** Report firmware version, battery state, and session statistics so a pool operator can manage multiple units.
 - **SRS-08 Test coverage (planned):** Peripheral drivers (ultrasonic, IMU, haptic) shall have unit tests run in CI, and ranging-to-haptic behavior shall be verified on a hardware-in-the-loop rig with a simulated wall echo. These tests were not part of the XIAO checkoff session reported below.
 
+## Closed Loop Development Feature Set
+
+The shared [development workflow](docs/closed-loop-development.md) connects
+local checks and an optional pre-push hook to GitHub Actions, the existing
+firmware policy tests, fleet diagnostics, and signed OTA deployment. Run
+`python tools/check.py` for the Python diagnostics checks, or add `--zephyr`
+and `--zephyr-base <SDK>/zephyr` to execute both C policy suites as well.
+CI runs the diagnostics tests on Windows and Linux and the C suites under
+QEMU using the NCS v3.4.0 toolchain. Each run saves logs and reports; physical
+HIL, BLE/OTA acceptance and pool validation still require board evidence.
+
 ## Development Timeline
 
 ![AquaTap development timeline](docs/images/development_timeline.png)
