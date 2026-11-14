@@ -150,14 +150,28 @@ Draft targets. Wearable firmware runs Zephyr RTOS on the Nordic MCU.
 
 ## Closed Loop Development Feature Set
 
-The shared [development workflow](docs/closed-loop-development.md) connects
-local checks and an optional pre-push hook to GitHub Actions, the existing
-firmware policy tests, fleet diagnostics, and signed OTA deployment. Run
-`python tools/check.py` for the Python diagnostics checks, or add `--zephyr`
-and `--zephyr-base <SDK>/zephyr` to execute both C policy suites as well.
-CI runs the diagnostics tests on Windows and Linux and the C suites under
-QEMU using the NCS v3.4.0 toolchain. Each run saves logs and reports; physical
-HIL, BLE/OTA acceptance and pool validation still require board evidence.
+The manual requires a requirements-based AI/Hapimatic workflow that builds and
+flashes at least one peripheral feature and validates it using Saleae, plus a
+separate low-power feature with before/after PPK2 measurements.
+
+**Checkoff 1 implementation:** the [onboard IMU guide](docs/imu-checkoff-1.md)
+describes the opt-in XIAO Sense motion detector, green LED, D0-D2 timing/fault
+markers and D6 sample UART. Build with `aquatap_ble/fota/build.ps1 -Imu` using
+the target board's existing signing key. The version is 7.0.1. The code, 12
+native C contracts and capture-validation tools are implemented; physical
+flashing, Saleae captures and Hapimatic-driven hardware evidence remain pending.
+ARM application/MCUboot compilation, signing and packaging passed with a
+compile-only key. The optional DTC diagnostic pass was skipped locally after
+a vendor-tool failure, so a normal CI/bench build remains to be recorded.
+Recorded BLE/fleet evidence below describes the earlier
+7.0.0 baseline and prior releases.
+
+**Checkoff 2:** low-power optimization and measured PPK2 comparisons remain
+to be implemented and performed. Existing test automation supports development:
+`python tools/check.py` runs the Python checks, and `python tools/test_motion.py`
+runs the native C motion contracts. See the [development workflow](docs/closed-loop-development.md)
+for CI and the existing firmware policy suites. Code and test results alone
+do not complete either physical demonstration.
 
 ## Development Timeline
 

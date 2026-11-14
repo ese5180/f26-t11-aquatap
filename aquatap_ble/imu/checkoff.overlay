@@ -1,0 +1,20 @@
+#include <zephyr/dt-bindings/gpio/gpio.h>
+
+/ {
+    aliases {
+        aquatap-imu-sample = &imu_sample_marker;
+        aquatap-imu-alert = &imu_alert_marker;
+        aquatap-imu-fault = &imu_fault_marker;
+    };
+    imu_debug {
+        compatible = "gpio-leds";
+        imu_sample_marker: sample { gpios = <&gpio0 2 GPIO_ACTIVE_HIGH>; };
+        imu_alert_marker: event { gpios = <&gpio0 3 GPIO_ACTIVE_HIGH>; };
+        imu_fault_marker: fault { gpios = <&gpio0 28 GPIO_ACTIVE_HIGH>; };
+    };
+};
+
+&uart0 {
+    status = "okay";
+    current-speed = <115200>;
+};

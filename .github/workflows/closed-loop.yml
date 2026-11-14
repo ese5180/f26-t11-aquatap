@@ -28,15 +28,20 @@ jobs:
           python-version: '3.12'
       - name: Run diagnostics and whitespace checks
         run: python tools/check.py
+      - name: Compile and execute motion policy contract tests
+        if: runner.os == 'Linux'
+        run: python tools/test_motion.py
       - name: Preserve test evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: diagnostics-${{ matrix.os }}
-          path: build/checks/
+          path: |
+            build/checks/
+            build/motion-tests/result.log
 
   zephyr:
-    name: Zephyr policy tests
+    name: Zephyr tests and IMU build
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     container:
@@ -55,6 +60,10 @@ jobs:
         shell: bash
         run: |
           python tools/check.py --zephyr --zephyr-base "$RUNNER_TEMP/ncs/zephyr" --platform qemu_cortex_m3
+      - name: Compile and validate the XIAO IMU profile
+        shell: bash
+        run: |
+          python tools/build_imu.py --sdk "$RUNNER_TEMP/ncs" --test-key --build "$RUNNER_TEMP/imu-build"
       - name: Preserve logs, JUnit reports and build evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -65,3 +74,6 @@ jobs:
             build/checks/**/*.log
             build/checks/**/*.xml
             build/checks/**/twister.json
+            build/imu-build.log
+            build/imu-package.log
+            ${{ runner.temp }}/imu-build/install/manifest.json

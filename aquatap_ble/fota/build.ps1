@@ -8,6 +8,7 @@
 
     ./aquatap_ble/fota/build.ps1                          # BLE variant, version from aquatap_ble/VERSION
     ./aquatap_ble/fota/build.ps1 -Fleet                   # + Memfault metrics, flash coredumps, diagnostic service (FLEET.md)
+    ./aquatap_ble/fota/build.ps1 -Imu                     # + onboard IMU bench feature and Saleae markers (docs/imu-checkoff-1.md)
     ./aquatap_ble/fota/build.ps1 -Cloud                   # + nRF Cloud / Memfault OTA only (CLOUD.md)
     ./aquatap_ble/fota/build.ps1 -Version 6.9.0           # test image with an explicit (e.g. lower) version
     ./aquatap_ble/fota/build.ps1 -Passkey 482913          # authenticated pairing with a fixed passkey
@@ -41,12 +42,19 @@ param(
     [ValidatePattern('^(|\d+\.\d+\.\d+)$')][string]$Version = '',
     [switch]$Cloud,
     [switch]$Fleet,
+    [switch]$Imu,
     [ValidateRange(0, 999999)][int]$Passkey = 0,
     [string]$KeyDirectory = '',
+    [string]$BuildDirectory = '',
     [switch]$NewKey,
     [switch]$Pristine
 )
 $ErrorActionPreference = 'Stop'
+$Sdk = [IO.Path]::GetFullPath($Sdk)
+$Toolchain = [IO.Path]::GetFullPath($Toolchain)
+if (!(Test-Path -LiteralPath (Join-Path $Sdk '.west/config'))) {
+    throw "-Sdk must name the nRF Connect SDK west workspace root: $Sdk"
+}
 
 $appRoot = Split-Path $PSScriptRoot -Parent
 $configRoot = $PSScriptRoot.Replace('\', '/')
@@ -106,8 +114,11 @@ $env:AQUATAP_SIGNING_KEY = $keyPath.Replace('\', '/')
 
 # --- Generated configuration ------------------------------------------------------
 $variant = if ($Fleet) { 'fleet' } elseif ($Cloud) { 'cloud' } else { 'fota' }
-$buildDir = Join-Path $appRoot "build-$variant"
-$genDir = Join-Path $buildDir 'generated'
+if ($Imu) { $variant += '-imu' }
+$buildDir = if ($BuildDirectory) { [IO.Path]::GetFullPath($BuildDirectory) } else { Join-Path $appRoot "build-$variant" }
+# A pristine west build removes its entire build directory. Keep configuration
+# beside it so -Pristine cannot erase the files supplied to CMake.
+$genDir = Join-Path (Split-Path $buildDir -Parent) ('build-config-' + (Split-Path $buildDir -Leaf))
 New-Item -ItemType Directory -Force -Path $genDir | Out-Null
 
 function Write-IfChanged([string]$Path, [string]$Content) {
@@ -146,10 +157,15 @@ if ($Cloud) {
 if ($Fleet) {
     $appConfig += "`n" + (Get-Content "$PSScriptRoot/fleet.conf" -Raw)
 }
+if ($Imu) {
+    $appConfig += "`n" + (Get-Content (Join-Path $appRoot 'imu/checkoff.conf') -Raw)
+}
 $appConfigPath = (Join-Path $genDir 'app.conf').Replace('\', '/')
 Write-IfChanged $appConfigPath $appConfig
 
 # --- Build (sysbuild: MCUboot + application) --------------------------------------
+$appOverlays = "$configRoot/app.overlay"
+if ($Imu) { $appOverlays += ";$($appRoot.Replace('\', '/'))/imu/checkoff.overlay" }
 $westArgs = @('build', '-d', $buildDir, '-b', 'xiao_ble/nrf52840/sense', '--sysbuild', $appRoot)
 if ($Pristine) { $westArgs += @('-p', 'always') }
 $westArgs += @(
@@ -157,11 +173,13 @@ $westArgs += @(
     "-DSB_CONF_FILE=$sysConfigPath",
     '-USB_CONFIG_BOOT_SIGNATURE_KEY_FILE',
     "-DEXTRA_CONF_FILE=$appConfigPath",
-    "-DDTC_OVERLAY_FILE=$configRoot/app.overlay",
+    "-DDTC_OVERLAY_FILE=$appOverlays",
     "-Dmcuboot_EXTRA_CONF_FILE=$configRoot/mcuboot.conf",
     "-Dmcuboot_DTC_OVERLAY_FILE=$configRoot/mcuboot.overlay"
 )
-& west @westArgs
+# Run west in the selected SDK, without changing the caller's directory (which
+# would also change where a caller's Tee-Object writes a relative log path).
+python -c "import subprocess,sys; raise SystemExit(subprocess.call([sys.executable,'-m','west',*sys.argv[2:]], cwd=sys.argv[1]))" $Sdk @westArgs
 if ($LASTEXITCODE) { throw 'FOTA build failed' }
 
 # --- Validate and package ---------------------------------------------------------
@@ -170,5 +188,6 @@ $packageArgs = @("$PSScriptRoot/package.py", '--sdk', $Sdk, '--build', $buildDir
 if ($Cloud) { $packageArgs += '--cloud' }
 if ($Fleet) { $packageArgs += '--fleet' }
 if ($Passkey -gt 0) { $packageArgs += '--authenticated' }
+if ($Imu) { $packageArgs += '--imu' }
 python @packageArgs
 if ($LASTEXITCODE) { throw 'FOTA package validation failed' }

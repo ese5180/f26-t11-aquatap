@@ -10,6 +10,42 @@ module = AQUATAP
 module-str = AquaTap
 source "subsys/logging/Kconfig.template.log_config"
 
+config AQUATAP_IMU_DEMO
+	bool "Onboard IMU checkoff feature with Saleae markers"
+	depends on SENSOR && GPIO && LSM6DSL
+	default n
+	help
+	  XIAO Sense bench profile. Reads the accelerometer, detects any-axis
+	  sample-to-sample changes, and drives D0/D1/D2 and the green LED.
+	  UART0 on D6 streams samples for verification. Apply imu/checkoff.conf
+	  and imu/checkoff.overlay, or use fota/build.ps1 -Imu.
+
+if AQUATAP_IMU_DEMO
+
+config AQUATAP_IMU_PERIOD_MS
+	int "Software sample interval (ms)"
+	default 20
+	range 20 1000
+
+config AQUATAP_IMU_THRESHOLD_MG
+	int "Any-axis sample change threshold (mg)"
+	default 400
+	range 1 8000
+
+config AQUATAP_IMU_HOLD_MS
+	int "Motion output hold time (ms)"
+	default 250
+	range 20 5000
+
+config AQUATAP_IMU_COOLDOWN_MS
+	int "Minimum interval between accepted events (ms)"
+	default 500
+	range 20 10000
+	help
+	  Must be at least AQUATAP_IMU_HOLD_MS; initialization checks this.
+
+endif
+
 config AQUATAP_FOTA
 	bool "Firmware update supervision (trial acceptance, upload admission)"
 	default y

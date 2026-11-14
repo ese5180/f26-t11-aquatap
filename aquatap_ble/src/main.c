@@ -27,6 +27,7 @@
 #include "fleet.h"
 #include "fw_policy.h"
 #include "fw_update.h"
+#include "imu_demo.h"
 #include "sys_health.h"
 
 #if __has_include(<zephyr/app_version.h>)
@@ -64,6 +65,7 @@ int main(void)
 	uint32_t running_packed = 0;
 	uint32_t selftest;
 	int ble_err;
+	int imu_error;
 	uint32_t pass = 0;
 
 	if (fw_update_read_running_version(&running) == 0) {
@@ -71,6 +73,10 @@ int main(void)
 	}
 
 	sys_health_init(running_packed);
+	imu_error = imu_demo_init(sys_health_safe_mode());
+	if (imu_error) {
+		LOG_ERR("IMU initialization failed (%d)", imu_error);
+	}
 
 	LOG_INF("AquaTap %s starting (image %u.%u.%u+%u)%s", AQUATAP_BUILD_VERSION,
 		running.major, running.minor, running.revision, running.build,
@@ -87,6 +93,7 @@ int main(void)
 
 	fw_update_start();
 	sys_health_supervisor_start();
+	imu_demo_start();
 
 	if (selftest != 0) {
 		LOG_ERR("running with failed self-tests: %s", sys_health_selftest_str(selftest));

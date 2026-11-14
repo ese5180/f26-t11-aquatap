@@ -29,6 +29,7 @@
  */
 
 #include "sys_health.h"
+#include "imu_demo.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -231,10 +232,14 @@ static int64_t cp_last_seen[SYS_CP_COUNT];
 static const uint32_t cp_interval_ms[SYS_CP_COUNT] = {
 	[SYS_CP_MAIN] = CONFIG_AQUATAP_CP_MAIN_INTERVAL_MS,
 	[SYS_CP_BLE] = CONFIG_AQUATAP_CP_BLE_INTERVAL_MS,
+#if defined(CONFIG_AQUATAP_IMU_DEMO)
+	[SYS_CP_IMU] = 5U * CONFIG_AQUATAP_IMU_PERIOD_MS + 1000U,
+#endif
 };
 static const char *const cp_name[SYS_CP_COUNT] = {
 	[SYS_CP_MAIN] = "main",
 	[SYS_CP_BLE] = "ble",
+	[SYS_CP_IMU] = "imu",
 };
 static uint32_t cp_required_mask;
 static struct k_work_delayable supervisor_work;
@@ -389,6 +394,9 @@ void sys_health_supervisor_start(void)
 	cp_required_mask = BIT(SYS_CP_MAIN);
 	if (!status.safe_mode) {
 		cp_required_mask |= BIT(SYS_CP_BLE);
+		if (IS_ENABLED(CONFIG_AQUATAP_IMU_DEMO)) {
+			cp_required_mask |= BIT(SYS_CP_IMU);
+		}
 	}
 
 	k_work_init_delayable(&supervisor_work, supervisor_fn);
@@ -473,6 +481,9 @@ static const struct gpio_dt_spec alert_out = GPIO_DT_SPEC_GET(DT_ALIAS(led0), gp
 uint32_t sys_health_selftest(void)
 {
 	uint32_t failed = 0;
+	if (IS_ENABLED(CONFIG_AQUATAP_IMU_DEMO) && !status.safe_mode && !imu_demo_ready()) {
+		failed |= SYS_ST_IMU;
+	}
 
 	/* Watchdog running (register read-back, not just the driver's state). */
 	if (!status.wdt_running) {
@@ -567,6 +578,7 @@ const char *sys_health_selftest_str(uint32_t mask)
 		{ SYS_ST_RETAINED, "retained-ram" },
 		{ SYS_ST_ALERT_OUT, "alert-output" },
 		{ SYS_ST_SETTINGS, "settings" },
+		{ SYS_ST_IMU, "imu" },
 	};
 	size_t pos = 0;
 

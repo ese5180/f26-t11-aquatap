@@ -31,6 +31,7 @@ extern "C" {
 enum sys_checkpoint {
 	SYS_CP_MAIN = 0,	/* main thread loop pass */
 	SYS_CP_BLE,		/* BLE controller answered a liveness probe */
+	SYS_CP_IMU,		/* optional IMU worker completed a healthy sample */
 	SYS_CP_COUNT,
 };
 
@@ -42,6 +43,7 @@ enum sys_checkpoint {
 #define SYS_ST_RETAINED	BIT(4)	/* retained RAM read-back failed */
 #define SYS_ST_ALERT_OUT BIT(5)	/* alert output (LED / haptic) GPIO not ready */
 #define SYS_ST_SETTINGS	BIT(6)	/* settings subsystem failed to initialise */
+#define SYS_ST_IMU	BIT(7)	/* enabled IMU profile could not initialize */
 
 struct sys_health_status {
 	/* This boot */

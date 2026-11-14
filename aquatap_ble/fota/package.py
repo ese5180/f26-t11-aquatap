@@ -112,6 +112,27 @@ def check_config(name: str, config: set, required, forbidden=()):
             fail(f"{name}: forbidden setting present: {setting}")
 
 
+def check_imu_config(config: set):
+    check_config("IMU profile", config, (
+        "CONFIG_AQUATAP_IMU_DEMO=y", "CONFIG_SENSOR=y", "CONFIG_LSM6DSL=y",
+        "CONFIG_I2C=y", "CONFIG_LSM6DSL_ACCEL_FS=0",
+        "CONFIG_LSM6DSL_ACCEL_ODR=0", "CONFIG_LSM6DSL_GYRO_ODR=0",
+    ))
+    settings = {}
+    for key, low, high in (("PERIOD_MS", 20, 1000), ("THRESHOLD_MG", 1, 8000),
+                           ("HOLD_MS", 20, 5000), ("COOLDOWN_MS", 20, 10000)):
+        try:
+            value = int(config_value(config, "CONFIG_AQUATAP_IMU_" + key))
+        except (TypeError, ValueError):
+            fail(f"IMU profile: missing or invalid {key}")
+        if not low <= value <= high:
+            fail(f"IMU profile: {key} outside {low}..{high}")
+        settings[key.lower()] = value
+    if settings["cooldown_ms"] < settings["hold_ms"]:
+        fail("IMU profile: cooldown must cover hold time")
+    return settings
+
+
 def parse_version(text: str):
     main, _, build = text.partition("+")
     major, minor, revision = (int(x) for x in main.split("."))
@@ -178,6 +199,7 @@ def main():
     ap.add_argument("--cloud", action="store_true", help="Memfault / nRF Cloud variant")
     ap.add_argument("--fleet", action="store_true", help="fleet variant (implies --cloud)")
     ap.add_argument("--authenticated", action="store_true", help="built with fota/security-passkey.conf")
+    ap.add_argument("--imu", action="store_true", help="onboard IMU checkoff profile")
     args = ap.parse_args()
     if args.fleet:
         args.cloud = True
@@ -208,6 +230,7 @@ def main():
         else "CONFIG_MCUMGR_TRANSPORT_BT_PERM_RW_ENCRYPT=y"
     ias_perm = "CONFIG_BT_IAS_SEC_AUTH=y" if args.authenticated else "CONFIG_BT_IAS_SEC_ENC=y"
     check_config("application", app_cfg, (smp_perm, ias_perm))
+    imu_settings = check_imu_config(app_cfg) if args.imu else None
     if args.cloud:
         check_config("application", app_cfg, ("CONFIG_BT_MDS=y", "CONFIG_MEMFAULT=y",
                                               f'CONFIG_MEMFAULT_NCS_FW_VERSION="{ver}"'))
@@ -298,6 +321,8 @@ def main():
 
     manifest = {
         "product": "AquaTap wearable (xiao_ble/nrf52840/sense)",
+        "imu_checkoff_profile": args.imu,
+        "imu_settings": imu_settings,
         "version": ver,
         "image_version": args.image_version,
         "variant": "fleet" if args.fleet else "cloud" if args.cloud else "ble",

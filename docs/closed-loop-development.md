@@ -1,9 +1,10 @@
 # Closed Loop Development Feature Set
 
-AquaTap's development loop is: observe a failure, reproduce it in a test,
-implement a fix, pass CI, build a signed update, deploy it over BLE, and verify
-the result on the same device. A passing policy test alone does not establish
-that the physical swimmer alert, radio, bootloader, or cloud transport works.
+The manual requires two AI/Hapimatic hardware workflows: at least one peripheral
+feature validated with Saleae, and a low-power feature with before/after PPK2
+measurements. [Checkoff 1's IMU implementation and bench procedure](imu-checkoff-1.md)
+are now provided. The physical demonstrations remain pending. The automation
+below supports those workflows; passing CI alone does not complete them.
 
 ## Implemented development checks
 
@@ -28,11 +29,13 @@ From the repository root, in either Command Prompt or PowerShell:
 
 ```text
 python tools/check.py
-git config --local core.hooksPath .githooks
 ```
 
-The Git configuration command opts this checkout into the pre-push hook. Run
-`git config --local --unset core.hooksPath` to restore Git's default hook path.
+For a standalone checkout without a course/Hapimatic hook dispatcher, optionally
+set `git config --local core.hooksPath .githooks`. A repo-local hooksPath overrides
+a global dispatcher: on a managed Hapimatic machine, use its hook chaining
+instructions instead. If this local setting was added over that dispatcher,
+`git config --local --unset core.hooksPath` restores the inherited setting.
 Local hooks can be bypassed; a repository maintainer should make the CI checks
 required in the branch rules before relying on them as a merge gate.
 
@@ -55,7 +58,7 @@ Each run keeps its own logs; `summary.json` records the commit, executed steps,
 and overall status. Commit the change before collecting final checkoff evidence
 so the recorded commit identifies the exact tested source.
 
-## Demonstrate one complete feedback loop
+## Additional OTA/fleet feedback-loop exercise
 
 1. Record a XIAO's device ID, firmware version, flash layout and signing-key
    identity. Use a device on the current layout and retain its working image.
