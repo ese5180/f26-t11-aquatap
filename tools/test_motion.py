@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile and execute the wearable motion policy with a native GCC/Clang."""
+"""Compile and execute a wearable policy with native GCC/Clang (default: motion)."""
 import argparse
 import os
 from pathlib import Path
@@ -10,7 +10,7 @@ import sys
 REPO = Path(__file__).resolve().parents[1]
 
 
-def main():
+def main(suite="motion"):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cc", default=os.environ.get("CC", "gcc"),
                         help="GCC/Clang executable, or its full path")
@@ -18,16 +18,16 @@ def main():
     compiler = shutil.which(args.cc)
     if compiler is None:
         parser.error("Native C compiler not found; specify --cc /path/to/gcc")
-    output = REPO / "build" / "motion-tests"
+    output = REPO / "build" / (suite + "-tests")
     output.mkdir(parents=True, exist_ok=True)
-    executable = output / ("motion-tests.exe" if os.name == "nt" else "motion-tests")
+    executable = output / (suite + "-tests" + (".exe" if os.name == "nt" else ""))
     source = REPO / "aquatap_ble" / "src"
     environment = os.environ.copy()
     environment["PATH"] = str(Path(compiler).parent) + os.pathsep + environment.get("PATH", "")
     commands = [
         [compiler, "-std=c11", "-Wall", "-Wextra", "-Werror", "-O2",
-         "-I", str(source), str(source / "motion_policy.c"),
-         str(REPO / "aquatap_ble/tests/motion/main.c"), "-o", str(executable)],
+         "-I", str(source), str(source / (suite + "_policy.c")),
+         str(REPO / "aquatap_ble/tests" / suite / "main.c"), "-o", str(executable)],
         [str(executable)],
     ]
     try:
@@ -40,7 +40,7 @@ def main():
                 log.write(result.stdout)
                 log.flush()
                 if result.returncode:
-                    print(f"Motion check failed: exit {result.returncode}", file=sys.stderr)
+                    print(f"{suite} check failed: exit {result.returncode}", file=sys.stderr)
                     return 1
     except (OSError, subprocess.SubprocessError) as error:
         print(error, file=sys.stderr)

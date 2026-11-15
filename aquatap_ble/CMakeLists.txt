@@ -19,6 +19,10 @@ if(CONFIG_AQUATAP_IMU_DEMO)
   target_sources(app PRIVATE src/imu_demo.c src/motion_policy.c)
 endif()
 
+if(CONFIG_AQUATAP_LOW_POWER)
+  target_sources(app PRIVATE src/power_policy.c)
+endif()
+
 if(CONFIG_AQUATAP_FOTA)
   target_sources(app PRIVATE src/fw_update.c)
   # img_mgmt.h pulls in MCUboot's bootutil/image.h and mcuboot_config.h.

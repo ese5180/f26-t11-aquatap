@@ -9,6 +9,7 @@
     ./aquatap_ble/fota/build.ps1                          # BLE variant, version from aquatap_ble/VERSION
     ./aquatap_ble/fota/build.ps1 -Fleet                   # + Memfault metrics, flash coredumps, diagnostic service (FLEET.md)
     ./aquatap_ble/fota/build.ps1 -Imu                     # + onboard IMU bench feature and Saleae markers (docs/imu-checkoff-1.md)
+    ./aquatap_ble/fota/build.ps1 -LowPower                # IMU + automatic idle mode (docs/low-power-checkoff-2.md)
     ./aquatap_ble/fota/build.ps1 -Cloud                   # + nRF Cloud / Memfault OTA only (CLOUD.md)
     ./aquatap_ble/fota/build.ps1 -Version 6.9.0           # test image with an explicit (e.g. lower) version
     ./aquatap_ble/fota/build.ps1 -Passkey 482913          # authenticated pairing with a fixed passkey
@@ -43,6 +44,7 @@ param(
     [switch]$Cloud,
     [switch]$Fleet,
     [switch]$Imu,
+    [switch]$LowPower,
     [ValidateRange(0, 999999)][int]$Passkey = 0,
     [string]$KeyDirectory = '',
     [string]$BuildDirectory = '',
@@ -59,6 +61,7 @@ if (!(Test-Path -LiteralPath (Join-Path $Sdk '.west/config'))) {
 $appRoot = Split-Path $PSScriptRoot -Parent
 $configRoot = $PSScriptRoot.Replace('\', '/')
 if ($Fleet) { $Cloud = $true }
+if ($LowPower) { $Imu = $true }
 
 # --- nRF Connect SDK toolchain environment -----------------------------------
 $tcEnv = Get-Content "$Toolchain\environment.json" -Raw | ConvertFrom-Json
@@ -115,6 +118,7 @@ $env:AQUATAP_SIGNING_KEY = $keyPath.Replace('\', '/')
 # --- Generated configuration ------------------------------------------------------
 $variant = if ($Fleet) { 'fleet' } elseif ($Cloud) { 'cloud' } else { 'fota' }
 if ($Imu) { $variant += '-imu' }
+if ($LowPower) { $variant += '-lowpower' }
 $buildDir = if ($BuildDirectory) { [IO.Path]::GetFullPath($BuildDirectory) } else { Join-Path $appRoot "build-$variant" }
 # A pristine west build removes its entire build directory. Keep configuration
 # beside it so -Pristine cannot erase the files supplied to CMake.
@@ -160,6 +164,9 @@ if ($Fleet) {
 if ($Imu) {
     $appConfig += "`n" + (Get-Content (Join-Path $appRoot 'imu/checkoff.conf') -Raw)
 }
+if ($LowPower) {
+    $appConfig += "`n" + (Get-Content (Join-Path $appRoot 'power/low-power.conf') -Raw)
+}
 $appConfigPath = (Join-Path $genDir 'app.conf').Replace('\', '/')
 Write-IfChanged $appConfigPath $appConfig
 
@@ -189,5 +196,6 @@ if ($Cloud) { $packageArgs += '--cloud' }
 if ($Fleet) { $packageArgs += '--fleet' }
 if ($Passkey -gt 0) { $packageArgs += '--authenticated' }
 if ($Imu) { $packageArgs += '--imu' }
+if ($LowPower) { $packageArgs += '--low-power' }
 python @packageArgs
 if ($LASTEXITCODE) { throw 'FOTA package validation failed' }

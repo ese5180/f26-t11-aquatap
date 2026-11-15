@@ -46,6 +46,29 @@ config AQUATAP_IMU_COOLDOWN_MS
 
 endif
 
+config AQUATAP_LOW_POWER
+	bool "Automatic disconnected idle mode (checkoff 2)"
+	depends on AQUATAP_IMU_DEMO && PM_DEVICE
+	default n
+	help
+	  Keep IMU acquisition and watchdog running. After inactivity, slow
+	  connectable advertising and suspend the exclusively owned sample UART.
+	  Motion, a phone connection or a fault restores active behavior.
+
+if AQUATAP_LOW_POWER
+
+config AQUATAP_IDLE_TIMEOUT_MS
+	int "Time without motion or a connection before idle (ms)"
+	default 30000
+	range 1000 600000
+
+config AQUATAP_IDLE_ADV_INTERVAL_MS
+	int "Disconnected idle advertising interval (ms)"
+	default 1000
+	range 100 10240
+
+endif
+
 config AQUATAP_FOTA
 	bool "Firmware update supervision (trial acceptance, upload admission)"
 	default y

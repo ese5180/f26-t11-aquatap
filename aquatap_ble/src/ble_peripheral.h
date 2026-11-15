@@ -32,6 +32,12 @@ bool ble_peripheral_connected_once(void);
 /* True while a central is connected. */
 bool ble_peripheral_is_connected(void);
 
+/* Requests a serialized advertising change. Idle is acknowledged only after
+ * slow connectable advertising starts successfully. A connection clears it.
+ */
+void ble_peripheral_set_idle(bool idle);
+bool ble_peripheral_idle_ready(void);
+
 /*
  * One pass of the demo's periodic work (simulated battery / heart rate /
  * time notifications). Call about once per second from the main loop.

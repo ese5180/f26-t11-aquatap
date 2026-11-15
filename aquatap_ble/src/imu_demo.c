@@ -4,6 +4,8 @@
 #include "imu_demo.h"
 #include "motion_policy.h"
 #include "sys_health.h"
+#include "ble_peripheral.h"
+#include "power_policy.h"
 
 #include <errno.h>
 #include <zephyr/device.h>
@@ -13,6 +15,7 @@
 #include <zephyr/drivers/uart.h>
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
+#include <zephyr/pm/device.h>
 #include <zephyr/sys/printk.h>
 
 LOG_MODULE_REGISTER(imu_demo, CONFIG_AQUATAP_LOG_LEVEL);
@@ -28,6 +31,8 @@ static const struct gpio_dt_spec event_pin =
 static const struct gpio_dt_spec fault_pin =
 	GPIO_DT_SPEC_GET(DT_ALIAS(aquatap_imu_fault), gpios);
 static const struct gpio_dt_spec motion_led = GPIO_DT_SPEC_GET(DT_ALIAS(led1), gpios);
+static const struct gpio_dt_spec idle_pin =
+	GPIO_DT_SPEC_GET(DT_ALIAS(aquatap_low_power), gpios);
 
 static const struct motion_config policy_config = {
 	.threshold_mg = CONFIG_AQUATAP_IMU_THRESHOLD_MG,
@@ -39,6 +44,14 @@ static struct motion_state policy;
 static bool ready;
 static bool started;
 static uint8_t register_report[3];
+static bool trace_suspended;
+#if defined(CONFIG_AQUATAP_LOW_POWER)
+/* UART0 must have exactly one owner while we suspend it explicitly. */
+BUILD_ASSERT(!IS_ENABLED(CONFIG_UART_CONSOLE) && !IS_ENABLED(CONFIG_LOG_BACKEND_UART));
+BUILD_ASSERT(!IS_ENABLED(CONFIG_PM_DEVICE_RUNTIME));
+static struct power_state power;
+static bool power_failed;
+#endif
 
 K_SEM_DEFINE(sample_due, 0, 1);
 
@@ -51,6 +64,9 @@ K_TIMER_DEFINE(sample_timer, sample_tick, NULL);
 
 static void trace_line(const char *text)
 {
+	if (trace_suspended) {
+		return;
+	}
 	while (*text != '\0') {
 		uart_poll_out(trace_uart, (unsigned char)*text++);
 	}
@@ -66,6 +82,66 @@ static void report_configuration(void)
 		 CONFIG_AQUATAP_IMU_PERIOD_MS, policy_config.threshold_mg,
 		 policy_config.hold_ms, policy_config.cooldown_ms);
 	trace_line(line);
+#if defined(CONFIG_AQUATAP_LOW_POWER)
+	snprintk(line, sizeof(line), "POWERCFG,idle_ms=%u,adv_ms=%u\r\n",
+		 CONFIG_AQUATAP_IDLE_TIMEOUT_MS, CONFIG_AQUATAP_IDLE_ADV_INTERVAL_MS);
+	trace_line(line);
+#endif
+}
+
+/* Called only by the sampling thread, after the motion output is updated.
+ * A high D3 acknowledges both slow advertising and a suspended UART. IMU
+ * acquisition remains unchanged. Connected BLE, including DFU, stays active.
+ */
+static int power_step(uint64_t now, bool motion, bool fault)
+{
+#if defined(CONFIG_AQUATAP_LOW_POWER)
+	bool idle = power_update(&power, now, CONFIG_AQUATAP_IDLE_TIMEOUT_MS,
+		motion, ble_peripheral_is_connected(), fault || power_failed);
+	int error = 0;
+
+	ble_peripheral_set_idle(idle);
+	if (!idle || !ble_peripheral_idle_ready()) {
+		error = gpio_pin_set_dt(&idle_pin, 0);
+		if (trace_suspended) {
+			int rc = pm_device_action_run(trace_uart, PM_DEVICE_ACTION_RESUME);
+			if (rc == 0 || rc == -EALREADY) {
+				trace_suspended = false;
+				trace_line("POWER,active\r\n");
+				report_configuration();
+			} else {
+				error = rc;
+			}
+		}
+	} else {
+		if (!trace_suspended) {
+			trace_line("POWER,suspending_uart\r\n");
+			error = pm_device_action_run(trace_uart, PM_DEVICE_ACTION_SUSPEND);
+			/* Avoid polling a potentially partially suspended device even
+			 * on failure. Recovery resumes it or the watchdog restarts us.
+			 */
+			trace_suspended = true;
+			if (error == -EALREADY) {
+				error = 0;
+			}
+		}
+		if (!error) {
+			error = gpio_pin_set_dt(&idle_pin, 1);
+		}
+	}
+	if (error) {
+		power_failed = true;
+		ble_peripheral_set_idle(false);
+		(void)gpio_pin_set_dt(&idle_pin, 0);
+		LOG_ERR("low-power transition failed: %d", error);
+	}
+	return power_failed ? -EIO : 0;
+#else
+	ARG_UNUSED(now);
+	ARG_UNUSED(motion);
+	ARG_UNUSED(fault);
+	return 0;
+#endif
 }
 
 /* Green LED belongs to this module; the red IAS LED stays under BLE control. */
@@ -118,19 +194,26 @@ static void sample_thread(void *a, void *b, void *c)
 			error = -EIO;
 			(void)set_outputs(false, true);
 		}
+		if (power_step(now, result.delta_mg >= policy_config.threshold_mg,
+			       error != 0 || result.fault) != 0) {
+			error = -EIO;
+			(void)set_outputs(false, true);
+		}
 		if (error == 0 && !result.fault) {
 			sys_health_checkpoint(SYS_CP_IMU);
 		} else {
 			LOG_ERR("IMU sample/output failure: %d, policy fault=%u", error, result.fault);
 		}
 		/* D6 UART, 115200 8N1. Output follows the measured GPIO transitions. */
-		snprintk(line, sizeof(line), "IMU,%llu,%d,%d,%d,%u,%u,%u,%u,%u,%d\r\n",
-			 (unsigned long long)now, mg[0], mg[1], mg[2], result.delta_mg,
-			 result.triggered, result.active, result.event_count, read_us,
-			 error ? error : (result.fault ? -ESTALE : 0));
-		trace_line(line);
-		if ((++sequence % 100U) == 0U) {
-			report_configuration();
+		if (!trace_suspended) {
+			snprintk(line, sizeof(line), "IMU,%llu,%d,%d,%d,%u,%u,%u,%u,%u,%d\r\n",
+				 (unsigned long long)now, mg[0], mg[1], mg[2], result.delta_mg,
+				 result.triggered, result.active, result.event_count, read_us,
+				 error ? error : (result.fault ? -ESTALE : 0));
+			trace_line(line);
+			if ((++sequence % 100U) == 0U) {
+				report_configuration();
+			}
 		}
 	}
 }
@@ -140,7 +223,7 @@ K_THREAD_DEFINE(imu_thread_id, 2048, sample_thread, NULL, NULL, NULL, 5, 0, SYS_
 int imu_demo_init(bool safe_mode)
 {
 	const struct gpio_dt_spec *const pins[] = {
-		&sample_pin, &event_pin, &fault_pin, &motion_led,
+		&sample_pin, &event_pin, &fault_pin, &motion_led, &idle_pin,
 	};
 	struct sensor_value odr = { .val1 = 104 };
 	struct sensor_value gyro_off = {0};

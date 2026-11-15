@@ -133,6 +133,24 @@ def check_imu_config(config: set):
     return settings
 
 
+def check_power_config(config: set):
+    check_imu_config(config)
+    check_config("low-power profile", config,
+                 ("CONFIG_AQUATAP_LOW_POWER=y", "CONFIG_PM_DEVICE=y", "CONFIG_SERIAL=y"),
+                 ("CONFIG_PM_DEVICE_RUNTIME=y", "CONFIG_UART_CONSOLE=y",
+                  "CONFIG_LOG_BACKEND_UART=y"))
+    settings = {}
+    for key, low, high in (("TIMEOUT_MS", 1000, 600000), ("ADV_INTERVAL_MS", 100, 10240)):
+        try:
+            value = int(config_value(config, "CONFIG_AQUATAP_IDLE_" + key))
+        except (TypeError, ValueError):
+            fail(f"low-power profile: missing or invalid {key}")
+        if not low <= value <= high:
+            fail(f"low-power profile: {key} outside {low}..{high}")
+        settings[key.lower()] = value
+    return settings
+
+
 def parse_version(text: str):
     main, _, build = text.partition("+")
     major, minor, revision = (int(x) for x in main.split("."))
@@ -200,7 +218,10 @@ def main():
     ap.add_argument("--fleet", action="store_true", help="fleet variant (implies --cloud)")
     ap.add_argument("--authenticated", action="store_true", help="built with fota/security-passkey.conf")
     ap.add_argument("--imu", action="store_true", help="onboard IMU checkoff profile")
+    ap.add_argument("--low-power", action="store_true", help="automatic idle mode; implies --imu")
     args = ap.parse_args()
+    if args.low_power:
+        args.imu = True
     if args.fleet:
         args.cloud = True
 
@@ -231,6 +252,9 @@ def main():
     ias_perm = "CONFIG_BT_IAS_SEC_AUTH=y" if args.authenticated else "CONFIG_BT_IAS_SEC_ENC=y"
     check_config("application", app_cfg, (smp_perm, ias_perm))
     imu_settings = check_imu_config(app_cfg) if args.imu else None
+    power_settings = check_power_config(app_cfg) if args.low_power else None
+    if not args.low_power and "CONFIG_AQUATAP_LOW_POWER=y" in app_cfg:
+        fail("low-power firmware must be packaged with --low-power")
     if args.cloud:
         check_config("application", app_cfg, ("CONFIG_BT_MDS=y", "CONFIG_MEMFAULT=y",
                                               f'CONFIG_MEMFAULT_NCS_FW_VERSION="{ver}"'))
@@ -323,6 +347,8 @@ def main():
         "product": "AquaTap wearable (xiao_ble/nrf52840/sense)",
         "imu_checkoff_profile": args.imu,
         "imu_settings": imu_settings,
+        "low_power_profile": args.low_power,
+        "idle_settings": power_settings,
         "version": ver,
         "image_version": args.image_version,
         "variant": "fleet" if args.fleet else "cloud" if args.cloud else "ble",

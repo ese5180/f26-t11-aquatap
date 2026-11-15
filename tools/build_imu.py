@@ -13,17 +13,20 @@ from check import REPO, run_command
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sdk", type=Path, required=True)
-    parser.add_argument("--build", type=Path, default=REPO / "build" / "imu")
+    parser.add_argument("--build", type=Path, help="default: build/imu or build/power")
+    parser.add_argument("--low-power", action="store_true", help="include automatic idle mode")
     key = parser.add_mutually_exclusive_group(required=True)
     key.add_argument("--key", type=Path, help="existing key trusted by the target board")
     key.add_argument("--test-key", action="store_true", help="compile-only key; not for a board update")
     args = parser.parse_args()
-    sdk, build = args.sdk.resolve(), args.build.resolve()
+    variant = "power" if args.low_power else "imu"
+    sdk = args.sdk.resolve()
+    build = (args.build or REPO / "build" / variant).resolve()
     app = REPO / "aquatap_ble"
     profile = app / "fota"
     generated = build.parent / ("build-config-" + build.name)
     generated.mkdir(parents=True, exist_ok=True)
-    log = REPO / "build" / "imu-build.log"
+    log = REPO / "build" / (variant + "-build.log")
     log.parent.mkdir(parents=True, exist_ok=True)
     environment = os.environ.copy()
     environment["ZEPHYR_BASE"] = (sdk / "zephyr").as_posix()
@@ -41,9 +44,10 @@ def main():
         sys_config = (profile / "sysbuild.conf").read_text().replace(
             "$(AQUATAP_SIGNING_KEY)", signing_key.as_posix())
         (generated / "sysbuild.conf").write_text(sys_config, encoding="utf-8")
-        (generated / "app.conf").write_text(
-            (profile / "app.conf").read_text() + "\n" + (app / "imu/checkoff.conf").read_text(),
-            encoding="utf-8")
+        config = (profile / "app.conf").read_text() + "\n" + (app / "imu/checkoff.conf").read_text()
+        if args.low_power:
+            config += "\n" + (app / "power/low-power.conf").read_text()
+        (generated / "app.conf").write_text(config, encoding="utf-8")
         fields = dict(re.findall(r"(?m)^\s*(\w+)\s*=\s*(\d+)\s*$", (app / "VERSION").read_text()))
         version = ".".join(fields[name] for name in ("VERSION_MAJOR", "VERSION_MINOR", "PATCHLEVEL"))
         image_version = version + "+" + fields["VERSION_TWEAK"]
@@ -56,10 +60,13 @@ def main():
                    "-Dmcuboot_EXTRA_CONF_FILE=" + (profile / "mcuboot.conf").as_posix(),
                    "-Dmcuboot_DTC_OVERLAY_FILE=" + (profile / "mcuboot.overlay").as_posix()]
         run_command(command, cwd=sdk, env=environment, log_path=log, timeout=2400)
-        run_command([sys.executable, str(profile / "package.py"), "--sdk", str(sdk),
+        package = [sys.executable, str(profile / "package.py"), "--sdk", str(sdk),
                      "--build", str(build), "--key", str(signing_key), "--version", version,
-                     "--image-version", image_version, "--imu"], env=environment,
-                    log_path=REPO / "build" / "imu-package.log")
+                     "--image-version", image_version, "--imu"]
+        if args.low_power:
+            package.append("--low-power")
+        run_command(package, env=environment,
+                    log_path=REPO / "build" / (variant + "-package.log"))
         return 0
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         print(error, file=sys.stderr)
