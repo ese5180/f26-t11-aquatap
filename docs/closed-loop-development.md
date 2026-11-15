@@ -2,8 +2,9 @@
 
 The manual requires two AI/Hapimatic hardware workflows: at least one peripheral
 feature validated with Saleae, and a low-power feature with before/after PPK2
-measurements. [Checkoff 1's IMU implementation and bench procedure](imu-checkoff-1.md)
-are now provided. The physical demonstrations remain pending. The automation
+measurements. [Checkoff 1's IMU implementation](imu-checkoff-1.md) and
+[checkoff 2's idle mode and PPK2 procedure](low-power-checkoff-2.md) are now
+provided. The physical demonstrations remain pending. The automation
 below supports those workflows; passing CI alone does not complete them.
 
 ## Implemented development checks
@@ -16,12 +17,16 @@ below supports those workflows; passing CI alone does not complete them.
 | Executed firmware policy tests | `tools/check.py --zephyr` runs the existing alert and update/health C tests with Twister | Twister JSON/JUnit reports; missing, skipped and failed suites fail the check |
 | Remote observation | Existing fleet profile records health metrics, reset reasons and flash-backed coredumps | Device-specific Memfault report with matching ELF symbols; see [FLEET.md](../aquatap_ble/fota/FLEET.md) |
 | Signed deployment and recovery | Existing FOTA build and packaging validate the board-specific signature and configuration | `manifest.json`, Device Manager image state and physical acceptance logs; see [FOTA README](../aquatap_ble/fota/README.md) |
+| Motion and inactivity policies | Native GCC/Clang runs the actual wearable C policies | `tools/test_motion.py`, `tools/test_power.py` and `build/*-tests/result.log` |
+| Low-power measurements | `tools/compare_power.py` integrates actual PPK2 CSV exports | Matched before/after windows and JSON reports; real captures are still required |
 
 CI uses the NCS v3.4.0 toolchain container by digest and initializes the matching
 v3.4.0 SDK sources. It executes the two hardware-independent C policies under
 QEMU. The older DK prototype in `firmware/` and the XIAO application in
 `aquatap_ble/` remain separate applications. Running the DK's alert policy does
 not connect that policy to the XIAO's BLE demo.
+CI also compiles/packages both XIAO IMU/low-power profiles with a compile-only
+key. It does not flash a device or measure hardware power consumption.
 
 ## Run locally
 

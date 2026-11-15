@@ -46,7 +46,7 @@ signing key:
 # Add -Fleet to retain the Memfault fleet demonstration as well.
 ```
 
-The version file is now **7.0.1**. If the target board runs a newer version,
+The version file is now **7.0.3**. If the target board runs a newer version,
 bump VERSION above it before building. The signing key is not in Git: restore
 the key already trusted by that board, or select its existing key directory.
 Do not use `-NewKey` for an update. The default SDK/toolchain paths are the
@@ -67,9 +67,9 @@ Linux output is `build/imu/install/`. Preserve `manifest.json` and confirm it
 reports `imu_checkoff_profile: true` and the expected `imu_settings`.
 
 For a board already using AquaTap's current 660 KiB slot layout (6.0.0 or
-later), upload `aquatap-7.0.1.signed.bin` through Device Manager in **Test** mode,
+later), upload `aquatap-7.0.3.signed.bin` through Device Manager in **Test** mode,
 reconnect and wait for self-confirmation. For first installation or an old
-layout, use the matching combined `00-aquatap-7.0.1-usb-install.uf2` via the
+layout, use the matching combined `00-aquatap-7.0.3-usb-install.uf2` via the
 stock UF2 loader, following [FOTA installation](../aquatap_ble/fota/README.md).
 The profile preserves the existing layout and signed update/recovery path.
 Record the final Active/Confirmed image state and check that motion starts.
@@ -87,6 +87,9 @@ through its normal USB connection.
 | Digital channel 1 | D1 | P0.03 | Motion output, high while green LED is on |
 | Digital channel 2 | D2 | P0.28 | Fault indication; low after healthy startup |
 | Digital channel 3 | D6 / TX | P1.11 | Sample/configuration UART at 115200, 8N1 |
+
+D3/P0.29 is also reserved as the checkoff 2 idle marker; it remains low in
+this `-Imu` profile. Use `-LowPower` only for the separate idle-mode experiment.
 
 No external IMU or I2C wiring is required. The onboard IMU's I2C0 uses
 **P0.07 SDA and P0.27 SCL**, not the exposed D4/D5 I2C1 bus. Direct I2C waveform
@@ -199,12 +202,12 @@ and submit a PDF of that current README to Gradescope as the manual requests.
 | --- | --- |
 | IMU feature, build profile and analysis tools | Implemented |
 | Native C motion contracts | 12 passing locally |
-| Python diagnostics/package/capture tests | 43 passing locally |
+| Current Python diagnostics/package/capture/power-analysis tests | 61 passing locally |
 | ARM application and MCUboot build, signing and packaging | Passed locally with a compile-only key; optional DTC diagnostic pass skipped after a local tool failure |
 | Standard DTC diagnostic pass | Still needs a normal CI/bench build; default build scripts keep this check enabled |
 | Board flash, physical IMU output and Saleae captures | Not performed in this session |
 | Hapimatic-driven hardware workflow | Not performed in this session |
-| Checkoff 2 low-power feature and PPK2 comparison | Separate work, not implemented here |
+| Checkoff 2 low-power feature and PPK2 comparison | Code now implemented separately; real PPK2 measurements remain pending; see [guide](low-power-checkoff-2.md) |
 
 Local validation used NCS v3.4.0. The generated devicetree bindings and Kconfig,
 ARM compilation/linking, signature/version checks, slot bounds and UF2 address

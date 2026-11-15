@@ -157,7 +157,7 @@ separate low-power feature with before/after PPK2 measurements.
 **Checkoff 1 implementation:** the [onboard IMU guide](docs/imu-checkoff-1.md)
 describes the opt-in XIAO Sense motion detector, green LED, D0-D2 timing/fault
 markers and D6 sample UART. Build with `aquatap_ble/fota/build.ps1 -Imu` using
-the target board's existing signing key. The version is 7.0.1. The code, 12
+the target board's existing signing key. The current version is 7.0.3. The code, 12
 native C contracts and capture-validation tools are implemented; physical
 flashing, Saleae captures and Hapimatic-driven hardware evidence remain pending.
 ARM application/MCUboot compilation, signing and packaging passed with a
@@ -166,10 +166,27 @@ a vendor-tool failure, so a normal CI/bench build remains to be recorded.
 Recorded BLE/fleet evidence below describes the earlier
 7.0.0 baseline and prior releases.
 
-**Checkoff 2:** low-power optimization and measured PPK2 comparisons remain
-to be implemented and performed. Existing test automation supports development:
-`python tools/check.py` runs the Python checks, and `python tools/test_motion.py`
-runs the native C motion contracts. See the [development workflow](docs/closed-loop-development.md)
+**Checkoff 2 implementation:** the [low-power guide](docs/low-power-checkoff-2.md)
+describes automatic idle after 30 seconds without qualifying motion or a BLE
+connection: nominal 1 s connectable advertising, sample UART suspension, and
+a D3 mode marker. Motion/connection restores active operation. IMU acquisition
+stays at 20 ms, and watchdog/signed update recovery remains enabled. Build with
+`aquatap_ble/fota/build.ps1 -LowPower` (implies `-Imu`). The guide gives the
+baseline/optimized version sequence and PPK2 whole-board 5 V input procedure.
+`tools/compare_power.py` analyzes actual CSV exports for time-weighted current,
+charge, energy and reduction; no hardware savings are claimed yet.
+The current Python suite has 61 passing checks; the motion and idle policies
+have 12 and 8 passing native C contracts respectively. Physical flash, PPK2
+measurements, motion wake/reconnect/update checks and the Hapimatic bench
+session remain pending. Low-power ARM application/MCUboot compilation,
+signing, slot/address checks and packaging passed locally with a compile-only
+key and the optional DTC diagnostic exception described above. The matching
+7.0.2 baseline also compiled, signed and passed the package checks with the
+same temporary key/diagnostic exception. A normal CI/bench build and all
+physical measurements remain to be recorded.
+`python tools/check.py` runs the Python checks; `python tools/test_motion.py`
+and `python tools/test_power.py` run the native C contracts.
+See the [development workflow](docs/closed-loop-development.md)
 for CI and the existing firmware policy suites. Code and test results alone
 do not complete either physical demonstration.
 
