@@ -391,7 +391,7 @@ both firmware options; see the [development workflow](docs/closed-loop-developme
 - [x] Record the XIAO Sense board ID and operator-reported Active/Confirmed/Bootable 7.0.3 and 7.0.4 image states; collect PPK2 baseline/optimized files.
 - [x] Record the screenshot-designated 10 s comparison (26.80% reduction implied); retain the conflicting CSV comparison and limitations.
 - [ ] Repeat the 7.0.4 moving IMU test in active mode, then capture a longer matched PPK2 run and record idle entry, motion wake, phone reconnect and signed-update behavior.
-- [ ] Push the README and evidence to GitHub.
+- [x] Push the README and evidence to GitHub.
 - [ ] Submit a PDF of the current GitHub README to Gradescope (3.7.1-3.7.2).
 
 The BLE and fleet results below come from version 7.0.0 and earlier releases.
