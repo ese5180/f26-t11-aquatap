@@ -1,0 +1,85 @@
+{
+  "date_local": "2026-11-16",
+  "repository": "C:\\Users\\jimde\\Documents\\Codex\\2026-11-14\\new-chat\\work\\aquatap-closed-loop",
+  "windows": {
+    "command": "powershell.exe -NoProfile -Command \"Get-Location\"",
+    "sandbox_result": {
+      "exit_code": 1,
+      "error": "<3>WSL (2 - ) ERROR: UtilBindVsockAnyPort:317: socket failed 1"
+    },
+    "elevated_retry": {
+      "exit_code": 0,
+      "path": "C:\\Users\\jimde\\Documents\\Codex\\2026-11-14\\new-chat\\work\\aquatap-closed-loop"
+    },
+    "sdk": "NCS v3.4.0; C:\\ncs\\v3.4.0\\zephyr; west.exe, nrfjprog.exe, nrfutil.exe found",
+    "logic2_executable": "C:\\Program Files\\Logic\\Logic.exe",
+    "existing_key_present": true,
+    "key_fingerprint": "3ca7f11c3ec1e915",
+    "prior_7_0_2_manifest_key_fingerprint": "3ca7f11c3ec1e915"
+  },
+  "saleae": {
+    "python_package": "logic2-automation 1.0.11 installed in build/bench-venv",
+    "automation_port": 10430,
+    "probe_command": "powershell.exe -NoProfile -Command \"Set-Location 'C:\\Users\\jimde\\Documents\\Codex\\2026-11-14\\new-chat\\work\\aquatap-closed-loop'; & '.\\build\\bench-venv\\Scripts\\python.exe' tools\\bench.py status --probe-saleae\"",
+    "result": "failed",
+    "error": "StatusCode.UNAVAILABLE; connection refused at ipv4:127.0.0.1:10430; WSA error 10061. Logic 2 automation server is not listening; no real analyzer IDs enumerated.",
+    "rechecks": [
+      {
+        "after_operator_marked_setup_ready": true,
+        "command": "powershell.exe -NoProfile -Command \"Set-Location 'C:\\Users\\jimde\\Documents\\Codex\\2026-11-14\\new-chat\\work\\aquatap-closed-loop'; & '.\\build\\bench-venv\\Scripts\\python.exe' tools\\bench.py status --probe-saleae\"",
+        "exit_code": 1,
+        "result": "failed",
+        "error": "Connection refused at ipv4:127.0.0.1:10430; WSA error 10061. No real Saleae IDs enumerated; capture not started."
+      }
+    ]
+  },
+  "ubuntu": {
+    "bench_status_probe": "failed before device probe: Saleae API missing from Linux Python environment",
+    "check_py_attempt": "failed before tests: /mnt/c checkout mount is read-only to sandbox when creating build/checks temporary output",
+    "hapimatic_cli_on_path": false,
+    "systemd_runtime_present": false,
+    "actual_hapimatic_session_verified": false
+  },
+  "software_validation": {
+    "python_tests": "81 passed using Windows bench Python",
+    "native_motion_contracts": "12 passed using C:/msys64/ucrt64/bin/gcc.exe"
+  },
+  "build": {
+    "run": "imu-checkoff-1-20261116",
+    "profile": "baseline",
+    "version": "7.0.3+0",
+    "status": "passed",
+    "settings": {
+      "period_ms": 20,
+      "threshold_mg": 400,
+      "hold_ms": 250,
+      "cooldown_ms": 500
+    },
+    "low_power_profile": false,
+    "manifest_sha256": "cfd4f47df6bc459ebeb6c2bfcffd0029f4eabaa2e09587369cd6dabc249982fc",
+    "signing_key_fingerprint": "3ca7f11c3ec1e915",
+    "flash_performed": false
+  },
+  "pending": [
+    "verify firmware 7.0.3 is Active and Confirmed on the phone",
+    "enable Logic 2 Python automation server on port 10430",
+    "confirm Saleae wiring and capture fresh stationary and moving runs",
+    "analyze real captures and preserve UART/GPIO results",
+    "actual Hapimatic core session export/transcript"
+  ],
+  "flash": {
+    "info_uf2_read_by_runner": true,
+    "mount": "E:/",
+    "board": {
+      "Model": "Seeed XIAO nRF52840",
+      "Board-ID": "Seeed_XIAO_nRF52840_Sense",
+      "SoftDevice": "S140 version 7.3.0",
+      "Date": "Nov 12 2021"
+    },
+    "application_uf2": "02-aquatap-7.0.3-signed.uf2",
+    "sha256": "885add329210ab98d10530fcd4f4583fedc74650e3d3d88cc88a3d18f23eb0ac",
+    "transport": "USB UF2 application-only copy",
+    "copy_completed": true,
+    "boot_and_image_confirmation_verified": false
+  }
+}

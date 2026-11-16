@@ -264,6 +264,17 @@ timing reports, decoded UART and the script used to reproduce these checks.
 These results cover the recorded bench behavior; firmware image confirmation
 and the required Hapimatic workflow still need their own records.
 
+
+
+**Repeat run on 2026-11-16:** the baseline code review found the committed IMU policy/configuration aligned with the target settings; no firmware source change was needed. The Windows run passed **81 Python tests** and **12 native motion-policy contracts**. A complete signed baseline build produced version **7.0.3+0** with 20 ms sampling, 400 mg threshold, 250 ms hold, 500 ms cooldown, and low-power disabled. Its key fingerprint `3ca7f11c3ec1e915` matches the existing 7.0.2 installer manifest, preserving the board's signing key. The DTC diagnostic pass remained enabled.
+
+The run artifacts are in [the 2026-11-16 evidence folder](docs/evidence/hapimatic/imu-checkoff-1-20261116/), including the [build log](docs/evidence/hapimatic/imu-checkoff-1-20261116/build-20261116T072340.311789Z.log), [signed package manifest](docs/evidence/hapimatic/imu-checkoff-1-20261116/firmware-baseline/manifest.json), [action journal](docs/evidence/hapimatic/imu-checkoff-1-20261116/events.jsonl), and [preflight results](docs/evidence/hapimatic/imu-checkoff-1-20261116/preflight.json).
+
+Windows execution initially failed inside the sandbox with `<3>WSL (2 - ) ERROR: UtilBindVsockAnyPort:317: socket failed 1` for `powershell.exe -NoProfile -Command "Get-Location"`; the same command succeeded when retried outside the sandbox, returning this repository path. NCS v3.4.0, west, nrfjprog, nrfutil, Logic 2, and the existing key were visible on Windows. The Saleae API package was installed, but the real-device probe failed because Logic 2 was not listening on **127.0.0.1:10430** (connection refused, WSA 10061). After the operator marked the bench ready, the runner repeated the probe and received the same refusal; it did not start a capture. The Ubuntu-side probe also lacked the Saleae package, and its test attempt could not write to the Windows-mounted checkout. The documented suite was rerun successfully in Windows instead.
+
+**Physical checkoff remains pending:** the Windows bench runner reread `E:/INFO_UF2.TXT`, matched Board-ID `Seeed_XIAO_nRF52840_Sense`, verified the archived image hash and slot bounds, and copied only `02-aquatap-7.0.3-signed.uf2` (SHA-256 `885add329210ab98d10530fcd4f4583fedc74650e3d3d88cc88a3d18f23eb0ac`). This records a successful USB application copy; boot and phone Active/Confirmed state are not verified. Fresh stationary/moving captures still wait for the operator to enable Logic 2 automation on port 10430 and confirm the listed Saleae wiring. The prior recordings above remain existing evidence and are not relabeled as fresh captures. The baseline profile stays installed for the first PPK2 measurement; the idle profile was not built or tested in this run. The actual Hapimatic core session transcript also remains pending.
+
+
 ### Checkoff 2: idle mode and power comparison
 
 When the board has been disconnected from the phone and hasn't detected
