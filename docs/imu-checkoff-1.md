@@ -1,9 +1,10 @@
 # Checkoff 1: onboard IMU motion feature
 
 This bench feature uses the XIAO nRF52840 **Sense** onboard LSM6DS3TR-C.
-It implements the manual's peripheral feature. The Hapimatic session, physical
-flash and Saleae measurements must still be performed and recorded; writing
-code in this chat is not evidence that those hardware steps happened.
+It implements the manual's peripheral feature. The operator has provided
+stationary and moving Saleae recordings, and their GPIO timing and UART
+checks pass; see [the evidence](evidence/imu/README.md). The confirmed firmware
+image state and the required Hapimatic session still need to be recorded.
 
 ## Requirements defined before implementation
 
@@ -198,14 +199,14 @@ captures, UART export, measurement reports and screenshots. Update the README
 with **observed** values and limitations, commit the code/evidence to GitHub,
 and submit a PDF of that current README to Gradescope as the manual requests.
 
-| Readiness item | Status before physical demonstration |
+| Readiness item | Current status |
 | --- | --- |
 | IMU feature, build profile and analysis tools | Implemented |
 | Native C motion contracts | 12 passing locally |
 | Current Python diagnostics/package/capture/power-analysis tests | 61 passing locally |
 | ARM application and MCUboot build, signing and packaging | Passed locally with a compile-only key; optional DTC diagnostic pass skipped after a local tool failure |
 | Standard DTC diagnostic pass | Still needs a normal CI/bench build; default build scripts keep this check enabled |
-| Board flash, physical IMU output and Saleae captures | Not performed in this session |
+| Board flash, physical IMU output and Saleae captures | Operator reported LED response after the fresh baseline installation; saved stationary/moving GPIO and UART checks pass; phone image confirmation still pending |
 | Hapimatic-driven hardware workflow | Not performed in this session |
 | Checkoff 2 low-power feature and PPK2 comparison | Code now implemented separately; real PPK2 measurements remain pending; see [guide](low-power-checkoff-2.md) |
 
@@ -213,8 +214,13 @@ Local validation used NCS v3.4.0. The generated devicetree bindings and Kconfig,
 ARM compilation/linking, signature/version checks, slot bounds and UF2 address
 checks passed. The vendor DTC process could not run in this session; its
 optional warning/diagnostic pass was disabled only in the temporary validation
-build's CMake caches. That exception is not in the build scripts or CI. No
-board was flashed, and no physical capture was collected.
+build's CMake caches. That exception is not in the build scripts or CI.
+After that development work, a fresh 7.0.2 baseline USB installer was built
+with a new board key; its generated, linked and UF2 bootloader public keys
+were checked against that key. The operator then reported the green LED
+responding to motion and supplied the recordings now in the evidence folder.
+This is separate from a verified Active/Confirmed image screenshot or a
+Hapimatic-driven hardware session, both of which remain pending.
 
 References: [Seeed Zephyr IMU guide](https://wiki.seeedstudio.com/XIAO-nRF52840-Zephyr-RTOS/),
 [XIAO pin map](https://wiki.seeedstudio.com/XIAO-BLE-Sense-Pin-Multiplexing/),

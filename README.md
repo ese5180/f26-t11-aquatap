@@ -152,10 +152,11 @@ Draft targets. Wearable firmware runs Zephyr RTOS on the Nordic MCU.
 
 For these checkoffs, we're adding two features to AquaTap: a motion detector
 using the onboard IMU, and an idle mode to reduce power use. The code and
-analysis tools are ready to try on the board. The original stationary and
-moving Saleae recordings are now saved in [IMU evidence](docs/evidence/imu/).
-We still need their CSV exports and UART analysis, the confirmed firmware
-image state, the Hapimatic sessions, and the PPK2 measurements.
+analysis tools are in place, and the stationary and moving Saleae recordings
+have passed the timing and UART checks. The original files, CSV exports and
+reports are saved in [IMU evidence](docs/evidence/imu/). We still need the
+confirmed firmware image state, the Hapimatic sessions, and the PPK2
+measurements.
 
 We're using the **Seeed XIAO nRF52840 Sense** with its LSM6DS3TR-C IMU and
 nRF Connect SDK v3.4.0. The build target is `xiao_ble/nrf52840/sense`, and the
@@ -164,7 +165,7 @@ board; the regular XIAO nRF52840 doesn't have the onboard IMU.
 
 | Checkoff | What the code does | What we still need to show |
 | --- | --- | --- |
-| 1: peripheral | Reads the IMU, detects motion, lights the green LED, and sends readings and timing signals to Saleae | Original recordings are saved; CSV/UART analysis, confirmed image state and the Hapimatic session still need to be recorded |
+| 1: peripheral | Reads the IMU, detects motion, lights the green LED, and sends readings and timing signals to Saleae | Timing/UART checks passed on the saved recordings; confirmed image state and the Hapimatic session still need to be recorded |
 | 2: low power | Slows BLE advertising and pauses the sample UART when idle; D3 shows when idle mode is active | PPK2 measurements before and after the change, plus a demonstration of motion wake, phone reconnection and firmware updates through Hapimatic |
 
 Run the commands below in PowerShell from the repository root. Use the
@@ -215,6 +216,38 @@ long the motion output stays on, and how quickly it responds. Save the UART
 readings too, so we can compare the actual acceleration changes with the
 motion output. The [IMU guide](docs/imu-checkoff-1.md) has the requirements,
 a prompt to use in Hapimatic, and the full test procedure.
+
+**Measured results from the saved captures:** both recordings cover
+10.061824 seconds at a configured 4 MS/s. The GPIO checks passed:
+
+| Measurement | Stationary | Moving | Bench target |
+| --- | --- | --- | --- |
+| IMU read pulses | 503 | 503 | Enough samples to check timing |
+| Median read interval | 20.01875 ms | 20.01875 ms | 18-22 ms |
+| 95th-percentile interval | 20.04975 ms | 20.04950 ms | At most 30 ms |
+| Longest read pulse | 0.47000 ms | 0.47025 ms | Under 10 ms |
+| Motion output rises | 0 | 14 | None while stationary; events during motion |
+| Complete motion pulse lengths | No pulses | 260.228-260.285 ms | 250-280 ms |
+| Shortest gap between motion rises | No events | 500.465 ms | At least 500 ms, with 1 ms clock tolerance |
+| Longest read-to-motion delay | No events | 0.009 ms | At most 2 ms |
+| Fault signal | Stayed low | Stayed low | Low during normal operation |
+
+The moving recording ends during the last motion pulse, so 13 complete
+pulses were used for the duration measurement. We also decoded CH3 at
+115200 baud, 8N1 with no framing errors. The stationary recording contains
+502 complete sample reports and a partial final line; the moving recording
+contains 503 complete sample reports. Both include five configuration
+reports showing WHO_AM_I `0x6A`, CTRL1_XL `0x48` and CTRL2_G `0x02` (gyro ODR
+off), with 20 ms sampling, a 400 mg threshold, a 250 ms hold and a 500 ms
+cooldown. The decoded deltas,
+trigger decisions and held outputs matched a replay of the motion policy.
+All 14 accepted moving triggers were at or above 400 mg; the stationary
+recording's largest reported change was 64 mg.
+
+The [evidence notes](docs/evidence/imu/README.md) link the raw recordings,
+timing reports, decoded UART and the script used to reproduce these checks.
+These results cover the recorded bench behavior; firmware image confirmation
+and the required Hapimatic workflow still need their own records.
 
 ### Checkoff 2: idle mode and power comparison
 
@@ -309,12 +342,14 @@ both firmware options; see the [development workflow](docs/closed-loop-developme
 
 - [x] Add both firmware options and the analysis tools, and commit the code locally.
 - [ ] Save the Hapimatic sessions showing the firmware builds, flashing and instrument tests.
-- [ ] Collect Saleae and PPK2 recordings, along with the settings, board ID, firmware versions, manifests and functional test results.
-- [ ] Add the measured results to this README and link the recordings.
+- [x] Save the Saleae recordings and CSVs, decode UART, and add the measured IMU results above.
+- [ ] Record the board ID and confirmed firmware image state, then collect PPK2 baseline/idle captures and wake/reconnect/update results.
+- [ ] Add the measured power comparison to this README.
 - [ ] Push the code and evidence to GitHub, then submit a PDF of the current GitHub README to Gradescope (3.7.1-3.7.2).
 
 The BLE and fleet results below come from version 7.0.0 and earlier releases.
-We'll add the IMU and power results above after running these new bench tests.
+The IMU results above come from the new recordings; the power comparison is
+still to be measured.
 
 ## Development Timeline
 

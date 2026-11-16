@@ -1,2 +1,7 @@
 # Git executes these with /bin/sh even on Windows.
 .githooks/* text eol=lf
+
+# Keep hardware recordings byte-for-byte so capture hashes work on every OS.
+docs/evidence/imu/*.csv -text whitespace=cr-at-eol
+docs/evidence/imu/*.sal binary
+docs/evidence/imu/*-uart.txt -text whitespace=cr-at-eol

@@ -19,7 +19,7 @@
         "digital-2.bin",
         "digital-3.bin"
       ],
-      "analysis_status": "Waiting for raw digital CSV and UART decoding; no timing pass claimed"
+      "analysis_status": "GPIO timing and decoded UART checks passed; image state and Hapimatic session pending"
     },
     {
       "file": "moving.sal",
@@ -40,7 +40,25 @@
         "digital-2.bin",
         "digital-3.bin"
       ],
-      "analysis_status": "Waiting for raw digital CSV and UART decoding; no timing pass claimed"
+      "analysis_status": "GPIO timing and decoded UART checks passed; image state and Hapimatic session pending"
+    }
+  ],
+  "csv_exports": [
+    {
+      "source_file": "stationary.csv",
+      "saved_file": "stationary.csv",
+      "bytes": 2612861,
+      "sha256": "53c2f62c58e9cc4e89037f9f9fea14b0a72df4a4cda1721ca6764023f01b04ff",
+      "gpio_report": "stationary.json",
+      "uart_report": "stationary-uart.json"
+    },
+    {
+      "source_file": "moving.csv",
+      "saved_file": "motion.csv",
+      "bytes": 2716341,
+      "sha256": "0f5ab9070f869511a0b82d0fadcac50772628e4deaf3452cf902b1b14f14160b",
+      "gpio_report": "motion.json",
+      "uart_report": "motion-uart.json"
     }
   ]
 }

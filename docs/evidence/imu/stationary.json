@@ -1,0 +1,11 @@
+{
+  "sample_count": 503,
+  "event_count": 0,
+  "scope": "GPIO timing; sensor values/configuration need separate UART evidence",
+  "median_sample_ms": 20.018750000000196,
+  "p95_sample_ms": 20.049750000000007,
+  "max_read_ms": 0.46999999999997044,
+  "passed": true,
+  "errors": [],
+  "capture": "docs\\evidence\\imu\\stationary.csv"
+}
