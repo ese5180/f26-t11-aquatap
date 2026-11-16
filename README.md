@@ -151,12 +151,11 @@ Draft targets. Wearable firmware runs Zephyr RTOS on the Nordic MCU.
 ## Closed Loop Development Feature Set
 
 For these checkoffs, we're adding two features to AquaTap: a motion detector
-using the onboard IMU, and an idle mode to reduce power use. The code and
-analysis tools are in place, and the stationary and moving Saleae recordings
-have passed the timing and UART checks. The original files, CSV exports and
-reports are saved in [IMU evidence](docs/evidence/imu/). We still need the
-confirmed firmware image state, the Hapimatic sessions, and the PPK2
-measurements.
+using the onboard IMU, and an idle mode to reduce power use. The code and analysis tools are in place. Fresh stationary and moving Saleae
+recordings passed the timing and UART checks, and the phone reports slot 0
+version 7.0.3 Active, Confirmed and Bootable. The original recordings, CSV
+exports and reports are saved in [the 2026-11-16 run](docs/evidence/hapimatic/imu-checkoff-1-20261116/).
+The remaining measurement is the baseline PPK2 run before checkoff 2.
 
 We're using the **Seeed XIAO nRF52840 Sense** with its LSM6DS3TR-C IMU and
 nRF Connect SDK v3.4.0. The build target is `xiao_ble/nrf52840/sense`, and the
@@ -165,7 +164,7 @@ board; the regular XIAO nRF52840 doesn't have the onboard IMU.
 
 | Checkoff | What the code does | What we still need to show |
 | --- | --- | --- |
-| 1: peripheral | Reads the IMU, detects motion, lights the green LED, and sends readings and timing signals to Saleae | Timing/UART checks passed on the saved recordings; confirmed image state and the Hapimatic session still need to be recorded |
+| 1: peripheral | Reads the IMU, detects motion, lights the green LED, and sends readings and timing signals to Saleae | Baseline 7.0.3 image reported Active/Confirmed/Bootable; fresh stationary and motion Saleae timing/UART checks passed |
 | 2: low power | Slows BLE advertising and pauses the sample UART when idle; D3 shows when idle mode is active | PPK2 measurements before and after the change, plus a demonstration of motion wake, phone reconnection and firmware updates through Hapimatic |
 
 We've also added a [Hapimatic setup guide and task prompts](hapimatic/README.md).
@@ -178,10 +177,9 @@ operator still makes those measurements.
 The public Hapimatic core needs Linux with systemd. Our Windows bench setup
 script prepares the Python tools, while the Linux scripts install/start the
 actual core. A class bridge is needed if those run on separate machines.
-Hapimatic itself isn't running in this preparation session. The journaled
-[preparation review](docs/evidence/hapimatic/README.md) reuses the existing
-recordings and is labeled accordingly; the real session transcript is still
-required alongside the hardware evidence.
+The Hapimatic session used for this run is recorded in the run metadata. The
+raw captures are fresh live acquisitions from the real Saleae device; any
+reused artifacts are explicitly labeled as imports in their evidence notes.
 
 Run the commands below in PowerShell from the repository root. Use the
 **existing signing key for your board**, stored privately outside Git. These
@@ -232,7 +230,7 @@ readings too, so we can compare the actual acceleration changes with the
 motion output. The [IMU guide](docs/imu-checkoff-1.md) has the requirements,
 a prompt to use in Hapimatic, and the full test procedure.
 
-**Measured results from the saved captures:** both recordings cover
+**Imported capture results (earlier run):** both recordings cover
 10.061824 seconds at a configured 4 MS/s. The GPIO checks passed:
 
 | Measurement | Stationary | Moving | Bench target |
@@ -259,10 +257,27 @@ trigger decisions and held outputs matched a replay of the motion policy.
 All 14 accepted moving triggers were at or above 400 mg; the stationary
 recording's largest reported change was 64 mg.
 
-The [evidence notes](docs/evidence/imu/README.md) link the raw recordings,
-timing reports, decoded UART and the script used to reproduce these checks.
-These results cover the recorded bench behavior; firmware image confirmation
-and the required Hapimatic workflow still need their own records.
+The [evidence notes](docs/evidence/imu/README.md) link these imported raw
+recordings, timing reports, decoded UART and the script used to reproduce the
+checks. They are retained as historical evidence and are not the fresh captures
+from the 2026-11-16 checkoff run.
+
+**Fresh 2026-11-16 captures:** Logic 2 automation identified real Saleae
+`1CB7D7380A28544A`; both captures used channels 0-3 at 4 MS/s for 10 seconds.
+Stationary analysis passed with 505 samples, median interval 20.01875 ms,
+p95 20.01950 ms, maximum read pulse 0.4815 ms, no events, and maximum UART
+delta 81 mg. Moving analysis passed with 504 samples, median interval
+20.01875 ms, p95 20.01950 ms, maximum read pulse 0.4795 ms, and eight events.
+The eight GPIO pulses lasted 260.241-260.366 ms; the minimum trigger spacing
+was 580 ms. UART decoding found eight accepted triggers matching the eight
+GPIO rises, no framing errors or replay errors, and triggering deltas from
+426 to 1460 mg. Startup readback was WHO_AM_I `0x6A`, CTRL1_XL `0x48`, and
+CTRL2_G `0x02`; reported settings were 20 ms, 400 mg, 250 ms and 500 ms. Both
+GPIO and UART reports passed. The original `.sal` recordings, digital CSVs,
+reports and decoded UART are in [the run evidence folder](docs/evidence/hapimatic/imu-checkoff-1-20261116/).
+The operator reported phone slot 0 version 7.0.3 as Active, Confirmed and
+Bootable. The existing signing key was preserved. Low-power testing remains
+out of scope until baseline PPK2 power is measured.
 
 
 
@@ -270,9 +285,9 @@ and the required Hapimatic workflow still need their own records.
 
 The run artifacts are in [the 2026-11-16 evidence folder](docs/evidence/hapimatic/imu-checkoff-1-20261116/), including the [build log](docs/evidence/hapimatic/imu-checkoff-1-20261116/build-20261116T072340.311789Z.log), [signed package manifest](docs/evidence/hapimatic/imu-checkoff-1-20261116/firmware-baseline/manifest.json), [action journal](docs/evidence/hapimatic/imu-checkoff-1-20261116/events.jsonl), and [preflight results](docs/evidence/hapimatic/imu-checkoff-1-20261116/preflight.json).
 
-Windows execution initially failed inside the sandbox with `<3>WSL (2 - ) ERROR: UtilBindVsockAnyPort:317: socket failed 1` for `powershell.exe -NoProfile -Command "Get-Location"`; the same command succeeded when retried outside the sandbox, returning this repository path. NCS v3.4.0, west, nrfjprog, nrfutil, Logic 2, and the existing key were visible on Windows. The Saleae API package was installed, but the real-device probe failed because Logic 2 was not listening on **127.0.0.1:10430** (connection refused, WSA 10061). After the operator marked the bench ready, the runner repeated the probe and received the same refusal; it did not start a capture. The Ubuntu-side probe also lacked the Saleae package, and its test attempt could not write to the Windows-mounted checkout. The documented suite was rerun successfully in Windows instead.
+Windows execution initially failed inside the sandbox with `<3>WSL (2 - ) ERROR: UtilBindVsockAnyPort:317: socket failed 1` for `powershell.exe -NoProfile -Command "Get-Location"`; the same command succeeded when retried outside the sandbox, returning this repository path. NCS v3.4.0, west, nrfjprog, nrfutil, Logic 2, and the existing key were visible on Windows. The Saleae API package was installed, but the real-device probe failed because Logic 2 was not listening on **127.0.0.1:10430** (connection refused, WSA 10061). After the operator marked the bench ready, the runner repeated the probe and received the same refusal; it did not start a capture. A later probe after the operator reported the analyzer connected returned the same result. The analyzer connection in Logic 2 does not indicate that its separate Python automation server is enabled. The Ubuntu-side probe also lacked the Saleae package, and its test attempt could not write to the Windows-mounted checkout. The documented suite was rerun successfully in Windows instead.
 
-**Physical checkoff remains pending:** the Windows bench runner reread `E:/INFO_UF2.TXT`, matched Board-ID `Seeed_XIAO_nRF52840_Sense`, verified the archived image hash and slot bounds, and copied only `02-aquatap-7.0.3-signed.uf2` (SHA-256 `885add329210ab98d10530fcd4f4583fedc74650e3d3d88cc88a3d18f23eb0ac`). This records a successful USB application copy; boot and phone Active/Confirmed state are not verified. Fresh stationary/moving captures still wait for the operator to enable Logic 2 automation on port 10430 and confirm the listed Saleae wiring. The prior recordings above remain existing evidence and are not relabeled as fresh captures. The baseline profile stays installed for the first PPK2 measurement; the idle profile was not built or tested in this run. The actual Hapimatic core session transcript also remains pending.
+**2026-11-16 physical checkoff:** the Windows bench runner reread `E:/INFO_UF2.TXT`, matched Board-ID `Seeed_XIAO_nRF52840_Sense`, verified the archived image hash and slot bounds, and copied only `02-aquatap-7.0.3-signed.uf2` (SHA-256 `885add329210ab98d10530fcd4f4583fedc74650e3d3d88cc88a3d18f23eb0ac`). The operator then reported phone slot 0 version 7.0.3 as Active, Confirmed and Bootable. The operator also saw “device does not support nRF Cloud OTA updates”; this baseline was built without `-Cloud`, so that message is expected and separate from its confirmed boot state. Earlier “handle is invalid” messages were not tied to an identified screen. Logic 2 automation on port 10430 exposed real Saleae device `1CB7D7380A28544A`. Fresh 10-second stationary and moving captures at 4 MS/s passed GPIO and UART analysis; the stationary run had zero events (max delta 81 mg), while motion produced eight accepted events (trigger deltas 426–1460 mg, minimum spacing 580 ms). The baseline profile remains installed; no low-power image was built or tested. Baseline PPK2 measurement remains outstanding.
 
 
 ### Checkoff 2: idle mode and power comparison
