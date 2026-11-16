@@ -152,9 +152,10 @@ Draft targets. Wearable firmware runs Zephyr RTOS on the Nordic MCU.
 
 For these checkoffs, we're adding two features to AquaTap: a motion detector
 using the onboard IMU, and an idle mode to reduce power use. The code and
-analysis tools are ready to try on the board. We still need to run the
-Hapimatic sessions, flash the firmware, and collect the Saleae and PPK2
-measurements.
+analysis tools are ready to try on the board. The original stationary and
+moving Saleae recordings are now saved in [IMU evidence](docs/evidence/imu/).
+We still need their CSV exports and UART analysis, the confirmed firmware
+image state, the Hapimatic sessions, and the PPK2 measurements.
 
 We're using the **Seeed XIAO nRF52840 Sense** with its LSM6DS3TR-C IMU and
 nRF Connect SDK v3.4.0. The build target is `xiao_ble/nrf52840/sense`, and the
@@ -163,7 +164,7 @@ board; the regular XIAO nRF52840 doesn't have the onboard IMU.
 
 | Checkoff | What the code does | What we still need to show |
 | --- | --- | --- |
-| 1: peripheral | Reads the IMU, detects motion, lights the green LED, and sends readings and timing signals to Saleae | A Hapimatic build/flash session, a successful boot, and Saleae recordings showing the readings and timing |
+| 1: peripheral | Reads the IMU, detects motion, lights the green LED, and sends readings and timing signals to Saleae | Original recordings are saved; CSV/UART analysis, confirmed image state and the Hapimatic session still need to be recorded |
 | 2: low power | Slows BLE advertising and pauses the sample UART when idle; D3 shows when idle mode is active | PPK2 measurements before and after the change, plus a demonstration of motion wake, phone reconnection and firmware updates through Hapimatic |
 
 Run the commands below in PowerShell from the repository root. Use the

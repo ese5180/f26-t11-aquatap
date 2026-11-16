@@ -1,10 +1,20 @@
 # IMU bench evidence
 
-No physical captures have been collected in this session. Populate this folder
-with real stationary/moving CSV exports, UART data, measurement JSON and small
-screenshots after following [the checkoff guide](../../imu-checkoff-1.md).
-Retain the raw Saleae session files; link larger files from the README if
-keeping them in Git is impractical.
+The original Saleae recordings are now saved here:
+
+- [stationary.sal](stationary.sal): the recording labeled stationary.
+- [moving.sal](moving.sal): the recording labeled moving.
+- [capture-receipt.json](capture-receipt.json): file hashes and capture metadata.
+
+These were copied from the operator's Downloads folder. Both archive integrity
+checks passed, and the saved copies match the originals. We still need raw
+digital CSV exports and decoded UART readings to check the timing, sensor
+configuration and motion behavior. No hardware timing pass is claimed yet.
+
+Export the stationary recording as `stationary.csv` and the moving recording
+as `motion.csv`, using digital channels 0-3 and capture-relative timestamps in
+seconds. Save decoded UART, measurement reports and screenshots here too.
+The [checkoff guide](../../imu-checkoff-1.md) gives the full procedure.
 
 Record the board ID, Git commit, firmware version, signing-key fingerprint,
 tool versions, wiring, sampling settings, capture duration and BLE connection

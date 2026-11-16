@@ -1,0 +1,46 @@
+{
+  "captures": [
+    {
+      "file": "stationary.sal",
+      "sha256": "64eed53b48692dabda4d63f80c38becd545591a6cb1598f8a89e7fdea9df3259",
+      "bytes": 43788,
+      "archive_integrity": "passed",
+      "sal_format_version": 22,
+      "capture_start_time": {
+        "unixTimeMilliseconds": 1794807814850,
+        "fractionalMilliseconds": 0.6045
+      },
+      "timer_settings": {
+        "stopAfterSeconds": 10
+      },
+      "stored_digital_channels": [
+        "digital-0.bin",
+        "digital-1.bin",
+        "digital-2.bin",
+        "digital-3.bin"
+      ],
+      "analysis_status": "Waiting for raw digital CSV and UART decoding; no timing pass claimed"
+    },
+    {
+      "file": "moving.sal",
+      "sha256": "1caec9d38b622280c3786a43f128683ddf9f5c8d1c8959e38e0166d86f72c253",
+      "bytes": 45007,
+      "archive_integrity": "passed",
+      "sal_format_version": 22,
+      "capture_start_time": {
+        "unixTimeMilliseconds": 1794807855773,
+        "fractionalMilliseconds": 0.7873
+      },
+      "timer_settings": {
+        "stopAfterSeconds": 10
+      },
+      "stored_digital_channels": [
+        "digital-0.bin",
+        "digital-1.bin",
+        "digital-2.bin",
+        "digital-3.bin"
+      ],
+      "analysis_status": "Waiting for raw digital CSV and UART decoding; no timing pass claimed"
+    }
+  ]
+}
