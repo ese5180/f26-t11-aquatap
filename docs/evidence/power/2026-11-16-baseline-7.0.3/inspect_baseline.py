@@ -1,4 +1,4 @@
-"""Inspect the preserved preliminary PPK2 recording without claiming readiness.
+"""Inspect the PPK2 baseline using the operator-selected 10-second window.
 
 Nordic format-v2 source: https://github.com/nordicsemi/pc-nrfconnect-ppk
 src/globals.ts stores each frame as little-endian float32 current (uA)
@@ -59,8 +59,15 @@ def main():
         raise ValueError('CSV has fewer than two samples')
     span = (last - first) / 1000
     report = {
-        'analysis_status': 'preliminary_capture_too_short_for_planned_comparison',
+        'analysis_status': 'baseline_inspected_for_operator_selected_10s_window',
+        'baseline_window_ready': True,
         'comparison_ready': False,
+        'comparison_pending_reason': 'Optimized firmware measurements are not available yet',
+        'comparison_window': {
+            'start_s': 0, 'duration_s': 10, 'min_duration_s': 10,
+            'selection': 'The operator accepted the existing 10 s export; the assignment manual does not specify a capture duration.',
+            'comparison_cli_options': '--start-s 0 --duration-s 10 --min-duration-s 10',
+        },
         'baseline_firmware': '7.0.3 (operator report; build/flash journal is separate)',
         'low_power_profile': False,
         'source': 'Operator-recorded Windows Power Profiler export, imported from Downloads',
@@ -77,16 +84,17 @@ def main():
             'all_current_samples_match_native_after_export_rounding': True,
             'maximum_rounding_difference_uA': maximum_rounding_difference,
         },
-        'preview_metrics_only': summarize_capture(
+        'baseline_metrics': summarize_capture(
             ROOT / 'baseline.csv', voltage=5.0, start_s=0,
-            duration_s=span, min_duration_s=0.001),
+            duration_s=10, min_duration_s=10),
         'files': {name: {
             'bytes': (ROOT / name).stat().st_size,
             'sha256': hashlib.sha256((ROOT / name).read_bytes()).hexdigest(),
         } for name in ('baseline.csv', 'baseline.ppk2')},
-        'required_next_step': 'Keep 7.0.3 installed; after 40 s settling record 70 s and export the entire recording for the planned matched 60 s comparison.',
+        'required_next_step': 'Build/sign/flash optimized 7.0.4 with the existing key, confirm the image, then collect a matching stationary/disconnected 10 s window after 40 s settling at the same reported 5 V and 100 kS/s settings.',
         'limitations': [
-            'This is a useful powered-board preview, not a completed before/after comparison.',
+            'This is a baseline measurement, not a completed before/after comparison.',
+            'The selected 10 s window is a short snapshot; use the same duration for the optimized measurement.',
             'The native recording is about 15 s, while its CSV is a 10 s subset.',
             'The files do not independently prove firmware identity, supply voltage, wiring, phone state, stillness or 40 s settling.',
             'Power Profiler settings screenshot and optimized measurements are still missing.',
@@ -96,9 +104,10 @@ def main():
     print(json.dumps({
         'native_duration_s': report['native']['duration_s'],
         'csv_duration_s': span,
-        'average_uA': report['preview_metrics_only']['average_uA'],
-        'peak_uA': report['preview_metrics_only']['peak_uA'],
+        'average_uA': report['baseline_metrics']['average_uA'],
+        'peak_uA': report['baseline_metrics']['peak_uA'],
         'all_csv_current_samples_match_native': True,
+        'baseline_window_ready': True,
         'comparison_ready': False,
     }, indent=2))
 

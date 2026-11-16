@@ -1,6 +1,15 @@
 {
-  "analysis_status": "preliminary_capture_too_short_for_planned_comparison",
+  "analysis_status": "baseline_inspected_for_operator_selected_10s_window",
+  "baseline_window_ready": true,
   "comparison_ready": false,
+  "comparison_pending_reason": "Optimized firmware measurements are not available yet",
+  "comparison_window": {
+    "start_s": 0,
+    "duration_s": 10,
+    "min_duration_s": 10,
+    "selection": "The operator accepted the existing 10 s export; the assignment manual does not specify a capture duration.",
+    "comparison_cli_options": "--start-s 0 --duration-s 10 --min-duration-s 10"
+  },
   "baseline_firmware": "7.0.3 (operator report; build/flash journal is separate)",
   "low_power_profile": false,
   "source": "Operator-recorded Windows Power Profiler export, imported from Downloads",
@@ -33,7 +42,7 @@
     "all_current_samples_match_native_after_export_rounding": true,
     "maximum_rounding_difference_uA": 0.0005000000001018634
   },
-  "preview_metrics_only": {
+  "baseline_metrics": {
     "capture": "C:\\Users\\jimde\\Documents\\Codex\\2026-11-14\\new-chat\\work\\aquatap-closed-loop\\docs\\evidence\\power\\2026-11-16-baseline-7.0.3\\baseline.csv",
     "start_s": 0,
     "duration_s": 10.0,
@@ -56,9 +65,10 @@
       "sha256": "1402518496e29ac9a7813b27ac6a8be60d46264ce273072fba3703a070066823"
     }
   },
-  "required_next_step": "Keep 7.0.3 installed; after 40 s settling record 70 s and export the entire recording for the planned matched 60 s comparison.",
+  "required_next_step": "Build/sign/flash optimized 7.0.4 with the existing key, confirm the image, then collect a matching stationary/disconnected 10 s window after 40 s settling at the same reported 5 V and 100 kS/s settings.",
   "limitations": [
-    "This is a useful powered-board preview, not a completed before/after comparison.",
+    "This is a baseline measurement, not a completed before/after comparison.",
+    "The selected 10 s window is a short snapshot; use the same duration for the optimized measurement.",
     "The native recording is about 15 s, while its CSV is a 10 s subset.",
     "The files do not independently prove firmware identity, supply voltage, wiring, phone state, stillness or 40 s settling.",
     "Power Profiler settings screenshot and optimized measurements are still missing."
