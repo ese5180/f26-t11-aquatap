@@ -14,6 +14,10 @@ PATH, WSL returned `Wsl/E_ACCESSDENIED` from the ChatGPT execution environment,
 and local Logic 2 API connections were denied there. Those observations do
 not prove what will work from the operator's own PowerShell window.
 
+The operator has since confirmed that Ubuntu is installed as WSL 2 and starts
+with `systemd` from normal PowerShell. Agent sign-in, core installation and
+instrument access still need to be checked inside that setup.
+
 Use either the course Linux bench machine with the tools/instruments on that
 host, or the course's configured Windows/Linux command bridge. On a split
 bench, the agent must run `tools/bench.py` **on the Windows machine attached
@@ -78,6 +82,8 @@ On a Linux bench, activate NCS v3.4.0 before building and supply `--sdk` and
 Python executable before running the setup helper. The firmware build uses
 the same activated interpreter; ensure it has the NCS build dependencies as
 well as the Saleae API. A standalone Saleae-only venv may not have west/NCS.
+The Linux helper uses `build/bench-venv-linux` so it can share this checkout
+with the Windows helper without replacing Windows' `build/bench-venv`.
 
 ## Commands available to the agent
 

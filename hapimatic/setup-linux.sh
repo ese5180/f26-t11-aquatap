@@ -27,9 +27,11 @@ if [[ "${1:---check}" == --check ]]; then
   "$python_command" "$repo/tools/bench.py" status
   exit 0
 fi
-"$python_command" -m venv "$repo/build/bench-venv"
-"$repo/build/bench-venv/bin/python" -m pip --isolated install --disable-pip-version-check \
+# Keep the Linux environment separate from setup-bench.ps1's Windows venv.
+linux_venv="$repo/build/bench-venv-linux"
+"$python_command" -m venv "$linux_venv"
+"$linux_venv/bin/python" -m pip --isolated install --disable-pip-version-check \
   --no-input --retries 0 --timeout 15 --index-url https://pypi.org/simple \
   -r "$repo/hapimatic/requirements.txt"
-"$repo/build/bench-venv/bin/python" "$repo/tools/bench.py" status
+"$linux_venv/bin/python" "$repo/tools/bench.py" status
 echo 'Open a new shell after installation, sign in to your chosen agent, then follow hapimatic/README.md.'
