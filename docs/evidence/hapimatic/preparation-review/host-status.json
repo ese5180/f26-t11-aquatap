@@ -1,0 +1,13 @@
+{
+  "platform": "Windows",
+  "python": "C:\\Users\\jimde\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+  "repository": "C:\\Users\\jimde\\Documents\\Codex\\2026-11-14\\new-chat\\work\\aquatap-closed-loop",
+  "signing_key_present": true,
+  "sdk_workspace_present": true,
+  "hapimatic_on_path": false,
+  "systemd_runtime_present": false,
+  "public_core_supported_host": false,
+  "saleae_api_installed": false,
+  "hapimatic_session_verified": false,
+  "note": "Keep the real Hapimatic session transcript separately; this CLI cannot prove it was launched through Hapimatic."
+}

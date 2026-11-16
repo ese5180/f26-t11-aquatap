@@ -5,3 +5,7 @@
 docs/evidence/imu/*.csv -text whitespace=cr-at-eol
 docs/evidence/imu/*.sal binary
 docs/evidence/imu/*-uart.txt -text whitespace=cr-at-eol
+
+hapimatic/*.sh text eol=lf
+docs/evidence/hapimatic/** -text whitespace=cr-at-eol
+docs/evidence/hapimatic/**/*.sal binary

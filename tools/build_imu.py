@@ -15,6 +15,7 @@ def main():
     parser.add_argument("--sdk", type=Path, required=True)
     parser.add_argument("--build", type=Path, help="default: build/imu or build/power")
     parser.add_argument("--low-power", action="store_true", help="include automatic idle mode")
+    parser.add_argument("--version", help="bench image version major.minor.revision; leaves VERSION unchanged")
     key = parser.add_mutually_exclusive_group(required=True)
     key.add_argument("--key", type=Path, help="existing key trusted by the target board")
     key.add_argument("--test-key", action="store_true", help="compile-only key; not for a board update")
@@ -47,13 +48,20 @@ def main():
         config = (profile / "app.conf").read_text() + "\n" + (app / "imu/checkoff.conf").read_text()
         if args.low_power:
             config += "\n" + (app / "power/low-power.conf").read_text()
-        (generated / "app.conf").write_text(config, encoding="utf-8")
         fields = dict(re.findall(r"(?m)^\s*(\w+)\s*=\s*(\d+)\s*$", (app / "VERSION").read_text()))
         version = ".".join(fields[name] for name in ("VERSION_MAJOR", "VERSION_MINOR", "PATCHLEVEL"))
         image_version = version + "+" + fields["VERSION_TWEAK"]
+        if args.version:
+            if not re.fullmatch(r"\d+\.\d+\.\d+", args.version):
+                raise ValueError("--version must be major.minor.revision")
+            version, image_version = args.version, args.version + "+0"
+            config += ('\nCONFIG_MCUBOOT_IMGTOOL_SIGN_VERSION="' + image_version + '"\n'
+                       'CONFIG_BT_DIS_FW_REV_STR="' + image_version + '"\n')
+        (generated / "app.conf").write_text(config, encoding="utf-8")
         command = [sys.executable, "-m", "west", "build", "-d", str(build), "-b",
                    "xiao_ble/nrf52840/sense", "--sysbuild", str(app), "--",
                    "-DSB_CONF_FILE=" + (generated / "sysbuild.conf").as_posix(),
+                   "-USB_CONFIG_BOOT_SIGNATURE_KEY_FILE",
                    "-DEXTRA_CONF_FILE=" + (generated / "app.conf").as_posix(),
                    "-DDTC_OVERLAY_FILE=" + (profile / "app.overlay").as_posix() + ";" +
                    (app / "imu/checkoff.overlay").as_posix(),

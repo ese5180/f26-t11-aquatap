@@ -182,6 +182,8 @@ Run the course-configured Hapimatic session with this requirements prompt:
 Use the class starter kit for Hapimatic's instrument/build/flash access. The
 core alone does not configure those adapters. This chat does not establish
 that the required Hapimatic bench session took place.
+The [integration guide](../hapimatic/README.md) includes a low-power task prompt
+and journaled commands for build, USB application update and power comparison.
 
 ## Tests and submission
 
@@ -203,7 +205,7 @@ and wake/reconnect/update evidence. Put the **observed** before/after table
 and limitations in the README, commit/push to GitHub, and submit the current
 README as a PDF to Gradescope.
 
-Local software validation passes **61 Python checks, 12 native C motion
+Local software validation passes **81 Python checks, 12 native C motion
 contracts and 8 native C idle contracts**. Both the 7.0.2 baseline and 7.0.3
 low-power ARM applications and MCUboot compiled/linked, signed and passed
 package/signature/version/slot/UF2 checks with a compile-only key. As in

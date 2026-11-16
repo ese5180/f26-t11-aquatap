@@ -39,8 +39,9 @@ def decode_8n1(changes, end):
     return bytes(values), starts, framing_errors
 
 
-def analyze(name):
-    source = ROOT / (name + '.csv')
+def analyze(name, root=ROOT):
+    root = Path(root)
+    source = root / (name + '.csv')
     changes, digital = [], []
     end = 0.0
     with source.open(encoding='utf-8-sig', newline='') as stream:
@@ -53,7 +54,7 @@ def analyze(name):
             end = t
     raw, starts, framing_errors = decode_8n1(changes, end)
     text = raw.decode('ascii', errors='replace')
-    (ROOT / (name + '-uart.txt')).write_bytes(raw)
+    (root / (name + '-uart.txt')).write_bytes(raw)
     samples, configurations, unknown = [], [], []
     offset = 0
     for line in text.splitlines(keepends=True):
@@ -150,7 +151,7 @@ def analyze(name):
                'policy_replay_errors': len(policy_mismatches),
                'capture_duration_s': end, 'passed': not errors, 'errors': errors,
                'scope': 'Decoded firmware reports and GPIO agreement; not absolute sensor calibration, I2C waveforms, image confirmation or a Hapimatic session'}
-    (ROOT / (name + '-uart.json')).write_text(json.dumps(summary, indent=2) + '\n')
+    (root / (name + '-uart.json')).write_text(json.dumps(summary, indent=2) + '\n')
     return summary, samples, digital
 
 

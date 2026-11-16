@@ -7,6 +7,11 @@ measurements. [Checkoff 1's IMU implementation](imu-checkoff-1.md) and
 provided. The physical demonstrations remain pending. The automation
 below supports those workflows; passing CI alone does not complete them.
 
+The [Hapimatic integration](../hapimatic/README.md) now includes setup scripts,
+agent task prompts and `tools/bench.py` for journaled build/USB flash/Saleae
+capture/analysis steps. The original manual IMU recordings pass analysis;
+the actual Hapimatic session and PPK2 measurements still need to be recorded.
+
 ## Implemented development checks
 
 | Feature | Implementation | Evidence |

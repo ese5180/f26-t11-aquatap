@@ -168,6 +168,21 @@ board; the regular XIAO nRF52840 doesn't have the onboard IMU.
 | 1: peripheral | Reads the IMU, detects motion, lights the green LED, and sends readings and timing signals to Saleae | Timing/UART checks passed on the saved recordings; confirmed image state and the Hapimatic session still need to be recorded |
 | 2: low power | Slows BLE advertising and pauses the sample UART when idle; D3 shows when idle mode is active | PPK2 measurements before and after the change, plus a demonstration of motion wake, phone reconnection and firmware updates through Hapimatic |
 
+We've also added a [Hapimatic setup guide and task prompts](hapimatic/README.md).
+The agent can use `tools/bench.py` to build and archive firmware, copy a
+checked application UF2 to an identified board, record a real Saleae device,
+and run the IMU and power checks. Each run gets its own files and action
+journal. The power command analyzes PPK2 exports; a course adapter or the
+operator still makes those measurements.
+
+The public Hapimatic core needs Linux with systemd. Our Windows bench setup
+script prepares the Python tools, while the Linux scripts install/start the
+actual core. A class bridge is needed if those run on separate machines.
+Hapimatic itself isn't running in this preparation session. The journaled
+[preparation review](docs/evidence/hapimatic/README.md) reuses the existing
+recordings and is labeled accordingly; the real session transcript is still
+required alongside the hardware evidence.
+
 Run the commands below in PowerShell from the repository root. Use the
 **existing signing key for your board**, stored privately outside Git. These
 commands build the firmware and create the installation files. To flash it,
@@ -317,7 +332,7 @@ the results from the bench session and link the original recordings.
 
 | What we've checked locally | Result |
 | --- | --- |
-| Python checks for diagnostics, packaging and recording analysis | 61 passed |
+| Python checks for diagnostics, packaging, recording analysis and bench automation | 81 passed |
 | C motion tests | 12 passed |
 | C idle-mode tests | 8 passed |
 | Baseline 7.0.2 and idle-mode 7.0.3 firmware, including MCUboot | Both built, signed and packaged with a temporary test key; signature, version, slot size and UF2 address checks passed |

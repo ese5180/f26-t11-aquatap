@@ -124,6 +124,8 @@ Use the course starter kit to configure Hapimatic, build/flash access and
 Saleae access. The public core's installation guide currently documents Linux
 with systemd; a Windows host or split Windows/Linux bench needs the classroom
 setup/bridge. Installing the core alone does not configure instrument access.
+The [repo's integration guide](../hapimatic/README.md) provides the setup and
+launch scripts, journaled bench commands, and a task for the agent to follow.
 
 Start a session in this repository using the course's configured agent. Give
 it these requirements **before** the bench work:
@@ -203,7 +205,7 @@ and submit a PDF of that current README to Gradescope as the manual requests.
 | --- | --- |
 | IMU feature, build profile and analysis tools | Implemented |
 | Native C motion contracts | 12 passing locally |
-| Current Python diagnostics/package/capture/power-analysis tests | 61 passing locally |
+| Current Python diagnostics/package/capture/power/bench-automation tests | 81 passing locally |
 | ARM application and MCUboot build, signing and packaging | Passed locally with a compile-only key; optional DTC diagnostic pass skipped after a local tool failure |
 | Standard DTC diagnostic pass | Still needs a normal CI/bench build; default build scripts keep this check enabled |
 | Board flash, physical IMU output and Saleae captures | Operator reported LED response after the fresh baseline installation; saved stationary/moving GPIO and UART checks pass; phone image confirmation still pending |
