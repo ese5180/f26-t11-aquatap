@@ -155,7 +155,7 @@ using the onboard IMU, and an idle mode to reduce power use. The code and analys
 recordings passed the timing and UART checks, and the phone reports slot 0
 version 7.0.3 Active, Confirmed and Bootable. The original recordings, CSV
 exports and reports are saved in [the 2026-11-16 run](docs/evidence/hapimatic/imu-checkoff-1-20261116/).
-The remaining measurement is the baseline PPK2 run before checkoff 2.
+The screenshot-designated 10-second PPK2 result for 7.0.3 baseline and 7.0.4 low-power images implies a 26.80% mean-current reduction. The optimized CSV conflicts with that screenshot, so see [power evidence](docs/evidence/power/) for both preserved results and limitations. Idle/wake/reconnect/update demonstrations remain to be recorded.
 
 We're using the **Seeed XIAO nRF52840 Sense** with its LSM6DS3TR-C IMU and
 nRF Connect SDK v3.4.0. The build target is `xiao_ble/nrf52840/sense`, and the
@@ -165,7 +165,7 @@ board; the regular XIAO nRF52840 doesn't have the onboard IMU.
 | Checkoff | What the code does | What we still need to show |
 | --- | --- | --- |
 | 1: peripheral | Reads the IMU, detects motion, lights the green LED, and sends readings and timing signals to Saleae | Baseline 7.0.3 image reported Active/Confirmed/Bootable; fresh stationary and motion Saleae timing/UART checks passed |
-| 2: low power | Slows BLE advertising and pauses the sample UART when idle; D3 shows when idle mode is active | PPK2 measurements before and after the change, plus a demonstration of motion wake, phone reconnection and firmware updates through Hapimatic |
+| 2: low power | Slows BLE advertising and pauses the sample UART when idle; D3 shows when idle mode is active | A screenshot-designated 10 s result implies a 26.80% current reduction, but conflicts with the optimized CSV comparison; the 7.0.4 moving IMU threshold test still needs an active-mode repeat; idle entry, motion wake, phone reconnection and signed update evidence remain |
 
 We've also added a [Hapimatic setup guide and task prompts](hapimatic/README.md).
 The agent can use `tools/bench.py` to build and archive firmware, copy a
@@ -276,8 +276,8 @@ CTRL2_G `0x02`; reported settings were 20 ms, 400 mg, 250 ms and 500 ms. Both
 GPIO and UART reports passed. The original `.sal` recordings, digital CSVs,
 reports and decoded UART are in [the run evidence folder](docs/evidence/hapimatic/imu-checkoff-1-20261116/).
 The operator reported phone slot 0 version 7.0.3 as Active, Confirmed and
-Bootable. The existing signing key was preserved. Low-power testing remains
-out of scope until baseline PPK2 power is measured.
+Bootable. The existing signing key was preserved. The subsequent 7.0.4 low-power
+build and 10-second PPK2 comparison are recorded in the Checkoff 2 section below.
 
 
 
@@ -287,7 +287,7 @@ The run artifacts are in [the 2026-11-16 evidence folder](docs/evidence/hapimati
 
 Windows execution initially failed inside the sandbox with `<3>WSL (2 - ) ERROR: UtilBindVsockAnyPort:317: socket failed 1` for `powershell.exe -NoProfile -Command "Get-Location"`; the same command succeeded when retried outside the sandbox, returning this repository path. NCS v3.4.0, west, nrfjprog, nrfutil, Logic 2, and the existing key were visible on Windows. The Saleae API package was installed, but the real-device probe failed because Logic 2 was not listening on **127.0.0.1:10430** (connection refused, WSA 10061). After the operator marked the bench ready, the runner repeated the probe and received the same refusal; it did not start a capture. A later probe after the operator reported the analyzer connected returned the same result. The analyzer connection in Logic 2 does not indicate that its separate Python automation server is enabled. The Ubuntu-side probe also lacked the Saleae package, and its test attempt could not write to the Windows-mounted checkout. The documented suite was rerun successfully in Windows instead.
 
-**2026-11-16 physical checkoff:** the Windows bench runner reread `E:/INFO_UF2.TXT`, matched Board-ID `Seeed_XIAO_nRF52840_Sense`, verified the archived image hash and slot bounds, and copied only `02-aquatap-7.0.3-signed.uf2` (SHA-256 `885add329210ab98d10530fcd4f4583fedc74650e3d3d88cc88a3d18f23eb0ac`). The operator then reported phone slot 0 version 7.0.3 as Active, Confirmed and Bootable. The operator also saw “device does not support nRF Cloud OTA updates”; this baseline was built without `-Cloud`, so that message is expected and separate from its confirmed boot state. Earlier “handle is invalid” messages were not tied to an identified screen. Logic 2 automation on port 10430 exposed real Saleae device `1CB7D7380A28544A`. Fresh 10-second stationary and moving captures at 4 MS/s passed GPIO and UART analysis; the stationary run had zero events (max delta 81 mg), while motion produced eight accepted events (trigger deltas 426–1460 mg, minimum spacing 580 ms). The baseline profile remains installed; no low-power image was built or tested. Baseline PPK2 measurement remains outstanding.
+**2026-11-16 physical checkoff:** the Windows bench runner reread `E:/INFO_UF2.TXT`, matched Board-ID `Seeed_XIAO_nRF52840_Sense`, verified the archived image hash and slot bounds, and copied only `02-aquatap-7.0.3-signed.uf2` (SHA-256 `885add329210ab98d10530fcd4f4583fedc74650e3d3d88cc88a3d18f23eb0ac`). The operator then reported phone slot 0 version 7.0.3 as Active, Confirmed and Bootable. The operator also saw “device does not support nRF Cloud OTA updates”; this baseline was built without `-Cloud`, so that message is expected and separate from its confirmed boot state. Earlier “handle is invalid” messages were not tied to an identified screen. Logic 2 automation on port 10430 exposed real Saleae device `1CB7D7380A28544A`. Fresh 10-second stationary and moving captures at 4 MS/s passed GPIO and UART analysis; the stationary run had zero events (max delta 81 mg), while motion produced eight accepted events (trigger deltas 426–1460 mg, minimum spacing 580 ms). At the close of the IMU run the baseline was still installed; the later low-power build, phone confirmation and PPK2 measurements are recorded below.
 
 
 ### Checkoff 2: idle mode and power comparison
@@ -304,11 +304,9 @@ signed update path stay enabled. For this first version, the board stays in
 normal mode while a phone is connected.
 
 ```powershell
-# Build, flash and measure this baseline first.
-./aquatap_ble/fota/build.ps1 -Imu -Version 7.0.2 -Pristine -KeyDirectory ./aquatap_ble/keys
-
-# Then try idle mode. -LowPower also enables -Imu; default version 7.0.3.
-./aquatap_ble/fota/build.ps1 -LowPower -Pristine -KeyDirectory ./aquatap_ble/keys
+# Recorded run: baseline 7.0.3 was measured before optimized 7.0.4.
+./aquatap_ble/fota/build.ps1 -Imu -Version 7.0.3 -Pristine -KeyDirectory ./aquatap_ble/keys
+./aquatap_ble/fota/build.ps1 -LowPower -Version 7.0.4 -Pristine -KeyDirectory ./aquatap_ble/keys
 ```
 
 The installation files go into `aquatap_ble/build-fota-imu/install/` for
@@ -344,16 +342,20 @@ sampling, the phone can reconnect, and signed updates still work. The manual
 doesn't specify a minimum percentage saving. The [power guide](docs/low-power-checkoff-2.md)
 has the requirements, a Hapimatic prompt, and the full procedure.
 
-We haven't collected the hardware measurements yet. Fill in this table with
-the results from the bench session and link the original recordings.
+**Recorded PPK2 result (2026-11-16):** the operator-provided 7.0.3 baseline and 7.0.4 low-power files use 100 kS/s. The 7.0.4 image was signed as version 7.0.4 with the existing board key (fingerprint `3ca7f11c3ec1e915`), flashed by application-only UF2 after PPK2 output was turned off and VOUT disconnected, and the operator reported slot 0 Active, Confirmed and Bootable. `compare_power.py` analyzed the requested 0-10 s CSV window at 5.0 V. Both CSVs match their native PPK2 sample data within export rounding.
 
-| Metric | Baseline 7.0.2 | Optimized 7.0.3 idle |
-| --- | --- | --- |
-| Average current (uA) | Not measured | Not measured |
-| Peak current (uA) | Not measured | Not measured |
-| Energy over the selected 60 s (mWh) | Not measured | Not measured |
-| Average-current reduction (%) | Reference | Not measured |
+| Metric (10 s window) | Baseline 7.0.3 (`low_power_profile=false`) | Optimized 7.0.4 (`low_power_profile=true`) |
+| --- | ---: | ---: |
+| Average current (uA) | 3373.040 | 2469 (screenshot charge / 10 s; display rounds to 2.47 mA) |
+| Peak current (uA) | 16596.572 | 14950 (screenshot) |
+| Charge (uAh) | 9.36956 | 6.85833 (screenshot) |
+| Energy at 5.0 V (mWh) | 0.046848 | 0.034292 (screenshot) |
+| Average-current reduction | Reference | 26.80% (screenshot ground truth) |
 
+The operator designated the Power Profiler screenshot as ground truth for the optimized 10 s window. Its 2.47 mA mean, 14.95 mA peak and 24.69 mC charge imply 2.469 mA mean and 26.80% average-current reduction versus the baseline CSV. The supplied `lowpower.csv` and native file are internally consistent at 100 kS/s, but their requested 0-10 s window gives 3383.844 uA mean and a 0.32% increase; this conflict is preserved in [the CSV comparison report](docs/evidence/power/2026-11-16-optimized-7.0.4/power-comparison-10s.json), while the screenshot-based result is in [its own report](docs/evidence/power/2026-11-16-optimized-7.0.4/screenshot-ground-truth-comparison.json). The screenshot does not identify firmware, offset, voltage or sample rate. Native captures are 15.01695 s (baseline; CSV is a 10 s subset) and 18.44223 s (optimized), shorter than the documented 70 s procedure. See [all power evidence](docs/evidence/power/). Build/flash evidence and the Hapimatic-visible transcript excerpt are in [the power session folder](docs/evidence/hapimatic/power-checkoff-2-20261116/).
+
+
+**7.0.4 low-power IMU validation attempt:** fresh 10-second Saleae recordings used the real analyzer at 4 MS/s. GPIO sample timing passed in both stationary and moving captures (median interval 20.019 ms; p95 20.0495 ms stationary and 20.01975 ms moving). The stationary UART had 142 complete sample records, a maximum delta of 12 mg, and one framing error; it did not provide a complete 10-second stream. The moving capture had no decoded UART bytes and no motion-output pulses. Therefore the 20 ms sampling requirement passes on GPIO, but changing moving acceleration readings and the >=400 mg motion trigger are **not verified** on this low-power image. UART suspension is consistent with idle mode; the run did not capture D3, and the device needs an active-mode repeat with the phone connected. Preserve this attempt in [the 7.0.4 Saleae evidence folder](docs/evidence/hapimatic/imu-lowpower-validation-20261116/).
 ### Tests and what is left to finish
 
 | What we've checked locally | Result |
@@ -362,12 +364,14 @@ the results from the bench session and link the original recordings.
 | C motion tests | 12 passed |
 | C idle-mode tests | 8 passed |
 | Baseline 7.0.2 and idle-mode 7.0.3 firmware, including MCUboot | Both built, signed and packaged with a temporary test key; signature, version, slot size and UF2 address checks passed |
+| Hardware baseline 7.0.3 and low-power 7.0.4, existing board key | Both signed with fingerprint `3ca7f11c3ec1e915`; 7.0.4 manifest verified low-power settings, app UF2 flash completed, operator reported slot 0 Active/Confirmed/Bootable |
 | Optional device-tree diagnostic | Still needs to run in a normal CI or bench build; the vendor's DTC tool failed locally |
 
-To finish the local builds, we skipped the optional DTC diagnostic in the
-temporary build folders. Devicetree generation and Kconfig still ran, and
-the normal build scripts and CI keep that diagnostic enabled. We haven't
-flashed the images built with the test key.
+Earlier compile-only builds skipped the optional DTC diagnostic in temporary
+build folders; devicetree generation and Kconfig still ran. Those test-key
+images were not flashed. The later signed 7.0.3/7.0.4 hardware builds used
+the existing board key; the 7.0.4 flash and phone-reported image state are
+recorded above.
 
 To run the software tests:
 
@@ -382,15 +386,16 @@ The C tests need GCC or Clang. On the development Windows machine, add
 both firmware options; see the [development workflow](docs/closed-loop-development.md).
 
 - [x] Add both firmware options and the analysis tools, and commit the code locally.
-- [ ] Save the Hapimatic sessions showing the firmware builds, flashing and instrument tests.
+- [x] Save the Hapimatic visible user/assistant transcript excerpt and the build/flash/capture journals for this run: [session record](docs/evidence/hapimatic/power-checkoff-2-20261116/session-visible-transcript.json).
 - [x] Save the Saleae recordings and CSVs, decode UART, and add the measured IMU results above.
-- [ ] Record the board ID and confirmed firmware image state, then collect PPK2 baseline/idle captures and wake/reconnect/update results.
-- [ ] Add the measured power comparison to this README.
-- [ ] Push the code and evidence to GitHub, then submit a PDF of the current GitHub README to Gradescope (3.7.1-3.7.2).
+- [x] Record the XIAO Sense board ID and operator-reported Active/Confirmed/Bootable 7.0.3 and 7.0.4 image states; collect PPK2 baseline/optimized files.
+- [x] Record the screenshot-designated 10 s comparison (26.80% reduction implied); retain the conflicting CSV comparison and limitations.
+- [ ] Repeat the 7.0.4 moving IMU test in active mode, then capture a longer matched PPK2 run and record idle entry, motion wake, phone reconnect and signed-update behavior.
+- [ ] Push the README and evidence to GitHub.
+- [ ] Submit a PDF of the current GitHub README to Gradescope (3.7.1-3.7.2).
 
 The BLE and fleet results below come from version 7.0.0 and earlier releases.
-The IMU results above come from the new recordings; the power comparison is
-still to be measured.
+The IMU results above come from fresh recordings. The screenshot-based 10 s result is recorded as a 26.80% mean-current reduction per the operator’s ground-truth instruction, but it conflicts with the supplied optimized CSV (which shows a 0.32% increase); a longer matched capture/export is needed to resolve the evidence conflict. The 7.0.4 GPIO timing passed, but the moving UART and motion-output evidence did not; repeat in active mode with the phone connected.
 
 ## Development Timeline
 

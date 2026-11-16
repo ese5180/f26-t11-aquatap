@@ -1,0 +1,59 @@
+{
+  "source": "Downloads/lowpower.ppk2 and lowpower.csv",
+  "headers": [
+    "Timestamp(ms)",
+    "Current(uA)",
+    "D0-D7"
+  ],
+  "rows": 1844224,
+  "csv_duration_s": 18.44223,
+  "native_duration_s": 18.44223,
+  "sample_rate_hz": 100000,
+  "native_csv_samples_match_within_export_rounding": true,
+  "max_rounding_difference_uA": 0.0005000000001018634,
+  "sha256": {
+    "optimized.csv": "17a8ab11c77c560d644ba907e7c0b7d5355190c46dffaa28e3cdfa51db8e97bb",
+    "optimized.ppk2": "f089eb38208020acc4622a8831b444f49047df37cc51a337c3ef1be08b23e55d"
+  },
+  "operator_uploaded_screenshot": {
+    "file": "operator-uploaded-power-profiler.png",
+    "sha256": "2637d39daae5b8543e20090effe93363cf251c42675cc623ea8096755218e99c",
+    "visible_window": {
+      "duration_s": 10,
+      "average_mA": 2.47,
+      "maximum_mA": 14.95,
+      "charge_mC": 24.69
+    },
+    "corresponds_to_selected_csv_window": false,
+    "reason": "Operator explicitly designated this screenshot as ground truth for the optimized 10 s measurement. Its displayed values (2.47 mA average, 14.95 mA maximum, 24.69 mC charge) conflict with the supplied lowpower.csv 0-10 s window; preserve both results and do not substitute the CSV result for the operator-designated screenshot.",
+    "operator_designated_ground_truth": true,
+    "computed_mean_uA_from_charge_and_duration": 2469.0
+  },
+  "matched_settings_and_conditions": {
+    "firmware": "7.0.4 low_power_profile=true (phone reports slot 0 Active/Confirmed/Bootable)",
+    "voltage_V": 5.0,
+    "sample_rate_hz": 100000,
+    "phone_disconnected": "instructed; no separate capture-time proof",
+    "board_stationary": "instructed; no separate capture-time proof",
+    "settling_s": 40,
+    "analyzed_window": {
+      "start_s": 0,
+      "duration_s": 10,
+      "min_duration_s": 10
+    }
+  },
+  "comparison_result": {
+    "screenshot_ground_truth_report": "screenshot-ground-truth-comparison.json",
+    "average_current_reduction_percent": 26.801937369445408,
+    "csv_compare_power_report": "power-comparison-10s.json",
+    "csv_compare_power_average_current_reduction_percent": -0.32031595397796764,
+    "csv_and_screenshot_conflict": true
+  },
+  "missing_or_conflicting_evidence": [
+    "The operator-designated screenshot reports 2.47 mA mean, 14.95 mA peak, and 24.69 mC over 10 s; the provided optimized CSV gives 3.384 mA and 17.211 mA for the selected 0-10 s window. The screenshot is treated as ground truth per operator instruction; the CSV conflict remains documented.",
+    "Power Profiler settings screenshot showing 5.0 V and 100 kS/s is absent; the screenshot shows result metrics only.",
+    "The baseline native capture is 15.01695 s and selected CSV is a 10 s subset; this is shorter than the operator-reported 70 s recording and procedure target.",
+    "The optimized native and CSV captures are 18.44223 s, shorter than the documented 70 s capture.",
+    "No Saleae/UART/D3 evidence for idle entry, motion wake, BLE reconnect, or signed update after idle is included."
+  ]
+}

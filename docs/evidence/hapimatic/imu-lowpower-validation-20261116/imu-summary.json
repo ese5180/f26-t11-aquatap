@@ -1,0 +1,37 @@
+{
+  "checks_passed": false,
+  "reports": {
+    "stationary": {
+      "gpio_passed": true,
+      "uart_passed": false,
+      "gpio_report": "stationary-gpio.json",
+      "uart_report": "stationary-uart.json"
+    },
+    "motion": {
+      "gpio_passed": false,
+      "uart_passed": false,
+      "gpio_report": "motion-gpio.json",
+      "uart_report": "motion-uart.json"
+    }
+  },
+  "hapimatic_session_verified": true,
+  "remaining": [
+    "Repeat IMU stationary/moving Saleae checks with BLE phone connected so UART remains active; verify changing acceleration and >=400 mg output trigger",
+    "Capture D3 idle-entry and wake evidence separately"
+  ],
+  "hapimatic_session": {
+    "session_id": "c57d547f-f6cd-43a4-a2ee-abb8cc6c2045",
+    "visible_transcript": "../power-checkoff-2-20261116/session-visible-transcript.json"
+  },
+  "physical_state": {
+    "board_id": "Seeed_XIAO_nRF52840_Sense",
+    "firmware_version": "7.0.4",
+    "low_power_profile": true,
+    "phone_reported_slot0": [
+      "Active",
+      "Confirmed",
+      "Bootable"
+    ]
+  },
+  "saleae_device_id": "1CB7D7380A28544A"
+}

@@ -1,0 +1,15 @@
+{
+  "sample_count": 501,
+  "event_count": 0,
+  "scope": "GPIO timing; sensor values/configuration need separate UART evidence",
+  "median_sample_ms": 20.018999999999565,
+  "p95_sample_ms": 20.019750000000336,
+  "max_read_ms": 0.40525000000002365,
+  "motion_pulse_ms": [],
+  "passed": false,
+  "errors": [
+    "Moving capture needs at least one complete motion pulse"
+  ],
+  "capture": "motion.csv",
+  "sha256": "acf451a82501e15b1e2983f2f87c5232270d985e7971d4722cea2b1c6caa3b31"
+}

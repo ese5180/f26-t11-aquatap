@@ -215,9 +215,17 @@ in the temporary build caches. Devicetree generation and Kconfig still ran;
 default scripts and CI keep DTC enabled, so a normal diagnostic build remains
 to be recorded. Test-key images have not been flashed or supplied as updates.
 
-Hardware current, wake latency and BLE behavior remain unmeasured in this
-session. No PPK2 capture or Hapimatic-driven hardware session was performed.
+## Recorded 2026-11-16 hardware power result
 
+The board ran the operator-reported 7.0.3 baseline (`low_power_profile=false`), then signed 7.0.4 low-power image (`low_power_profile=true`) with the same existing key. The 7.0.4 manifest preserves the 20 ms / 400 mg / 250 ms / 500 ms IMU settings and sets a 30 s idle timeout with 1000 ms advertising. The user reported slot 0 7.0.4 Active, Confirmed and Bootable.
+
+The real baseline and optimized Power Profiler files are saved in [power evidence](evidence/power/). Both CSV exports use 100 kS/s and match their corresponding native PPK2 captures within CSV rounding. The requested CSV comparison used `--start-s 0 --duration-s 10 --min-duration-s 10` at 5.0 V and reported baseline 3373.040 uA versus optimized 3383.844 uA, a 0.3203% increase.
+
+The operator then designated the supplied Power Profiler screenshot as ground truth for the optimized 10 s window. It shows 2.47 mA average, 14.95 mA maximum and 24.69 mC charge. From the displayed charge over 10 s, the optimized mean is 2469 uA; compared with the baseline CSV this implies a 26.80% reduction and 0.034292 mWh at 5.0 V. The screenshot-based result is recorded separately in `screenshot-ground-truth-comparison.json`. The screenshot does not identify firmware, supply voltage, sample rate or time offset.
+
+The CSV/native pair conflicts with the screenshot: the selected CSV window shows a 0.32% increase, while the screenshot ground truth implies a 26.80% decrease. Both results are preserved. Native duration is 15.01695 s for baseline (CSV is a 10 s subset) and 18.44223 s for optimized, shorter than the documented 70 s measurement procedure. The instrument-settings screenshot and independent proof of phone disconnection/stillness are missing. D3 idle entry, motion wake, BLE reconnection and signed-update behavior still need Saleae/phone evidence. Repeat longer matched captures with the screenshot and CSV exports aligned before treating the power-saving result as reproducible.
+
+A separate real Saleae check on 7.0.4 found GPIO sampling intervals passing at a 20.019 ms median in stationary and moving captures. The stationary UART was incomplete (142 sample lines, one framing error, maximum delta 12 mg); the moving capture had no UART bytes or motion pulses. This confirms sample cadence, but does **not** verify changing acceleration data or the 400 mg event threshold. The test is saved at [the 7.0.4 IMU evidence folder](evidence/hapimatic/imu-lowpower-validation-20261116/). Repeat with the phone connected to keep the image active, and capture D3/functional idle behavior separately.
 References: [PPK2 Source Meter](https://docs.nordicsemi.com/r/bundle/ug_ppk2/page/ug/ppk/measure_current_source_meter.html),
 [PPK2 supply](https://docs.nordicsemi.com/r/bundle/ug_ppk2/page/ug/ppk/ppk_power_supply.html),
 [PPK2 logic port](https://docs.nordicsemi.com/r/bundle/ug_ppk2/page/ug/ppk/logic_port.html),

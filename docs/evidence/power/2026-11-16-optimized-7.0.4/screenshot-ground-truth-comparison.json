@@ -1,0 +1,46 @@
+{
+  "analysis_status": "screenshot_ground_truth_with_csv_conflict",
+  "basis": "The operator explicitly directed that the supplied Power Profiler screenshot is ground truth for the optimized 10 s window.",
+  "window": {
+    "duration_s": 10,
+    "optimized_start_offset_s": "not displayed; operator requested the matching selected 10 s window"
+  },
+  "supply_voltage_V": 5.0,
+  "baseline": {
+    "firmware": "7.0.3",
+    "low_power_profile": false,
+    "source": "baseline.csv PPK2 export",
+    "average_uA": 3373.0400932351745,
+    "peak_uA": 16596.572,
+    "charge_uAh": 9.369555814542151,
+    "energy_mWh": 0.04684777907271075
+  },
+  "optimized": {
+    "firmware": "7.0.4",
+    "low_power_profile": true,
+    "source": "operator-uploaded Power Profiler screenshot",
+    "screenshot_displayed_average_mA": 2.47,
+    "average_uA_from_displayed_charge_and_10s": 2469.0,
+    "peak_uA": 14950.0,
+    "charge_mC": 24.69,
+    "charge_uAh": 6.858333333333333,
+    "energy_mWh_at_5V": 0.03429166666666667,
+    "average_mW": 12.345
+  },
+  "average_current_reduction_percent": 26.801937369445408,
+  "peak_current_reduction_percent": 9.921157212465321,
+  "csv_cross_check": {
+    "report": "power-comparison-10s.json",
+    "optimized_csv_average_uA": 3383.84447878788,
+    "optimized_csv_peak_uA": 17210.5,
+    "csv_reduction_percent": -0.32031595397796764,
+    "matches_screenshot": false
+  },
+  "limitations": [
+    "The screenshot does not show time offset, board firmware, supply voltage, sample rate, or capture conditions. Voltage and matched 10 s selection are based on operator instructions.",
+    "The supplied optimized.csv/native pair is valid and internally consistent, but it conflicts with the screenshot ground-truth metrics; it is retained as a separate failed cross-check, not substituted for screenshot metrics.",
+    "Baseline and optimized raw captures are shorter than the reported/procedural 70 s acquisition, and the baseline CSV is a 10 s subset of a 15.01695 s native capture.",
+    "A settings screenshot and independent proof of capture-time phone disconnection/stillness are absent."
+  ],
+  "calculation_note": "24.69 mC over 10 s gives 2.469 mA; energy is charge_mC * voltage_V / 3600 in mWh."
+}
