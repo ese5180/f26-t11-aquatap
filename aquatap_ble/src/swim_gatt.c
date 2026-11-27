@@ -42,6 +42,19 @@
 
 LOG_MODULE_REGISTER(swim_gatt, CONFIG_AQUATAP_LOG_LEVEL);
 
+/* SEC-03: with a fixed pairing passkey (build.ps1 -Passkey) bonds are
+ * authenticated, so settings and swim data require that, like the SMP and
+ * alert characteristics (fota/security-passkey.conf). Otherwise an encrypted
+ * LE Secure Connections link, as before.
+ */
+#if CONFIG_AQUATAP_PAIRING_PASSKEY > 0
+#define SWIM_PERM_READ BT_GATT_PERM_READ_AUTHEN
+#define SWIM_PERM_WRITE BT_GATT_PERM_WRITE_AUTHEN
+#else
+#define SWIM_PERM_READ BT_GATT_PERM_READ_ENCRYPT
+#define SWIM_PERM_WRITE BT_GATT_PERM_WRITE_ENCRYPT
+#endif
+
 #define SWIM_UUID(n) BT_UUID_128_ENCODE(0x41717561, 0x5461, 0x7000, 0x8000, (n))
 
 static const struct bt_uuid_128 svc_uuid = BT_UUID_INIT_128(SWIM_UUID(0x000000000001ULL));
@@ -173,16 +186,16 @@ static void status_ccc_changed(const struct bt_gatt_attr *attr, uint16_t value)
 BT_GATT_SERVICE_DEFINE(swim_svc,
 	BT_GATT_PRIMARY_SERVICE(&svc_uuid),
 	BT_GATT_CHARACTERISTIC(&status_uuid.uuid, BT_GATT_CHRC_READ | BT_GATT_CHRC_NOTIFY,
-			       BT_GATT_PERM_READ_ENCRYPT, read_status, NULL, NULL),
-	BT_GATT_CCC(status_ccc_changed, BT_GATT_PERM_READ | BT_GATT_PERM_WRITE_ENCRYPT),
+			       SWIM_PERM_READ, read_status, NULL, NULL),
+	BT_GATT_CCC(status_ccc_changed, BT_GATT_PERM_READ | SWIM_PERM_WRITE),
 	BT_GATT_CHARACTERISTIC(&laps_uuid.uuid, BT_GATT_CHRC_READ,
-			       BT_GATT_PERM_READ_ENCRYPT, read_laps, NULL, NULL),
+			       SWIM_PERM_READ, read_laps, NULL, NULL),
 	BT_GATT_CHARACTERISTIC(&control_uuid.uuid, BT_GATT_CHRC_WRITE,
-			       BT_GATT_PERM_WRITE_ENCRYPT, NULL, write_control, NULL),
+			       SWIM_PERM_WRITE, NULL, write_control, NULL),
 	BT_GATT_CHARACTERISTIC(&zones_uuid.uuid, BT_GATT_CHRC_READ,
-			       BT_GATT_PERM_READ_ENCRYPT, read_zones, NULL, NULL),
+			       SWIM_PERM_READ, read_zones, NULL, NULL),
 	BT_GATT_CHARACTERISTIC(&motion_uuid.uuid, BT_GATT_CHRC_READ,
-			       BT_GATT_PERM_READ_ENCRYPT, read_motion, NULL, NULL),
+			       SWIM_PERM_READ, read_motion, NULL, NULL),
 );
 
 /* Notifications are sent from the system work queue so that a busy radio

@@ -36,6 +36,26 @@ Retain: phone video of buzz + dashboard; USB log lines
 Status: logic **automatically tested** (23 policy + 7 telemetry + 5 packet tests);
 behaviour **verified on hardware** for 7.2.0 by the team; 7.3.0 **PENDING**.
 
+### 1a. Saleae capture of the sonar and haptic peripherals (manual §3.7.1)
+
+No extra firmware markers are needed: the sonar UART and the DRV2605L I2C
+writes carry the timing. Ground clip to XIAO GND.
+
+| Channel | Pin | Analyzer | Expect |
+| --- | --- | --- | --- |
+| 0 | D6 (sonar trigger, UART TX) | Async serial 115200 8N1 | `0x55` every 50 ms (SRS-01: 20 Hz ≥ 10 Hz) |
+| 1 | D7 (sonar reply, UART RX) | Async serial 115200 8N1 | `FF H L SUM` 14–18 ms after each trigger; `FF 00 00 FF` in air |
+| 2 / 3 | D4 SDA / D5 SCL | I2C | Writes to `0x5A`: reg `0x01` = `0x05` (run) / `0x45` (standby); reg `0x02` = `0x4C` 60 %, `0x66` 80 %, `0x7F` 100 %, `0x00` off |
+| 4 (optional, analog) | DRV2605L motor + | Analog | Actual motor drive |
+
+Measure and keep (screenshots + `.sal` file in `docs/evidence/swim/`):
+- **Latency (SRS-02 ≤ 200 ms):** from the first in-zone reply on D7 to the first
+  non-zero `0x02` write (expect ≤ ~80 ms; ≈ 145 ms worst case from the wall
+  physically crossing the threshold).
+- **Patterns:** range 150 ms on / 1000 ms, close 150 ms / 350 ms, turn continuous
+  (≤ 3 s), fault 80 ms + 80 ms ticks every 2 s (unplug the white wire).
+Status: **PENDING** (hardware).
+
 ## 2. Live IMU data in the dashboard
 
 Dashboard motion panel: accelerometer/gyro update, sample age stays < 100 ms,
@@ -135,4 +155,5 @@ Retain: test console output, CI run page, Saleae/PPK2 captures already in
 | OTA before/after screenshots | Device Manager | PENDING |
 | Memfault metrics, reboot reasons, decoded coredump | Memfault UI | PENDING (key) |
 | Saleae / PPK2 captures | `docs/evidence/imu`, `docs/evidence/power` | existing (7.0.x) |
+| Saleae sonar + haptic capture (§1a) | `docs/evidence/swim/` | PENDING |
 | Second device running the same release | — | OUTSTANDING |

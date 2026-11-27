@@ -149,12 +149,15 @@ $buildDir = if ($BuildDirectory) { [IO.Path]::GetFullPath($BuildDirectory) } els
 # example a stray %USERPROFILE%\.west) is then used instead of the SDK's, and
 # the step fails on its uncloned projects (WinError 267). Stop early instead.
 if ($Cloud) {
+    # West uses the nearest .west above the working directory: check only that one.
     $probe = Split-Path $buildDir -Parent
     while ($probe) {
-        if ((Test-Path -LiteralPath (Join-Path $probe '.west') -PathType Container) -and
-            ([IO.Path]::GetFullPath($probe).TrimEnd('\') -ne $Sdk.TrimEnd('\'))) {
-            throw "West workspace '$probe' encloses the build directory, so the Memfault build-metadata step would use it " +
-                  "instead of $Sdk. Pass -BuildDirectory outside it, e.g. C:\ncs\tmp\aquatap-$variant."
+        if (Test-Path -LiteralPath (Join-Path $probe '.west') -PathType Container) {
+            if ([IO.Path]::GetFullPath($probe).TrimEnd('\') -ne $Sdk.TrimEnd('\')) {
+                throw "West workspace '$probe' encloses the build directory, so the Memfault build-metadata step would use it " +
+                      "instead of $Sdk. Pass -BuildDirectory outside it, e.g. C:\ncs\tmp\aquatap-$variant."
+            }
+            break
         }
         $probe = Split-Path $probe -Parent
     }

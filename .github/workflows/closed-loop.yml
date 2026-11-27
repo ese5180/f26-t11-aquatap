@@ -66,7 +66,7 @@ jobs:
             build/swim_packets-tests/vectors.json
 
   zephyr:
-    name: Zephyr tests and IMU build
+    name: Zephyr tests, IMU and MVP builds
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     container:
@@ -93,6 +93,10 @@ jobs:
         shell: bash
         run: |
           python tools/build_imu.py --sdk "$RUNNER_TEMP/ncs" --test-key --low-power --build "$RUNNER_TEMP/power-build"
+      - name: Compile and validate the MVP firmware (swim + IMU + fleet; compile-only, test key, placeholder cloud key)
+        shell: bash
+        run: |
+          python tools/build_mvp.py --sdk "$RUNNER_TEMP/ncs" --test-key --build "$RUNNER_TEMP/mvp-build"
       - name: Preserve logs, JUnit reports and build evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -109,3 +113,8 @@ jobs:
             build/power-package.log
             ${{ runner.temp }}/imu-build/install/manifest.json
             ${{ runner.temp }}/power-build/install/manifest.json
+            build/mvp-build.log
+            build/mvp-package.log
+            ${{ runner.temp }}/mvp-build/install/manifest.json
+            ${{ runner.temp }}/mvp-build/install/SHA256SUMS
+            ${{ runner.temp }}/mvp-build/aquatap_ble/zephyr/zephyr.signed.hex

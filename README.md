@@ -602,6 +602,7 @@ description in *Product Function* above; see
 Release record, hashes and install steps: [docs/mvp/RELEASE.md](docs/mvp/RELEASE.md).
 Demo script and the evidence to keep: [docs/mvp/DEMO-RUNBOOK.md](docs/mvp/DEMO-RUNBOOK.md).
 Known-working baseline (7.2.0) and recovery files: [docs/mvp/BASELINE.md](docs/mvp/BASELINE.md).
+Requirement-by-requirement firmware audit (manual + team SEC/HRS/SRS): [docs/mvp/REQUIREMENTS-AUDIT.md](docs/mvp/REQUIREMENTS-AUDIT.md).
 
 ### Build and test
 

@@ -10,6 +10,15 @@
 #include "fleet.h"
 #include "sys_health.h"
 
+/* SEC-03: REBOOT/CRASH need an authenticated link in passkey builds
+ * (build.ps1 -Passkey), an encrypted one otherwise.
+ */
+#if CONFIG_AQUATAP_PAIRING_PASSKEY > 0
+#define FLEET_PERM (BT_GATT_PERM_READ_AUTHEN | BT_GATT_PERM_WRITE_AUTHEN)
+#else
+#define FLEET_PERM (BT_GATT_PERM_READ_ENCRYPT | BT_GATT_PERM_WRITE_ENCRYPT)
+#endif
+
 enum fleet_command { NONE, METRICS, REBOOT, CRASH };
 static atomic_t pending_command;
 static atomic_t alert_active;
@@ -72,8 +81,7 @@ BT_GATT_SERVICE_DEFINE(fleet_service,
 		BT_UUID_128_ENCODE(0x12345678, 0x1234, 0x5678, 0x1234, 0x56789abcdf10))),
 	BT_GATT_CHARACTERISTIC(BT_UUID_DECLARE_128(
 		BT_UUID_128_ENCODE(0x12345678, 0x1234, 0x5678, 0x1234, 0x56789abcdf11)),
-		BT_GATT_CHRC_READ | BT_GATT_CHRC_WRITE,
-		BT_GATT_PERM_READ_ENCRYPT | BT_GATT_PERM_WRITE_ENCRYPT,
+		BT_GATT_CHRC_READ | BT_GATT_CHRC_WRITE, FLEET_PERM,
 		fleet_read, fleet_write, NULL)
 );
 
