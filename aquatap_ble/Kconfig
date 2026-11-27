@@ -69,6 +69,126 @@ config AQUATAP_IDLE_ADV_INTERVAL_MS
 
 endif
 
+config AQUATAP_SWIM
+	bool "Swim mode: underwater sonar wall alerts with graded haptics"
+	depends on SERIAL && UART_INTERRUPT_DRIVEN && I2C && GPIO
+	depends on !AQUATAP_IMU_DEMO
+	default n
+	help
+	  The pitch-deck behavior. A SEN0599 / DYP-L08 underwater sonar on
+	  UART0 (D6/D7) measures the distance to the wall; a DRV2605L on the
+	  D4/D5 I2C bus drives the ERM motor: no cue, slow pulse, faster
+	  pulse, continuous buzz, plus a distinct "no sensor" pattern. Laps
+	  are counted at each wall turn and read over BLE after the swim
+	  (src/swim_gatt.c). Apply swim/swim.conf and swim/swim.overlay, or use
+	  fota/build.ps1 -Swim. Excludes the IMU checkoff profile, which uses
+	  UART0 and D0-D3 for bench instrumentation.
+
+if AQUATAP_SWIM
+
+config AQUATAP_SWIM_IMU
+	bool "Six-axis Sense IMU and prototype swim motion metrics"
+	depends on SENSOR && LSM6DSL
+	default n
+	help
+	  Read accelerometer and gyroscope on the onboard internal I2C bus.
+	  Log readings on USB and expose them over the encrypted swim service.
+	  Motion candidates need pool validation and never suppress wall alerts.
+
+if AQUATAP_SWIM_IMU
+
+config AQUATAP_SWIM_IMU_PERIOD_MS
+	int "Six-axis acquisition period (ms)"
+	default 20
+	range 20 50
+
+config AQUATAP_SWIM_STROKE_THRESHOLD_MG
+	int "Prototype stroke-candidate acceleration threshold (mg)"
+	default 250
+	range 101 2000
+
+endif
+
+config AQUATAP_SWIM_RANGE_MM
+	int "Wall in range: slow pulse at or below (mm)"
+	default 3000
+	range 300 6000
+
+config AQUATAP_SWIM_CLOSE_MM
+	int "Getting close: faster pulse at or below (mm)"
+	default 2000
+	range 200 6000
+
+config AQUATAP_SWIM_TURN_MM
+	int "Turn now: continuous buzz at or below (mm)"
+	default 1200
+	range 100 6000
+	help
+	  Starting points, not validated pool values: a tapper taps about one
+	  stroke before the wall. The phone can change all three distances
+	  over BLE; the values are kept in settings.
+
+config AQUATAP_SWIM_HYSTERESIS_MM
+	int "Retreat hysteresis (mm)"
+	default 150
+	range 0 1000
+
+config AQUATAP_SWIM_TICK_MS
+	int "Swim thread period (ms)"
+	default 25
+	range 10 100
+	help
+	  Resolution of the haptic patterns and of the sonar trigger period.
+
+config AQUATAP_SONAR_PERIOD_MS
+	int "Sonar trigger period (ms)"
+	default 50
+	range 40 1000
+	help
+	  The sensor answers about 14-18 ms after a trigger and needs more
+	  than 33 ms between triggers. Rounded up to the swim thread period.
+
+config AQUATAP_SONAR_STALE_MS
+	int "No sonar frame for this long: sensor fault cue (ms)"
+	default 500
+	range 100 5000
+
+config AQUATAP_SWIM_TURN_BUZZ_MAX_MS
+	int "Longest continuous turn buzz (ms, 0 = unlimited)"
+	default 3000
+	range 0 60000
+	help
+	  A swimmer resting at the wall is not buzzed forever.
+
+config AQUATAP_SWIM_AWAY_MS
+	int "Lane clear for this long after a turn completes a lap (ms)"
+	default 1000
+	range 100 10000
+
+config AQUATAP_SWIM_MIN_LAP_MS
+	int "Ignore a wall this soon after the previous one (ms)"
+	default 5000
+	range 0 60000
+
+config AQUATAP_SWIM_LAP_CUE_EVERY
+	int "Lap milestone cue every N laps (0 = off)"
+	default 10
+	range 0 100
+
+config AQUATAP_SWIM_TRACE
+	bool "Log a one-line swim status every second"
+	default y
+
+config AQUATAP_HAPTIC_FULL_SCALE_MV
+	int "Motor full-scale voltage (mV)"
+	default 3000
+	range 1000 3300
+	help
+	  DRV2605L open-loop clamp (OD_CLAMP). The Adafruit #1201 disc is
+	  rated 2-5 V; the breakout runs from the XIAO's 3.3 V pin.
+
+endif # AQUATAP_SWIM
+
 config AQUATAP_FOTA
 	bool "Firmware update supervision (trial acceptance, upload admission)"
 	default y

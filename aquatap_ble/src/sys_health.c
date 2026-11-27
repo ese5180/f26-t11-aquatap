@@ -30,6 +30,8 @@
 
 #include "sys_health.h"
 #include "imu_demo.h"
+#include "swim_imu.h"
+#include "swim.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -234,12 +236,18 @@ static const uint32_t cp_interval_ms[SYS_CP_COUNT] = {
 	[SYS_CP_BLE] = CONFIG_AQUATAP_CP_BLE_INTERVAL_MS,
 #if defined(CONFIG_AQUATAP_IMU_DEMO)
 	[SYS_CP_IMU] = 5U * CONFIG_AQUATAP_IMU_PERIOD_MS + 1000U,
+#elif defined(CONFIG_AQUATAP_SWIM_IMU)
+	[SYS_CP_IMU] = 5U * CONFIG_AQUATAP_SWIM_IMU_PERIOD_MS + 1000U,
+#endif
+#if defined(CONFIG_AQUATAP_SWIM)
+	[SYS_CP_SWIM] = 10U * CONFIG_AQUATAP_SWIM_TICK_MS + 1000U,
 #endif
 };
 static const char *const cp_name[SYS_CP_COUNT] = {
 	[SYS_CP_MAIN] = "main",
 	[SYS_CP_BLE] = "ble",
 	[SYS_CP_IMU] = "imu",
+	[SYS_CP_SWIM] = "swim",
 };
 static uint32_t cp_required_mask;
 static struct k_work_delayable supervisor_work;
@@ -397,6 +405,12 @@ void sys_health_supervisor_start(void)
 		if (IS_ENABLED(CONFIG_AQUATAP_IMU_DEMO)) {
 			cp_required_mask |= BIT(SYS_CP_IMU);
 		}
+		if (IS_ENABLED(CONFIG_AQUATAP_SWIM_IMU) && swim_imu_ready()) {
+			cp_required_mask |= BIT(SYS_CP_IMU);
+		}
+		if (IS_ENABLED(CONFIG_AQUATAP_SWIM)) {
+			cp_required_mask |= BIT(SYS_CP_SWIM);
+		}
 	}
 
 	k_work_init_delayable(&supervisor_work, supervisor_fn);
@@ -483,6 +497,12 @@ uint32_t sys_health_selftest(void)
 	uint32_t failed = 0;
 	if (IS_ENABLED(CONFIG_AQUATAP_IMU_DEMO) && !status.safe_mode && !imu_demo_ready()) {
 		failed |= SYS_ST_IMU;
+	}
+	if (IS_ENABLED(CONFIG_AQUATAP_SWIM_IMU) && !status.safe_mode && !swim_imu_ready()) {
+		failed |= SYS_ST_IMU;
+	}
+	if (IS_ENABLED(CONFIG_AQUATAP_SWIM) && !status.safe_mode && !swim_ready()) {
+		failed |= SYS_ST_SWIM;
 	}
 
 	/* Watchdog running (register read-back, not just the driver's state). */
@@ -579,6 +599,7 @@ const char *sys_health_selftest_str(uint32_t mask)
 		{ SYS_ST_ALERT_OUT, "alert-output" },
 		{ SYS_ST_SETTINGS, "settings" },
 		{ SYS_ST_IMU, "imu" },
+		{ SYS_ST_SWIM, "swim" },
 	};
 	size_t pos = 0;
 

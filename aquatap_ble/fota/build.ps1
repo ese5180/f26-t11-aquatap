@@ -10,6 +10,7 @@
     ./aquatap_ble/fota/build.ps1 -Fleet                   # + Memfault metrics, flash coredumps, diagnostic service (FLEET.md)
     ./aquatap_ble/fota/build.ps1 -Imu                     # + onboard IMU bench feature and Saleae markers (docs/imu-checkoff-1.md)
     ./aquatap_ble/fota/build.ps1 -LowPower                # IMU + automatic idle mode (docs/low-power-checkoff-2.md)
+    ./aquatap_ble/fota/build.ps1 -Swim                    # sonar wall alerts + DRV2605L haptics + lap log (swim/README.md)
     ./aquatap_ble/fota/build.ps1 -Cloud                   # + nRF Cloud / Memfault OTA only (CLOUD.md)
     ./aquatap_ble/fota/build.ps1 -Version 6.9.0           # test image with an explicit (e.g. lower) version
     ./aquatap_ble/fota/build.ps1 -Passkey 482913          # authenticated pairing with a fixed passkey
@@ -45,6 +46,7 @@ param(
     [switch]$Fleet,
     [switch]$Imu,
     [switch]$LowPower,
+    [switch]$Swim,
     [ValidateRange(0, 999999)][int]$Passkey = 0,
     [string]$KeyDirectory = '',
     [string]$BuildDirectory = '',
@@ -62,6 +64,7 @@ $appRoot = Split-Path $PSScriptRoot -Parent
 $configRoot = $PSScriptRoot.Replace('\', '/')
 if ($Fleet) { $Cloud = $true }
 if ($LowPower) { $Imu = $true }
+if ($Swim -and $Imu) { throw '-Swim cannot be combined with -Imu/-LowPower: both profiles use UART0.' }
 
 # --- nRF Connect SDK toolchain environment -----------------------------------
 $tcEnv = Get-Content "$Toolchain\environment.json" -Raw | ConvertFrom-Json
@@ -119,6 +122,7 @@ $env:AQUATAP_SIGNING_KEY = $keyPath.Replace('\', '/')
 $variant = if ($Fleet) { 'fleet' } elseif ($Cloud) { 'cloud' } else { 'fota' }
 if ($Imu) { $variant += '-imu' }
 if ($LowPower) { $variant += '-lowpower' }
+if ($Swim) { $variant += '-swim' }
 $buildDir = if ($BuildDirectory) { [IO.Path]::GetFullPath($BuildDirectory) } else { Join-Path $appRoot "build-$variant" }
 # A pristine west build removes its entire build directory. Keep configuration
 # beside it so -Pristine cannot erase the files supplied to CMake.
@@ -167,12 +171,16 @@ if ($Imu) {
 if ($LowPower) {
     $appConfig += "`n" + (Get-Content (Join-Path $appRoot 'power/low-power.conf') -Raw)
 }
+if ($Swim) {
+    $appConfig += "`n" + (Get-Content (Join-Path $appRoot 'swim/swim.conf') -Raw)
+}
 $appConfigPath = (Join-Path $genDir 'app.conf').Replace('\', '/')
 Write-IfChanged $appConfigPath $appConfig
 
 # --- Build (sysbuild: MCUboot + application) --------------------------------------
 $appOverlays = "$configRoot/app.overlay"
 if ($Imu) { $appOverlays += ";$($appRoot.Replace('\', '/'))/imu/checkoff.overlay" }
+if ($Swim) { $appOverlays += ";$($appRoot.Replace('\', '/'))/swim/swim.overlay" }
 $westArgs = @('build', '-d', $buildDir, '-b', 'xiao_ble/nrf52840/sense', '--sysbuild', $appRoot)
 if ($Pristine) { $westArgs += @('-p', 'always') }
 $westArgs += @(
@@ -197,5 +205,6 @@ if ($Fleet) { $packageArgs += '--fleet' }
 if ($Passkey -gt 0) { $packageArgs += '--authenticated' }
 if ($Imu) { $packageArgs += '--imu' }
 if ($LowPower) { $packageArgs += '--low-power' }
+if ($Swim) { $packageArgs += '--swim' }
 python @packageArgs
 if ($LASTEXITCODE) { throw 'FOTA package validation failed' }

@@ -133,6 +133,37 @@ def check_imu_config(config: set):
     return settings
 
 
+def check_swim_config(config: set):
+    check_config("swim profile", config, (
+        "CONFIG_AQUATAP_SWIM=y", "CONFIG_SERIAL=y", "CONFIG_UART_INTERRUPT_DRIVEN=y",
+        "CONFIG_I2C=y",
+    ), ("CONFIG_AQUATAP_IMU_DEMO=y",))
+    settings = {}
+    for key, low, high in (("RANGE_MM", 300, 6000), ("CLOSE_MM", 200, 6000),
+                           ("TURN_MM", 100, 6000), ("HYSTERESIS_MM", 0, 1000)):
+        try:
+            value = int(config_value(config, "CONFIG_AQUATAP_SWIM_" + key))
+        except (TypeError, ValueError):
+            fail(f"swim profile: missing or invalid {key}")
+        if not low <= value <= high:
+            fail(f"swim profile: {key} outside {low}..{high}")
+        settings[key.lower()] = value
+    if not settings["turn_mm"] < settings["close_mm"] < settings["range_mm"]:
+        fail("swim profile: distances must be ordered TURN < CLOSE < RANGE")
+    if "CONFIG_AQUATAP_SWIM_IMU=y" in config:
+        check_config("swim IMU", config, (
+            "CONFIG_SENSOR=y", "CONFIG_LSM6DSL=y", "CONFIG_LSM6DSL_ACCEL_FS=0",
+            "CONFIG_LSM6DSL_ACCEL_ODR=0", "CONFIG_LSM6DSL_GYRO_FS=0",
+            "CONFIG_LSM6DSL_GYRO_ODR=0", "CONFIG_LSM6DSL_TRIGGER_NONE=y",
+        ))
+        period = int(config_value(config, "CONFIG_AQUATAP_SWIM_IMU_PERIOD_MS") or 0)
+        if not 20 <= period <= 50:
+            fail("swim IMU: acquisition period outside 20..50 ms")
+        settings["imu_period_ms"] = period
+        settings["motion_metrics"] = "prototype candidates; pool validation pending"
+    return settings
+
+
 def check_power_config(config: set):
     check_imu_config(config)
     check_config("low-power profile", config,
@@ -219,6 +250,7 @@ def main():
     ap.add_argument("--authenticated", action="store_true", help="built with fota/security-passkey.conf")
     ap.add_argument("--imu", action="store_true", help="onboard IMU checkoff profile")
     ap.add_argument("--low-power", action="store_true", help="automatic idle mode; implies --imu")
+    ap.add_argument("--swim", action="store_true", help="swim profile: sonar wall alerts and haptics")
     args = ap.parse_args()
     if args.low_power:
         args.imu = True
@@ -255,6 +287,9 @@ def main():
     power_settings = check_power_config(app_cfg) if args.low_power else None
     if not args.low_power and "CONFIG_AQUATAP_LOW_POWER=y" in app_cfg:
         fail("low-power firmware must be packaged with --low-power")
+    swim_settings = check_swim_config(app_cfg) if args.swim else None
+    if not args.swim and "CONFIG_AQUATAP_SWIM=y" in app_cfg:
+        fail("swim firmware must be packaged with --swim")
     if args.cloud:
         check_config("application", app_cfg, ("CONFIG_BT_MDS=y", "CONFIG_MEMFAULT=y",
                                               f'CONFIG_MEMFAULT_NCS_FW_VERSION="{ver}"'))
@@ -349,6 +384,9 @@ def main():
         "imu_settings": imu_settings,
         "low_power_profile": args.low_power,
         "idle_settings": power_settings,
+        "swim_profile": args.swim,
+        "swim_imu_profile": "CONFIG_AQUATAP_SWIM_IMU=y" in app_cfg,
+        "swim_settings": swim_settings,
         "version": ver,
         "image_version": args.image_version,
         "variant": "fleet" if args.fleet else "cloud" if args.cloud else "ble",

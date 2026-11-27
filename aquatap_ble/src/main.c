@@ -10,6 +10,7 @@
  *   4. ble_peripheral_init Bluetooth, bonds, advertising
  *   5. fw_update_start     trial-image acceptance (confirm or revert)
  *   6. supervisor          watchdog fed only while every checkpoint is alive
+ *   7. swim_start          swim profile: sonar wall alerts and haptics
  *
  * The main loop then runs once a second: it reports its own checkpoint, runs
  * the fleet telemetry poll and the demo services, and probes the BLE
@@ -28,6 +29,8 @@
 #include "fw_policy.h"
 #include "fw_update.h"
 #include "imu_demo.h"
+#include "swim.h"
+#include "swim_imu.h"
 #include "sys_health.h"
 
 #if __has_include(<zephyr/app_version.h>)
@@ -66,6 +69,7 @@ int main(void)
 	uint32_t selftest;
 	int ble_err;
 	int imu_error;
+	int swim_error;
 	uint32_t pass = 0;
 
 	if (fw_update_read_running_version(&running) == 0) {
@@ -76,6 +80,14 @@ int main(void)
 	imu_error = imu_demo_init(sys_health_safe_mode());
 	if (imu_error) {
 		LOG_ERR("IMU initialization failed (%d)", imu_error);
+	}
+	swim_error = swim_init(sys_health_safe_mode());
+	if (swim_error) {
+		LOG_ERR("swim mode initialization failed (%d)", swim_error);
+	}
+	imu_error = swim_imu_init(sys_health_safe_mode());
+	if (imu_error) {
+		LOG_ERR("swim IMU initialization failed (%d)", imu_error);
 	}
 
 	LOG_INF("AquaTap %s starting (image %u.%u.%u+%u)%s", AQUATAP_BUILD_VERSION,
@@ -94,6 +106,8 @@ int main(void)
 	fw_update_start();
 	sys_health_supervisor_start();
 	imu_demo_start();
+	swim_start();
+	swim_imu_start();
 
 	if (selftest != 0) {
 		LOG_ERR("running with failed self-tests: %s", sys_health_selftest_str(selftest));

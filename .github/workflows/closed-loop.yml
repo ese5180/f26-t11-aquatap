@@ -34,6 +34,12 @@ jobs:
       - name: Compile and execute idle policy contract tests
         if: runner.os == 'Linux'
         run: python tools/test_power.py
+      - name: Compile and execute swim policy contract tests
+        if: runner.os == 'Linux'
+        run: python tools/test_swim.py
+      - name: Compile and execute swim IMU motion contract tests
+        if: runner.os == 'Linux'
+        run: python tools/test_swim_motion.py
       - name: Preserve test evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -43,6 +49,8 @@ jobs:
             build/checks/
             build/motion-tests/result.log
             build/power-tests/result.log
+            build/swim-tests/result.log
+            build/swim_motion-tests/result.log
 
   zephyr:
     name: Zephyr tests and IMU build

@@ -23,6 +23,20 @@ if(CONFIG_AQUATAP_LOW_POWER)
   target_sources(app PRIVATE src/power_policy.c)
 endif()
 
+if(CONFIG_AQUATAP_SWIM)
+  target_sources(app PRIVATE
+    src/swim.c
+    src/swim_gatt.c
+    src/swim_policy.c
+    src/sonar.c
+    src/haptic.c
+  )
+endif()
+
+if(CONFIG_AQUATAP_SWIM_IMU)
+  target_sources(app PRIVATE src/swim_imu.c src/swim_motion_policy.c)
+endif()
+
 if(CONFIG_AQUATAP_FOTA)
   target_sources(app PRIVATE src/fw_update.c)
   # img_mgmt.h pulls in MCUboot's bootutil/image.h and mcuboot_config.h.
