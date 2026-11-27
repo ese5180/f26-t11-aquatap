@@ -1,0 +1,3 @@
+# Official Saleae Python automation API. Used only by live capture/probe commands.
+logic2-automation==1.0.11
+cryptography>=40

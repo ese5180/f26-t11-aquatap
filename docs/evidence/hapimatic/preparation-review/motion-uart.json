@@ -1,0 +1,55 @@
+{
+  "capture": "motion.csv",
+  "sha256": "0f5ab9070f869511a0b82d0fadcac50772628e4deaf3452cf902b1b14f14160b",
+  "uart": "115200 baud, 8N1, non-inverted, LSB first; sampled at bit centers",
+  "decoded_bytes": 21249,
+  "framing_errors": 0,
+  "complete_sample_records": 503,
+  "configuration_reports": 5,
+  "startup_register_report": {
+    "whoami": 106,
+    "ctrl1": 72,
+    "ctrl2": 2,
+    "period_ms": 20,
+    "threshold_mg": 400,
+    "hold_ms": 250,
+    "cooldown_ms": 500
+  },
+  "accepted_triggers": 14,
+  "gpio_motion_rises": 14,
+  "max_delta_mg": 1866,
+  "axis_min_mg": [
+    -263,
+    -579,
+    -210
+  ],
+  "axis_max_mg": [
+    942,
+    1058,
+    2792
+  ],
+  "trigger_deltas_mg": [
+    487,
+    540,
+    1045,
+    507,
+    490,
+    568,
+    658,
+    526,
+    1262,
+    650,
+    501,
+    952,
+    420,
+    650
+  ],
+  "min_trigger_spacing_ms": 500,
+  "max_gpio_to_uart_line_ms": 0.13849999999981932,
+  "trailing_partial_line": false,
+  "policy_replay_errors": 0,
+  "capture_duration_s": 10.061824,
+  "passed": true,
+  "errors": [],
+  "scope": "Decoded firmware reports and GPIO agreement; not absolute sensor calibration, I2C waveforms, image confirmation or a Hapimatic session"
+}

@@ -3,3 +3,25 @@ MEMFAULT_METRICS_KEY_DEFINE(usb_power_present, kMemfaultMetricType_Unsigned)
 MEMFAULT_METRICS_KEY_DEFINE(alert_active, kMemfaultMetricType_Unsigned)
 MEMFAULT_METRICS_KEY_DEFINE(alert_count_since_boot, kMemfaultMetricType_Unsigned)
 MEMFAULT_METRICS_KEY_DEFINE(uptime_seconds, kMemfaultMetricType_Unsigned)
+
+#if defined(CONFIG_AQUATAP_SWIM)
+/* AquaTap product measurements (src/fleet_swim.c, src/swim_telemetry.h).
+ * swim_wall_distance_mm is -1 when there is no valid echo. */
+MEMFAULT_METRICS_KEY_DEFINE(swim_wall_distance_mm, kMemfaultMetricType_Signed)
+MEMFAULT_METRICS_KEY_DEFINE(swim_echo_valid, kMemfaultMetricType_Unsigned)
+MEMFAULT_METRICS_KEY_DEFINE(swim_sonar_ok, kMemfaultMetricType_Unsigned)
+MEMFAULT_METRICS_KEY_DEFINE(swim_sonar_frames, kMemfaultMetricType_Unsigned)
+MEMFAULT_METRICS_KEY_DEFINE(swim_sonar_checksum_errors, kMemfaultMetricType_Unsigned)
+MEMFAULT_METRICS_KEY_DEFINE(swim_haptic_ok, kMemfaultMetricType_Unsigned)
+MEMFAULT_METRICS_KEY_DEFINE(swim_imu_ok, kMemfaultMetricType_Unsigned)
+MEMFAULT_METRICS_KEY_DEFINE(swim_alert_stage, kMemfaultMetricType_Unsigned)
+MEMFAULT_METRICS_KEY_DEFINE(swim_motor_command_pct, kMemfaultMetricType_Unsigned)
+MEMFAULT_METRICS_KEY_DEFINE(swim_lengths, kMemfaultMetricType_Unsigned)
+MEMFAULT_METRICS_KEY_DEFINE(swim_session_s, kMemfaultMetricType_Unsigned)
+MEMFAULT_METRICS_KEY_DEFINE(swim_imu_samples, kMemfaultMetricType_Unsigned)
+MEMFAULT_METRICS_KEY_DEFINE(swim_imu_errors, kMemfaultMetricType_Unsigned)
+/* Prototype candidates for pool tuning, not validated stroke/turn counts. */
+MEMFAULT_METRICS_KEY_DEFINE(swim_proto_stroke_candidates, kMemfaultMetricType_Unsigned)
+MEMFAULT_METRICS_KEY_DEFINE(swim_proto_turn_candidates, kMemfaultMetricType_Unsigned)
+MEMFAULT_METRICS_KEY_DEFINE(swim_proto_cycles_per_min_x10, kMemfaultMetricType_Unsigned)
+#endif

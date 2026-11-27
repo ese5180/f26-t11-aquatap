@@ -135,6 +135,7 @@ the application restarts advertising when the prior connection is recycled.
 | `alert_count_since_boot` | Off-to-on alert transitions; resets at boot. |
 | `uptime_seconds` | Seconds since this boot. |
 | Default Zephyr metrics | CPU usage and thread/stack runtime metrics. |
+| `swim_*` (with `-Swim`) | Sonar distance/echo/health, haptic and IMU health, alert stage, commanded motor %, lengths, session time, IMU counters and prototype motion candidates. Definitions and units: `docs/mvp/TELEMETRY.md`. |
 
 Use Immediate Alert `1802`, Alert Level `2A06`, hex `01` / `00` to toggle the
 LED, then `METRICS` to capture its state. This is an LED stand-in, not distance

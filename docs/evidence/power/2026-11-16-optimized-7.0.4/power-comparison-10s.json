@@ -1,0 +1,48 @@
+{
+  "passed": false,
+  "errors": [
+    "Measured average current did not meet the reduction target"
+  ],
+  "reduction_percent": -0.32031595397796764,
+  "minimum_reduction_percent": 0,
+  "baseline": {
+    "capture": "docs/evidence/power/2026-11-16-baseline-7.0.3/baseline.csv",
+    "start_s": 0.0,
+    "duration_s": 10.0,
+    "integrated_segments": 1000000,
+    "max_sample_gap_s": 1.000000000139778e-05,
+    "average_uA": 3373.0400932351745,
+    "peak_uA": 16596.572,
+    "minimum_uA": 431.863,
+    "charge_uAh": 9.369555814542151,
+    "average_mW": 16.86520046617587,
+    "energy_mWh": 0.04684777907271075,
+    "sha256": "eff1c02d62a877f6630469569b7760e033e614e9b00a55d97684d27939188f8d"
+  },
+  "optimized": {
+    "capture": "docs/evidence/power/2026-11-16-optimized-7.0.4/optimized.csv",
+    "start_s": 0.0,
+    "duration_s": 10.0,
+    "integrated_segments": 1000000,
+    "max_sample_gap_s": 1.000000000139778e-05,
+    "average_uA": 3383.84447878788,
+    "peak_uA": 17210.5,
+    "minimum_uA": 420.07999999999976,
+    "charge_uAh": 9.399567996633,
+    "average_mW": 16.9192223939394,
+    "energy_mWh": 0.04699783998316499,
+    "sha256": "17a8ab11c77c560d644ba907e7c0b7d5355190c46dffaa28e3cdfa51db8e97bb"
+  },
+  "scope": "Current/energy comparison only; retain hardware, mode and functional evidence",
+  "supply_voltage_V": 5.0,
+  "csv_settings": {
+    "voltage": 5.0,
+    "time_column": "Timestamp(ms)",
+    "current_column": "Current(uA)",
+    "time_unit": "ms",
+    "current_unit": "uA",
+    "start_s": 0.0,
+    "duration_s": 10.0,
+    "min_duration_s": 10.0
+  }
+}

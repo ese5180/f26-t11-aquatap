@@ -148,6 +148,255 @@ Draft targets. Wearable firmware runs Zephyr RTOS on the Nordic MCU.
 - **SRS-07 Fleet management:** Report firmware version, battery state, and session statistics so a pool operator can manage multiple units.
 - **SRS-08 Test coverage (planned):** Peripheral drivers (ultrasonic, IMU, haptic) shall have unit tests run in CI, and ranging-to-haptic behavior shall be verified on a hardware-in-the-loop rig with a simulated wall echo. These tests were not part of the XIAO checkoff session reported below.
 
+## Closed Loop Development Feature Set
+
+For these checkoffs, we're adding two features to AquaTap: a motion detector
+using the onboard IMU, and an idle mode to reduce power use. The code and analysis tools are in place. Fresh stationary and moving Saleae
+recordings passed the timing and UART checks, and the phone reports slot 0
+version 7.0.3 Active, Confirmed and Bootable. The original recordings, CSV
+exports and reports are saved in [the 2026-11-16 run](docs/evidence/hapimatic/imu-checkoff-1-20261116/).
+The screenshot-designated 10-second PPK2 result for 7.0.3 baseline and 7.0.4 low-power images implies a 26.80% mean-current reduction. The optimized CSV conflicts with that screenshot, so see [power evidence](docs/evidence/power/) for both preserved results and limitations. Idle/wake/reconnect/update demonstrations remain to be recorded.
+
+We're using the **Seeed XIAO nRF52840 Sense** with its LSM6DS3TR-C IMU and
+nRF Connect SDK v3.4.0. The build target is `xiao_ble/nrf52840/sense`, and the
+current default firmware version is **7.0.3**. This demo needs the Sense
+board; the regular XIAO nRF52840 doesn't have the onboard IMU.
+
+| Checkoff | What the code does | What we still need to show |
+| --- | --- | --- |
+| 1: peripheral | Reads the IMU, detects motion, lights the green LED, and sends readings and timing signals to Saleae | Baseline 7.0.3 image reported Active/Confirmed/Bootable; fresh stationary and motion Saleae timing/UART checks passed |
+| 2: low power | Slows BLE advertising and pauses the sample UART when idle; D3 shows when idle mode is active | A screenshot-designated 10 s result implies a 26.80% current reduction, but conflicts with the optimized CSV comparison; the 7.0.4 moving IMU threshold test still needs an active-mode repeat; idle entry, motion wake, phone reconnection and signed update evidence remain |
+
+We've also added a [Hapimatic setup guide and task prompts](hapimatic/README.md).
+The agent can use `tools/bench.py` to build and archive firmware, copy a
+checked application UF2 to an identified board, record a real Saleae device,
+and run the IMU and power checks. Each run gets its own files and action
+journal. The power command analyzes PPK2 exports; a course adapter or the
+operator still makes those measurements.
+
+The public Hapimatic core needs Linux with systemd. Our Windows bench setup
+script prepares the Python tools, while the Linux scripts install/start the
+actual core. A class bridge is needed if those run on separate machines.
+The Hapimatic session used for this run is recorded in the run metadata. The
+raw captures are fresh live acquisitions from the real Saleae device; any
+reused artifacts are explicitly labeled as imports in their evidence notes.
+
+Run the commands below in PowerShell from the repository root. Use the
+**existing signing key for your board**, stored privately outside Git. These
+commands build the firmware and create the installation files. To flash it,
+follow the [installation/update guide](aquatap_ble/fota/README.md) and save
+the final Active/Confirmed image state.
+
+**Measure the baseline first.** If you're doing both checkoffs, record power
+use with version 7.0.2 before installing 7.0.3. The board's downgrade
+protection can block the older version afterward. If the board already runs
+7.0.3 or newer, use `-Version` to choose two higher versions, with the
+optimized version above the baseline.
+
+### Checkoff 1: IMU motion feature
+
+The IMU is set to +/-4 g at 104 Hz, and the firmware reads acceleration every
+20 ms. If any axis changes by at least 400 mg (0.4 g) between samples, the
+green LED and motion output turn on for 250 ms. The code waits at least
+500 ms between accepted events. The first reading sets the starting point,
+so leaving the board still under gravity shouldn't trigger an alert. For
+now, this is a simple motion demo for the bench.
+
+```powershell
+./aquatap_ble/fota/build.ps1 -Imu -Pristine -KeyDirectory ./aquatap_ble/keys
+```
+
+| XIAO pin | Saleae channel | Signal |
+| --- | --- | --- |
+| GND | Ground | Shared ground |
+| D0 | CH0 | High while the firmware reads and converts a sample |
+| D1 | CH1 | Motion output; follows the green LED |
+| D2 | CH2 | High if there's a fault; low during normal operation |
+| D6 / TX | CH3 | Sensor readings and configuration over UART, 115200 baud, 8N1 |
+
+Record 10 seconds with the board sitting still, then another 10 seconds
+while gently moving or tapping it. Save the original captures, decoded UART
+readings and complete digital CSV exports in [IMU evidence](docs/evidence/imu/).
+Check the exported data with:
+
+```text
+python tools/verify_imu_capture.py docs/evidence/imu/stationary.csv --expect-events none --report docs/evidence/imu/stationary.json
+python tools/verify_imu_capture.py docs/evidence/imu/motion.csv --expect-events some --report docs/evidence/imu/motion.json
+```
+
+The script checks how often samples are read, how long each read takes, how
+long the motion output stays on, and how quickly it responds. Save the UART
+readings too, so we can compare the actual acceleration changes with the
+motion output. The [IMU guide](docs/imu-checkoff-1.md) has the requirements,
+a prompt to use in Hapimatic, and the full test procedure.
+
+**Imported capture results (earlier run):** both recordings cover
+10.061824 seconds at a configured 4 MS/s. The GPIO checks passed:
+
+| Measurement | Stationary | Moving | Bench target |
+| --- | --- | --- | --- |
+| IMU read pulses | 503 | 503 | Enough samples to check timing |
+| Median read interval | 20.01875 ms | 20.01875 ms | 18-22 ms |
+| 95th-percentile interval | 20.04975 ms | 20.04950 ms | At most 30 ms |
+| Longest read pulse | 0.47000 ms | 0.47025 ms | Under 10 ms |
+| Motion output rises | 0 | 14 | None while stationary; events during motion |
+| Complete motion pulse lengths | No pulses | 260.228-260.285 ms | 250-280 ms |
+| Shortest gap between motion rises | No events | 500.465 ms | At least 500 ms, with 1 ms clock tolerance |
+| Longest read-to-motion delay | No events | 0.009 ms | At most 2 ms |
+| Fault signal | Stayed low | Stayed low | Low during normal operation |
+
+The moving recording ends during the last motion pulse, so 13 complete
+pulses were used for the duration measurement. We also decoded CH3 at
+115200 baud, 8N1 with no framing errors. The stationary recording contains
+502 complete sample reports and a partial final line; the moving recording
+contains 503 complete sample reports. Both include five configuration
+reports showing WHO_AM_I `0x6A`, CTRL1_XL `0x48` and CTRL2_G `0x02` (gyro ODR
+off), with 20 ms sampling, a 400 mg threshold, a 250 ms hold and a 500 ms
+cooldown. The decoded deltas,
+trigger decisions and held outputs matched a replay of the motion policy.
+All 14 accepted moving triggers were at or above 400 mg; the stationary
+recording's largest reported change was 64 mg.
+
+The [evidence notes](docs/evidence/imu/README.md) link these imported raw
+recordings, timing reports, decoded UART and the script used to reproduce the
+checks. They are retained as historical evidence and are not the fresh captures
+from the 2026-11-16 checkoff run.
+
+**Fresh 2026-11-16 captures:** Logic 2 automation identified real Saleae
+`1CB7D7380A28544A`; both captures used channels 0-3 at 4 MS/s for 10 seconds.
+Stationary analysis passed with 505 samples, median interval 20.01875 ms,
+p95 20.01950 ms, maximum read pulse 0.4815 ms, no events, and maximum UART
+delta 81 mg. Moving analysis passed with 504 samples, median interval
+20.01875 ms, p95 20.01950 ms, maximum read pulse 0.4795 ms, and eight events.
+The eight GPIO pulses lasted 260.241-260.366 ms; the minimum trigger spacing
+was 580 ms. UART decoding found eight accepted triggers matching the eight
+GPIO rises, no framing errors or replay errors, and triggering deltas from
+426 to 1460 mg. Startup readback was WHO_AM_I `0x6A`, CTRL1_XL `0x48`, and
+CTRL2_G `0x02`; reported settings were 20 ms, 400 mg, 250 ms and 500 ms. Both
+GPIO and UART reports passed. The original `.sal` recordings, digital CSVs,
+reports and decoded UART are in [the run evidence folder](docs/evidence/hapimatic/imu-checkoff-1-20261116/).
+The operator reported phone slot 0 version 7.0.3 as Active, Confirmed and
+Bootable. The existing signing key was preserved. The subsequent 7.0.4 low-power
+build and 10-second PPK2 comparison are recorded in the Checkoff 2 section below.
+
+
+
+**Repeat run on 2026-11-16:** the baseline code review found the committed IMU policy/configuration aligned with the target settings; no firmware source change was needed. The Windows run passed **81 Python tests** and **12 native motion-policy contracts**. A complete signed baseline build produced version **7.0.3+0** with 20 ms sampling, 400 mg threshold, 250 ms hold, 500 ms cooldown, and low-power disabled. Its key fingerprint `3ca7f11c3ec1e915` matches the existing 7.0.2 installer manifest, preserving the board's signing key. The DTC diagnostic pass remained enabled.
+
+The run artifacts are in [the 2026-11-16 evidence folder](docs/evidence/hapimatic/imu-checkoff-1-20261116/), including the [build log](docs/evidence/hapimatic/imu-checkoff-1-20261116/build-20261116T072340.311789Z.log), [signed package manifest](docs/evidence/hapimatic/imu-checkoff-1-20261116/firmware-baseline/manifest.json), [action journal](docs/evidence/hapimatic/imu-checkoff-1-20261116/events.jsonl), and [preflight results](docs/evidence/hapimatic/imu-checkoff-1-20261116/preflight.json).
+
+Windows execution initially failed inside the sandbox with `<3>WSL (2 - ) ERROR: UtilBindVsockAnyPort:317: socket failed 1` for `powershell.exe -NoProfile -Command "Get-Location"`; the same command succeeded when retried outside the sandbox, returning this repository path. NCS v3.4.0, west, nrfjprog, nrfutil, Logic 2, and the existing key were visible on Windows. The Saleae API package was installed, but the real-device probe failed because Logic 2 was not listening on **127.0.0.1:10430** (connection refused, WSA 10061). After the operator marked the bench ready, the runner repeated the probe and received the same refusal; it did not start a capture. A later probe after the operator reported the analyzer connected returned the same result. The analyzer connection in Logic 2 does not indicate that its separate Python automation server is enabled. The Ubuntu-side probe also lacked the Saleae package, and its test attempt could not write to the Windows-mounted checkout. The documented suite was rerun successfully in Windows instead.
+
+**2026-11-16 physical checkoff:** the Windows bench runner reread `E:/INFO_UF2.TXT`, matched Board-ID `Seeed_XIAO_nRF52840_Sense`, verified the archived image hash and slot bounds, and copied only `02-aquatap-7.0.3-signed.uf2` (SHA-256 `885add329210ab98d10530fcd4f4583fedc74650e3d3d88cc88a3d18f23eb0ac`). The operator then reported phone slot 0 version 7.0.3 as Active, Confirmed and Bootable. The operator also saw “device does not support nRF Cloud OTA updates”; this baseline was built without `-Cloud`, so that message is expected and separate from its confirmed boot state. Earlier “handle is invalid” messages were not tied to an identified screen. Logic 2 automation on port 10430 exposed real Saleae device `1CB7D7380A28544A`. Fresh 10-second stationary and moving captures at 4 MS/s passed GPIO and UART analysis; the stationary run had zero events (max delta 81 mg), while motion produced eight accepted events (trigger deltas 426–1460 mg, minimum spacing 580 ms). At the close of the IMU run the baseline was still installed; the later low-power build, phone confirmation and PPK2 measurements are recorded below.
+
+
+### Checkoff 2: idle mode and power comparison
+
+When the board has been disconnected from the phone and hasn't detected
+motion above the threshold for 30 seconds, it enters idle mode. It then
+advertises over BLE about once a second and suspends the sample UART.
+**D3/P0.29 goes high once both changes have succeeded.** Moving the board
+enough to cross the motion threshold, or connecting a phone, brings it back
+to normal mode.
+
+The IMU still gets read every 20 ms in idle mode. The watchdog, pairing and
+signed update path stay enabled. For this first version, the board stays in
+normal mode while a phone is connected.
+
+```powershell
+# Recorded run: baseline 7.0.3 was measured before optimized 7.0.4.
+./aquatap_ble/fota/build.ps1 -Imu -Version 7.0.3 -Pristine -KeyDirectory ./aquatap_ble/keys
+./aquatap_ble/fota/build.ps1 -LowPower -Version 7.0.4 -Pristine -KeyDirectory ./aquatap_ble/keys
+```
+
+The installation files go into `aquatap_ble/build-fota-imu/install/` for
+the baseline and `aquatap_ble/build-fota-imu-lowpower/install/` for idle
+mode. Keep both manifests and image hashes so we know which builds were
+measured. In the idle-mode manifest, check for `low_power_profile: true`,
+a 30000 ms idle timeout and a 1000 ms advertising interval.
+
+Set the PPK2 to Source Meter mode at **5.0 V**. Connect VOUT to the XIAO's
+**5V** input and GND to GND. During measurement, disconnect the XIAO's USB,
+battery and any other power source so all board current goes through the
+PPK2. This setup measures the whole board at its 5 V input.
+
+Leave the phone disconnected and the board still. Wait at least 40 seconds,
+then record 70 seconds for each firmware version using the same instrument
+settings. Save the original captures, CSV exports and screenshots in
+[power evidence](docs/evidence/power/).
+
+If the CSV headers are `Timestamp(ms)` and `Current(uA)`, use this command
+to compare the same 60-second window from each recording:
+
+```text
+python tools/compare_power.py docs/evidence/power/baseline.csv docs/evidence/power/optimized.csv --voltage 5.0 --start-s 5 --duration-s 60 --report docs/evidence/power/comparison.json
+```
+
+If your export uses different headers or units, set the script's column and
+unit options to match. The report gives average and peak current, charge,
+energy and the percentage reduction. The average accounts for the time
+between samples.
+
+After measuring idle power, check that motion wakes the board, the IMU keeps
+sampling, the phone can reconnect, and signed updates still work. The manual
+doesn't specify a minimum percentage saving. The [power guide](docs/low-power-checkoff-2.md)
+has the requirements, a Hapimatic prompt, and the full procedure.
+
+**Recorded PPK2 result (2026-11-16):** the operator-provided 7.0.3 baseline and 7.0.4 low-power files use 100 kS/s. The 7.0.4 image was signed as version 7.0.4 with the existing board key (fingerprint `3ca7f11c3ec1e915`), flashed by application-only UF2 after PPK2 output was turned off and VOUT disconnected, and the operator reported slot 0 Active, Confirmed and Bootable. `compare_power.py` analyzed the requested 0-10 s CSV window at 5.0 V. Both CSVs match their native PPK2 sample data within export rounding.
+
+| Metric (10 s window) | Baseline 7.0.3 (`low_power_profile=false`) | Optimized 7.0.4 (`low_power_profile=true`) |
+| --- | ---: | ---: |
+| Average current (uA) | 3373.040 | 2469 (screenshot charge / 10 s; display rounds to 2.47 mA) |
+| Peak current (uA) | 16596.572 | 14950 (screenshot) |
+| Charge (uAh) | 9.36956 | 6.85833 (screenshot) |
+| Energy at 5.0 V (mWh) | 0.046848 | 0.034292 (screenshot) |
+| Average-current reduction | Reference | 26.80% (screenshot ground truth) |
+
+The operator designated the Power Profiler screenshot as ground truth for the optimized 10 s window. Its 2.47 mA mean, 14.95 mA peak and 24.69 mC charge imply 2.469 mA mean and 26.80% average-current reduction versus the baseline CSV. The supplied `lowpower.csv` and native file are internally consistent at 100 kS/s, but their requested 0-10 s window gives 3383.844 uA mean and a 0.32% increase; this conflict is preserved in [the CSV comparison report](docs/evidence/power/2026-11-16-optimized-7.0.4/power-comparison-10s.json), while the screenshot-based result is in [its own report](docs/evidence/power/2026-11-16-optimized-7.0.4/screenshot-ground-truth-comparison.json). The screenshot does not identify firmware, offset, voltage or sample rate. Native captures are 15.01695 s (baseline; CSV is a 10 s subset) and 18.44223 s (optimized), shorter than the documented 70 s procedure. See [all power evidence](docs/evidence/power/). Build/flash evidence and the Hapimatic-visible transcript excerpt are in [the power session folder](docs/evidence/hapimatic/power-checkoff-2-20261116/).
+
+
+**7.0.4 low-power IMU validation attempt:** fresh 10-second Saleae recordings used the real analyzer at 4 MS/s. GPIO sample timing passed in both stationary and moving captures (median interval 20.019 ms; p95 20.0495 ms stationary and 20.01975 ms moving). The stationary UART had 142 complete sample records, a maximum delta of 12 mg, and one framing error; it did not provide a complete 10-second stream. The moving capture had no decoded UART bytes and no motion-output pulses. Therefore the 20 ms sampling requirement passes on GPIO, but changing moving acceleration readings and the >=400 mg motion trigger are **not verified** on this low-power image. UART suspension is consistent with idle mode; the run did not capture D3, and the device needs an active-mode repeat with the phone connected. Preserve this attempt in [the 7.0.4 Saleae evidence folder](docs/evidence/hapimatic/imu-lowpower-validation-20261116/).
+### Tests and what is left to finish
+
+| What we've checked locally | Result |
+| --- | --- |
+| Python checks for diagnostics, packaging, recording analysis and bench automation | 81 passed |
+| C motion tests | 12 passed |
+| C idle-mode tests | 8 passed |
+| Baseline 7.0.2 and idle-mode 7.0.3 firmware, including MCUboot | Both built, signed and packaged with a temporary test key; signature, version, slot size and UF2 address checks passed |
+| Hardware baseline 7.0.3 and low-power 7.0.4, existing board key | Both signed with fingerprint `3ca7f11c3ec1e915`; 7.0.4 manifest verified low-power settings, app UF2 flash completed, operator reported slot 0 Active/Confirmed/Bootable |
+| Optional device-tree diagnostic | Still needs to run in a normal CI or bench build; the vendor's DTC tool failed locally |
+
+Earlier compile-only builds skipped the optional DTC diagnostic in temporary
+build folders; devicetree generation and Kconfig still ran. Those test-key
+images were not flashed. The later signed 7.0.3/7.0.4 hardware builds used
+the existing board key; the 7.0.4 flash and phone-reported image state are
+recorded above.
+
+To run the software tests:
+
+```text
+python tools/check.py
+python tools/test_motion.py
+python tools/test_power.py
+```
+
+The C tests need GCC or Clang. On the development Windows machine, add
+`--cc C:/msys64/ucrt64/bin/gcc.exe` to each C test command. CI also builds
+both firmware options; see the [development workflow](docs/closed-loop-development.md).
+
+- [x] Add both firmware options and the analysis tools, and commit the code locally.
+- [x] Save the Hapimatic visible user/assistant transcript excerpt and the build/flash/capture journals for this run: [session record](docs/evidence/hapimatic/power-checkoff-2-20261116/session-visible-transcript.json).
+- [x] Save the Saleae recordings and CSVs, decode UART, and add the measured IMU results above.
+- [x] Record the XIAO Sense board ID and operator-reported Active/Confirmed/Bootable 7.0.3 and 7.0.4 image states; collect PPK2 baseline/optimized files.
+- [x] Record the screenshot-designated 10 s comparison (26.80% reduction implied); retain the conflicting CSV comparison and limitations.
+- [ ] Repeat the 7.0.4 moving IMU test in active mode, then capture a longer matched PPK2 run and record idle entry, motion wake, phone reconnect and signed-update behavior.
+- [x] Push the README and evidence to GitHub.
+- [ ] Submit a PDF of the current GitHub README to Gradescope (3.7.1-3.7.2).
+
+The BLE and fleet results below come from version 7.0.0 and earlier releases.
+The IMU results above come from fresh recordings. The screenshot-based 10 s result is recorded as a 26.80% mean-current reduction per the operator’s ground-truth instruction, but it conflicts with the supplied optimized CSV (which shows a 0.32% increase); a longer matched capture/export is needed to resolve the evidence conflict. The 7.0.4 GPIO timing passed, but the moving UART and motion-output evidence did not; repeat in active mode with the phone connected.
+
 ## Development Timeline
 
 ![AquaTap development timeline](docs/images/development_timeline.png)
@@ -309,3 +558,64 @@ The alert metrics describe the onboard LED used to represent the haptic output; 
 ![1794237573404](image/README/1794237573404.png)
 
 ![1794237580418](image/README/1794237580418.png)
+
+## 3.11 MVP Demo
+
+The product direction is now the self-contained pod from the pitch deck: an
+underwater pulse-echo sonar on the goggle strap measures the distance to the
+wall itself, so no wall beacon is needed (this supersedes the beacon
+description in *Product Function* above; see
+[docs/pitch-implementation.md](docs/pitch-implementation.md)).
+
+**Firmware 7.3.0** (`aquatap_ble`, `build.ps1 -Swim -Fleet`) combines:
+
+- **Wall alerts on the pod** (work without any connection): SEN0599 sonar on
+  UART0 at 20 Hz with checksum validation, median filtering, stale-data fault
+  and baud fallback; four graded DRV2605L haptic stages (none / slow / fast /
+  continuous) and a distinct sensor-fault pattern; configurable distances.
+- **Lap log**: lengths, wall times and turn times, 200-entry log, paged BLE sync.
+- **Six-axis IMU** (onboard LSM6DS3TR-C, 50 Hz) with *prototype* stroke/turn
+  candidates — not validated swim metrics; calibration is deferred.
+- **Encrypted BLE swim service** used by the browser dashboard
+  (`41717561-5461-7000-8000-000000000001`; unchanged wire format 1).
+- **Signed OTA**: MCUboot, ECDSA-P256 signatures, QSPI staging, trial images that
+  confirm themselves only after self-tests and a BLE connection, rollback,
+  downgrade prevention, watchdog-supervised threads, safe mode.
+- **Memfault fleet telemetry**: product metrics (wall distance with explicit
+  "unavailable", echo/sonar/haptic/IMU health, alert stage, commanded motor %,
+  lengths, session time, IMU counters, prototype candidates), USB power status,
+  default Zephyr metrics, reboot reasons and flash coredumps
+  ([docs/mvp/TELEMETRY.md](docs/mvp/TELEMETRY.md)).
+
+### Status
+
+| Item | Built | Automatically tested | Verified on hardware | Verified in cloud |
+| --- | --- | --- | --- | --- |
+| Sonar → wall stage → haptic cue | yes | yes (23 policy tests) | yes on 7.2.0 (team); 7.3.0 pending | — |
+| Lap log, settings, BLE sync with dashboard | yes | yes (wire-format + dashboard contract tests) | yes on 7.2.0 (team); 7.3.0 pending | — |
+| Six-axis IMU, prototype candidates | yes | yes (9 motion tests, synthetic signals) | live data yes on 7.2.0 (team); pool calibration deferred | — |
+| Product metrics in Memfault | yes | yes (7 telemetry tests) | pending | **pending: project key not supplied (placeholder build)** |
+| Signed OTA 7.2.0 → 7.3.0 | yes (package-validated) | yes (release/key/version/size checks) | pending | pending (needs key) |
+| Reboot reasons, decoded coredump | yes | — | yes for fleet v6 (FLEET.md); 7.3.0 pending | yes for v6; 7.3.0 pending |
+| Two devices (manual §3.11.1) | — | — | **outstanding: one board set up** | — |
+
+Release record, hashes and install steps: [docs/mvp/RELEASE.md](docs/mvp/RELEASE.md).
+Demo script and the evidence to keep: [docs/mvp/DEMO-RUNBOOK.md](docs/mvp/DEMO-RUNBOOK.md).
+Known-working baseline (7.2.0) and recovery files: [docs/mvp/BASELINE.md](docs/mvp/BASELINE.md).
+Requirement-by-requirement firmware audit (manual + team SEC/HRS/SRS): [docs/mvp/REQUIREMENTS-AUDIT.md](docs/mvp/REQUIREMENTS-AUDIT.md).
+
+### Build and test
+
+```powershell
+# Installable release for board B3E0490E1C63B4D0 (MCUboot trusts key 3ca7f11c3ec1e915).
+# Fleet builds must live outside %USERPROFILE% (see RELEASE.md).
+./aquatap_ble/fota/build.ps1 -Swim -Fleet -KeyDirectory <board key dir> `
+    -ExpectKeyFingerprint 3ca7f11c3ec1e915 -Release -BuildDirectory C:\ncs\tmp\aq-fleet-swim
+python tools/check.py                         # Python diagnostics + packaging tests
+python tools/test_swim.py                     # and test_swim_motion / test_swim_packets /
+python tools/test_swim_telemetry.py           #     test_motion / test_power (native gcc)
+python tools/test_dashboard_contract.py       # firmware bytes decoded by the dashboard's protocol.mjs
+```
+
+Without the Memfault project key, add `-AllowPlaceholderCloudKey`: the image
+works but **cannot demonstrate live cloud data**.

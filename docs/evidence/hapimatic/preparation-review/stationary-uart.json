@@ -1,0 +1,40 @@
+{
+  "capture": "stationary.csv",
+  "sha256": "53c2f62c58e9cc4e89037f9f9fea14b0a72df4a4cda1721ca6764023f01b04ff",
+  "uart": "115200 baud, 8N1, non-inverted, LSB first; sampled at bit centers",
+  "decoded_bytes": 20807,
+  "framing_errors": 0,
+  "complete_sample_records": 502,
+  "configuration_reports": 5,
+  "startup_register_report": {
+    "whoami": 106,
+    "ctrl1": 72,
+    "ctrl2": 2,
+    "period_ms": 20,
+    "threshold_mg": 400,
+    "hold_ms": 250,
+    "cooldown_ms": 500
+  },
+  "accepted_triggers": 0,
+  "gpio_motion_rises": 0,
+  "max_delta_mg": 64,
+  "axis_min_mg": [
+    22,
+    -513,
+    853
+  ],
+  "axis_max_mg": [
+    49,
+    -458,
+    966
+  ],
+  "trigger_deltas_mg": [],
+  "min_trigger_spacing_ms": null,
+  "max_gpio_to_uart_line_ms": null,
+  "trailing_partial_line": true,
+  "policy_replay_errors": 0,
+  "capture_duration_s": 10.061824,
+  "passed": true,
+  "errors": [],
+  "scope": "Decoded firmware reports and GPIO agreement; not absolute sensor calibration, I2C waveforms, image confirmation or a Hapimatic session"
+}

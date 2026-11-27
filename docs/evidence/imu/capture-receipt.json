@@ -1,0 +1,64 @@
+{
+  "captures": [
+    {
+      "file": "stationary.sal",
+      "sha256": "64eed53b48692dabda4d63f80c38becd545591a6cb1598f8a89e7fdea9df3259",
+      "bytes": 43788,
+      "archive_integrity": "passed",
+      "sal_format_version": 22,
+      "capture_start_time": {
+        "unixTimeMilliseconds": 1794807814850,
+        "fractionalMilliseconds": 0.6045
+      },
+      "timer_settings": {
+        "stopAfterSeconds": 10
+      },
+      "stored_digital_channels": [
+        "digital-0.bin",
+        "digital-1.bin",
+        "digital-2.bin",
+        "digital-3.bin"
+      ],
+      "analysis_status": "GPIO timing and decoded UART checks passed; image state and Hapimatic session pending"
+    },
+    {
+      "file": "moving.sal",
+      "sha256": "1caec9d38b622280c3786a43f128683ddf9f5c8d1c8959e38e0166d86f72c253",
+      "bytes": 45007,
+      "archive_integrity": "passed",
+      "sal_format_version": 22,
+      "capture_start_time": {
+        "unixTimeMilliseconds": 1794807855773,
+        "fractionalMilliseconds": 0.7873
+      },
+      "timer_settings": {
+        "stopAfterSeconds": 10
+      },
+      "stored_digital_channels": [
+        "digital-0.bin",
+        "digital-1.bin",
+        "digital-2.bin",
+        "digital-3.bin"
+      ],
+      "analysis_status": "GPIO timing and decoded UART checks passed; image state and Hapimatic session pending"
+    }
+  ],
+  "csv_exports": [
+    {
+      "source_file": "stationary.csv",
+      "saved_file": "stationary.csv",
+      "bytes": 2612861,
+      "sha256": "53c2f62c58e9cc4e89037f9f9fea14b0a72df4a4cda1721ca6764023f01b04ff",
+      "gpio_report": "stationary.json",
+      "uart_report": "stationary-uart.json"
+    },
+    {
+      "source_file": "moving.csv",
+      "saved_file": "motion.csv",
+      "bytes": 2716341,
+      "sha256": "0f5ab9070f869511a0b82d0fadcac50772628e4deaf3452cf902b1b14f14160b",
+      "gpio_report": "motion.json",
+      "uart_report": "motion-uart.json"
+    }
+  ]
+}

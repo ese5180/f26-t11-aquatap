@@ -42,6 +42,7 @@
 #include <zephyr/net_buf.h>
 #include <zephyr/settings/settings.h>
 #include <zephyr/sys/byteorder.h>
+#include <zephyr/sys/atomic.h>
 #include <zephyr/sys/printk.h>
 #include <zephyr/types.h>
 
@@ -65,10 +66,13 @@ static char adv_name[ADV_NAME_MAX + 1];
 static struct bt_data sd[1];
 
 static bool safe_mode;
-static bool adv_ready;		/* advertising started at least once */
-static bool advertising;	/* advertising believed active now */
-static bool connected_now;
-static bool connected_once;
+static atomic_t adv_ready;	/* advertising started at least once */
+static atomic_t advertising;	/* advertising believed active now */
+static atomic_t connected_now;
+static atomic_t connected_once;
+static atomic_t idle_requested;
+static atomic_t idle_applied;
+static bool advertising_slow; /* Owned by advertise_work only. */
 
 /* ------------------------------------------------------------------------ */
 /* Alert output                                                              */
@@ -273,20 +277,38 @@ static const struct bt_data ad[] = {
 #endif
 };
 
-static int start_adv(void)
+static int start_adv(bool slow)
 {
 	int err;
+	const struct bt_le_adv_param *parameters = BT_LE_ADV_CONN_FAST_1;
+#if defined(CONFIG_AQUATAP_LOW_POWER)
+	const struct bt_le_adv_param idle_parameters = {
+		.options = BT_LE_ADV_OPT_CONN,
+		.interval_min = CONFIG_AQUATAP_IDLE_ADV_INTERVAL_MS * 8U / 5U,
+		.interval_max = CONFIG_AQUATAP_IDLE_ADV_INTERVAL_MS * 8U / 5U,
+	};
+	if (slow) {
+		parameters = &idle_parameters;
+	}
+#endif
 
 	sd[0].type = BT_DATA_NAME_COMPLETE;
 	sd[0].data = (const uint8_t *)adv_name;
 	sd[0].data_len = strlen(adv_name);
 
-	err = bt_le_adv_start(BT_LE_ADV_CONN_FAST_1, ad, ARRAY_SIZE(ad), sd, ARRAY_SIZE(sd));
+	err = bt_le_adv_start(parameters, ad, ARRAY_SIZE(ad), sd, ARRAY_SIZE(sd));
 	if (err == -EALREADY) {
-		err = 0;
+		/* Recover an out-of-date local flag without claiming the current
+		 * advertiser already has the requested interval.
+		 */
+		err = bt_le_adv_stop();
+		if (!err && !atomic_get(&connected_now)) {
+			err = bt_le_adv_start(parameters, ad, ARRAY_SIZE(ad), sd, ARRAY_SIZE(sd));
+		}
 	}
 	if (err) {
-		advertising = false;
+		atomic_clear(&advertising);
+		atomic_clear(&idle_applied);
 		if (err == -ENOMEM) {
 			/* Connection object not released yet: recycled() will retry. */
 			LOG_DBG("advertising deferred until the connection object is recycled");
@@ -296,10 +318,60 @@ static int start_adv(void)
 		return err;
 	}
 
-	advertising = true;
-	adv_ready = true;
-	LOG_INF("advertising as \"%s\"", adv_name);
+	/* A connection can arrive while the start command is completing. */
+	atomic_set(&advertising, !atomic_get(&connected_now));
+	atomic_set(&idle_applied, slow && !atomic_get(&connected_now));
+	if (atomic_get(&connected_now)) {
+		atomic_clear(&advertising);
+		atomic_clear(&idle_applied);
+	}
+	atomic_set(&adv_ready, 1);
+	advertising_slow = slow;
+	LOG_INF("advertising as \"%s\" (%s)", adv_name, slow ? "idle" : "active");
 	return 0;
+}
+
+/* All advertising start/stop commands run in one work item. Callbacks only
+ * update atomics and schedule work; no mutex is held across an HCI command.
+ */
+static void advertise_worker(struct k_work *work)
+{
+	bool slow = atomic_get(&idle_requested) && !safe_mode;
+	ARG_UNUSED(work);
+	if (atomic_get(&connected_now) || !bt_is_ready()) {
+		atomic_clear(&idle_applied);
+		return;
+	}
+	if (atomic_get(&advertising)) {
+		if (advertising_slow == slow) {
+			return;
+		}
+		int err = bt_le_adv_stop();
+		if (err) {
+			atomic_clear(&idle_applied);
+			LOG_ERR("advertising mode change failed: %d", err);
+			return; /* Periodic pass retries; idle is not acknowledged. */
+		}
+		atomic_clear(&advertising);
+		atomic_clear(&idle_applied);
+	}
+	if (!atomic_get(&connected_now)) {
+		(void)start_adv(slow);
+	}
+}
+K_WORK_DEFINE(advertise_work, advertise_worker);
+
+void ble_peripheral_set_idle(bool idle)
+{
+	bool requested = IS_ENABLED(CONFIG_AQUATAP_LOW_POWER) && idle;
+	if (atomic_set(&idle_requested, requested) != requested) {
+		(void)k_work_submit(&advertise_work);
+	}
+}
+
+bool ble_peripheral_idle_ready(void)
+{
+	return atomic_get(&idle_applied) && !atomic_get(&connected_now);
 }
 
 /* ------------------------------------------------------------------------ */
@@ -323,9 +395,10 @@ static void connected(struct bt_conn *conn, uint8_t err)
 	}
 
 	/* The controller stopped advertising when it accepted the connection. */
-	advertising = false;
-	connected_now = true;
-	connected_once = true;
+	atomic_set(&connected_now, 1);
+	atomic_clear(&advertising);
+	atomic_clear(&idle_applied);
+	atomic_set(&connected_once, 1);
 	LOG_INF("connected: %s", bt_conn_dst_str(conn));
 
 #if defined(CONFIG_BT_MDS)
@@ -339,7 +412,8 @@ static void connected(struct bt_conn *conn, uint8_t err)
 
 static void disconnected(struct bt_conn *conn, uint8_t reason)
 {
-	connected_now = false;
+	atomic_clear(&connected_now);
+	atomic_clear(&idle_requested);
 	set_alert_led(false);
 	LOG_INF("disconnected, reason 0x%02x %s", reason, bt_hci_err_to_str(reason));
 }
@@ -347,7 +421,7 @@ static void disconnected(struct bt_conn *conn, uint8_t reason)
 static void recycled(void)
 {
 	/* The connection object is free again: become connectable. */
-	(void)start_adv();
+	(void)k_work_submit(&advertise_work);
 }
 
 static void security_changed(struct bt_conn *conn, bt_security_t level, enum bt_security_err err)
@@ -619,23 +693,23 @@ int ble_peripheral_init(bool in_safe_mode)
 	vnd_ind_attr = bt_gatt_find_by_uuid(vnd_svc.attrs, vnd_svc.attr_count, &vnd_enc_uuid.uuid);
 
 	/* A failed first start is retried from ble_peripheral_periodic(). */
-	(void)start_adv();
+	(void)k_work_submit(&advertise_work);
 	return 0;
 }
 
 bool ble_peripheral_is_ready(void)
 {
-	return adv_ready;
+	return atomic_get(&adv_ready);
 }
 
 bool ble_peripheral_connected_once(void)
 {
-	return connected_once;
+	return atomic_get(&connected_once);
 }
 
 bool ble_peripheral_is_connected(void)
 {
-	return connected_now;
+	return atomic_get(&connected_now);
 }
 
 void ble_peripheral_periodic(void)
@@ -645,11 +719,14 @@ void ble_peripheral_periodic(void)
 	}
 
 	/* Backstop for a failed restart from recycled(). */
-	if (!connected_now && !advertising) {
-		(void)start_adv();
+	if (!atomic_get(&connected_now)) {
+		/* Also retry a failed transition or an idle request changed while
+		 * the worker was running. Same-mode work performs no HCI calls.
+		 */
+		(void)k_work_submit(&advertise_work);
 	}
 
-	if (safe_mode) {
+	if (safe_mode || ble_peripheral_idle_ready()) {
 		return;
 	}
 

@@ -1,0 +1,16 @@
+{
+  "capture": "docs/evidence/power/2026-11-16-baseline-7.0.3/baseline.csv",
+  "start_s": 0,
+  "duration_s": 10.0,
+  "integrated_segments": 1000000,
+  "max_sample_gap_s": 1.000000000139778e-05,
+  "average_uA": 3373.0400932351745,
+  "peak_uA": 16596.572,
+  "minimum_uA": 431.863,
+  "charge_uAh": 9.369555814542151,
+  "average_mW": 16.86520046617587,
+  "energy_mWh": 0.04684777907271075,
+  "sha256": "eff1c02d62a877f6630469569b7760e033e614e9b00a55d97684d27939188f8d",
+  "analysis": "compare_power.py summarize_capture; requested 10 s window",
+  "sample_rate_hz": 100000
+}

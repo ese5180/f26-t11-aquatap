@@ -15,6 +15,29 @@ target_sources(app PRIVATE
   src/fw_policy.c
 )
 
+if(CONFIG_AQUATAP_IMU_DEMO)
+  target_sources(app PRIVATE src/imu_demo.c src/motion_policy.c)
+endif()
+
+if(CONFIG_AQUATAP_LOW_POWER)
+  target_sources(app PRIVATE src/power_policy.c)
+endif()
+
+if(CONFIG_AQUATAP_SWIM)
+  target_sources(app PRIVATE
+    src/swim.c
+    src/swim_gatt.c
+    src/swim_policy.c
+    src/swim_packets.c
+    src/sonar.c
+    src/haptic.c
+  )
+endif()
+
+if(CONFIG_AQUATAP_SWIM_IMU)
+  target_sources(app PRIVATE src/swim_imu.c src/swim_motion_policy.c)
+endif()
+
 if(CONFIG_AQUATAP_FOTA)
   target_sources(app PRIVATE src/fw_update.c)
   # img_mgmt.h pulls in MCUboot's bootutil/image.h and mcuboot_config.h.
@@ -25,4 +48,7 @@ if(CONFIG_AQUATAP_FLEET_DEMO)
   # memfault_metrics_heartbeat_config.def
   zephyr_include_directories(configuration)
   target_sources(app PRIVATE src/fleet.c)
+  if(CONFIG_AQUATAP_SWIM)
+    target_sources(app PRIVATE src/fleet_swim.c src/swim_telemetry.c)
+  endif()
 endif()

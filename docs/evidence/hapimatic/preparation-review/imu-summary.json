@@ -1,0 +1,23 @@
+{
+  "checks_passed": true,
+  "reports": {
+    "stationary": {
+      "gpio_passed": true,
+      "uart_passed": true,
+      "gpio_report": "stationary-gpio.json",
+      "uart_report": "stationary-uart.json"
+    },
+    "motion": {
+      "gpio_passed": true,
+      "uart_passed": true,
+      "gpio_report": "motion-gpio.json",
+      "uart_report": "motion-uart.json"
+    }
+  },
+  "hapimatic_session_verified": false,
+  "remaining": [
+    "Hapimatic session transcript",
+    "board ID and Active/Confirmed image state",
+    "PPK2 baseline/optimized measurements for checkoff 2"
+  ]
+}

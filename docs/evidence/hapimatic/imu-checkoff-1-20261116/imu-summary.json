@@ -1,0 +1,38 @@
+{
+  "checks_passed": true,
+  "reports": {
+    "stationary": {
+      "gpio_passed": true,
+      "uart_passed": true,
+      "gpio_report": "stationary-gpio.json",
+      "uart_report": "stationary-uart.json"
+    },
+    "motion": {
+      "gpio_passed": true,
+      "uart_passed": true,
+      "gpio_report": "motion-gpio.json",
+      "uart_report": "motion-uart.json"
+    }
+  },
+  "hapimatic_session_verified": true,
+  "remaining": [
+    "Measure baseline power on PPK2 before checkoff 2 low-power work",
+    "Save phone image-state screenshot if available"
+  ],
+  "physical_state": {
+    "board_id": "Seeed_XIAO_nRF52840_Sense",
+    "firmware_version": "7.0.3",
+    "phone_reported_slot0": [
+      "Active",
+      "Confirmed",
+      "Bootable"
+    ],
+    "image_state_screenshot_saved": false
+  },
+  "saleae_device_id": "1CB7D7380A28544A",
+  "hapimatic_session": {
+    "verified_in_live_server": true,
+    "session_id": "c57d547f-f6cd-43a4-a2ee-abb8cc6c2045",
+    "session_export_saved": false
+  }
+}

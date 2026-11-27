@@ -1,0 +1,49 @@
+{
+  "capture": "motion.csv",
+  "sha256": "063da412cd2eb0071abb20db6f781c095803e8bd0506751ed29a57538c832ca2",
+  "uart": "115200 baud, 8N1, non-inverted, LSB first; sampled at bit centers",
+  "decoded_bytes": 20918,
+  "framing_errors": 0,
+  "complete_sample_records": 504,
+  "configuration_reports": 5,
+  "startup_register_report": {
+    "whoami": 106,
+    "ctrl1": 72,
+    "ctrl2": 2,
+    "period_ms": 20,
+    "threshold_mg": 400,
+    "hold_ms": 250,
+    "cooldown_ms": 500
+  },
+  "accepted_triggers": 8,
+  "gpio_motion_rises": 8,
+  "max_delta_mg": 2134,
+  "axis_min_mg": [
+    27,
+    -2393,
+    -547
+  ],
+  "axis_max_mg": [
+    2119,
+    736,
+    1696
+  ],
+  "trigger_deltas_mg": [
+    515,
+    874,
+    1460,
+    1069,
+    437,
+    426,
+    432,
+    452
+  ],
+  "min_trigger_spacing_ms": 580,
+  "max_gpio_to_uart_line_ms": 0.09600000000009601,
+  "trailing_partial_line": false,
+  "policy_replay_errors": 0,
+  "capture_duration_s": 10.09664,
+  "passed": true,
+  "errors": [],
+  "scope": "Decoded firmware reports and GPIO agreement; not absolute sensor calibration, I2C waveforms, image confirmation or a Hapimatic session"
+}

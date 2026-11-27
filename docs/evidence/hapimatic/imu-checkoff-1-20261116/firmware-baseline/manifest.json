@@ -1,0 +1,75 @@
+{
+  "product": "AquaTap wearable (xiao_ble/nrf52840/sense)",
+  "imu_checkoff_profile": true,
+  "imu_settings": {
+    "period_ms": 20,
+    "threshold_mg": 400,
+    "hold_ms": 250,
+    "cooldown_ms": 500
+  },
+  "low_power_profile": false,
+  "idle_settings": null,
+  "version": "7.0.3",
+  "image_version": "7.0.3+0",
+  "variant": "ble",
+  "pairing": "encrypted (LESC Just Works)",
+  "built": "2026-11-16T07:31:08+00:00",
+  "signing_key": "C:\\Users\\jimde\\Documents\\Codex\\2026-11-14\\new-chat\\work\\aquatap-closed-loop\\aquatap_ble\\keys\\aquatap-signing.pem",
+  "signing_key_fingerprint": "3ca7f11c3ec1e915",
+  "mcuboot_size": 38032,
+  "application_size": 254164,
+  "signed_image_size": 254314,
+  "flash_layout": {
+    "mcuboot": "0x27000-0x37000",
+    "slot0": "0x37000-0xdc000",
+    "coredump": "0xdc000-0xec000",
+    "slot1_qspi": "0x0-0xa5000",
+    "scratch_qspi": "0xb5000-0xb6000"
+  },
+  "initial_install": "USB: 00-aquatap-7.0.3-usb-install.uf2 (MCUboot + application). Boards on the former 724 KiB slot layout must take this file; an application-only update across the layout change is never confirmed by the old bootloader.",
+  "files": {
+    "01-mcuboot.uf2": "41bf3aff43121e8a618514383c6f2ef997db2fcc1f1a90cf1fadd2d71614b8d9",
+    "02-aquatap-7.0.3-signed.uf2": "885add329210ab98d10530fcd4f4583fedc74650e3d3d88cc88a3d18f23eb0ac",
+    "00-aquatap-7.0.3-usb-install.uf2": "a915df89122bc34fec891d0b90b339894a49872564de401607bd1318d82fba65",
+    "aquatap-7.0.3.signed.bin": "4d63a42a3fb86c54de3131e7998cc86e0f120ee8bbb3752074c159dffdd144dc"
+  },
+  "configuration_evidence": {
+    "mcuboot": [
+      "CONFIG_BOOT_MAX_IMG_SECTORS_AUTO=y",
+      "CONFIG_BOOT_SIGNATURE_TYPE_ECDSA_P256=y",
+      "CONFIG_BOOT_SWAP_USING_SCRATCH=y",
+      "CONFIG_BOOT_VALIDATE_SLOT0=y",
+      "CONFIG_BOOT_WATCHDOG_FEED=y",
+      "CONFIG_MCUBOOT_DOWNGRADE_PREVENTION=y"
+    ],
+    "application": [
+      "CONFIG_AQUATAP_FOTA=y",
+      "CONFIG_BOOTLOADER_MCUBOOT=y",
+      "CONFIG_BT_BUF_ACL_RX_SIZE=251",
+      "CONFIG_BT_BUF_ACL_TX_SIZE=251",
+      "CONFIG_BT_CTLR_DATA_LENGTH_MAX=251",
+      "CONFIG_BT_IAS_SEC_ENC=y",
+      "CONFIG_BT_L2CAP_TX_MTU=247",
+      "CONFIG_BT_SMP_SC_PAIR_ONLY=y",
+      "CONFIG_HWINFO=y",
+      "CONFIG_MCUBOOT_BOOTLOADER_MODE_SWAP_SCRATCH=y",
+      "CONFIG_MCUBOOT_BOOTLOADER_NO_DOWNGRADE=y",
+      "CONFIG_MCUMGR_GRP_IMG_UPLOAD_CHECK_HOOK=y",
+      "CONFIG_MCUMGR_GRP_OS_RESET_HOOK=y",
+      "CONFIG_MCUMGR_TRANSPORT_BT_PERM_RW_ENCRYPT=y",
+      "CONFIG_WATCHDOG=y"
+    ],
+    "application_absent": [
+      "CONFIG_BT_IAS_SEC_NONE=y",
+      "CONFIG_MCUMGR_TRANSPORT_BT_PERM_RW=y",
+      "CONFIG_RESET_ON_FATAL_ERROR=y"
+    ],
+    "CONFIG_AQUATAP_WDT_TIMEOUT_MS": "10000",
+    "CONFIG_AQUATAP_ACCEPT_MIN_UPTIME_S": "30",
+    "CONFIG_AQUATAP_ACCEPT_DEADLINE_S": "600",
+    "CONFIG_AQUATAP_RESTART_LIMIT": "3",
+    "CONFIG_AQUATAP_HEALTHY_UPTIME_S": "600",
+    "CONFIG_BT_DEVICE_NAME": "AquaTap",
+    "CONFIG_MCUBOOT_UPDATE_FOOTER_SIZE": "0x7ec"
+  }
+}

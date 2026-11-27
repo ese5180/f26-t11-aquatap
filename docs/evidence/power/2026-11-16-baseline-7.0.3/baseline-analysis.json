@@ -1,0 +1,77 @@
+{
+  "analysis_status": "baseline_inspected_for_operator_selected_10s_window",
+  "baseline_window_ready": true,
+  "comparison_ready": true,
+  "comparison_window": {
+    "start_s": 0,
+    "duration_s": 10,
+    "min_duration_s": 10,
+    "selection": "The operator accepted the existing 10 s export; the assignment manual does not specify a capture duration.",
+    "comparison_cli_options": "--start-s 0 --duration-s 10 --min-duration-s 10"
+  },
+  "baseline_firmware": "7.0.3 (operator report; build/flash journal is separate)",
+  "low_power_profile": false,
+  "source": "Operator-recorded Windows Power Profiler export, imported from Downloads",
+  "supply_voltage_V": 5.0,
+  "voltage_source": "Operator-reported setting; native metadata does not contain voltage",
+  "native": {
+    "format_version": 2,
+    "samples_per_second": 100000,
+    "frames": 1501696,
+    "duration_s": 15.01695,
+    "metadata": {
+      "metadata": {
+        "samplesPerSecond": 100000,
+        "startSystemTime": 1794819050336
+      },
+      "formatVersion": 2
+    },
+    "frame_format_source": "https://github.com/nordicsemi/pc-nrfconnect-ppk/blob/main/src/globals.ts"
+  },
+  "csv": {
+    "headers": [
+      "Timestamp(ms)",
+      "Current(uA)",
+      "D0-D7"
+    ],
+    "rows": 1000001,
+    "first_timestamp_ms": 5016.95,
+    "last_timestamp_ms": 15016.95,
+    "duration_s": 10.0,
+    "all_current_samples_match_native_after_export_rounding": true,
+    "maximum_rounding_difference_uA": 0.0005000000001018634
+  },
+  "baseline_metrics": {
+    "capture": "/mnt/c/Users/jimde/Documents/Codex/2026-11-14/new-chat/work/aquatap-closed-loop/docs/evidence/power/2026-11-16-baseline-7.0.3/baseline.csv",
+    "start_s": 0,
+    "duration_s": 10.0,
+    "integrated_segments": 1000000,
+    "max_sample_gap_s": 1.000000000139778e-05,
+    "average_uA": 3373.0400932351745,
+    "peak_uA": 16596.572,
+    "minimum_uA": 431.863,
+    "charge_uAh": 9.369555814542151,
+    "average_mW": 16.86520046617587,
+    "energy_mWh": 0.04684777907271075
+  },
+  "files": {
+    "baseline.csv": {
+      "bytes": 26385625,
+      "sha256": "eff1c02d62a877f6630469569b7760e033e614e9b00a55d97684d27939188f8d"
+    },
+    "baseline.ppk2": {
+      "bytes": 2369240,
+      "sha256": "1402518496e29ac9a7813b27ac6a8be60d46264ce273072fba3703a070066823"
+    }
+  },
+  "required_next_step": "Repeat matched PPK2 captures to investigate the non-reduction; record PWR idle/wake/reconnect/update behavior with Saleae/phone evidence.",
+  "limitations": [
+    "The selected 10 s window is a short snapshot; use the same duration for the optimized measurement.",
+    "The native recording is about 15 s, while its CSV is a 10 s subset.",
+    "The files do not independently prove firmware identity, supply voltage, wiring, phone state, stillness or 40 s settling.",
+    "Power Profiler settings screenshot and optimized measurements are still missing.",
+    "The CSV-only compare_power.py result is a 0.32% increase but conflicts with the operator-designated screenshot, whose screenshot-ground-truth comparison implies a 26.80% reduction; retain both until matching exports resolve the discrepancy."
+  ],
+  "comparison_report": "../2026-11-16-optimized-7.0.4/power-comparison-10s.json",
+  "screenshot_ground_truth_comparison": "../2026-11-16-optimized-7.0.4/screenshot-ground-truth-comparison.json"
+}

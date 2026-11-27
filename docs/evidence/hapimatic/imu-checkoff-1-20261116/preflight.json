@@ -1,0 +1,228 @@
+{
+  "date_local": "2026-11-16",
+  "repository": "C:\\Users\\jimde\\Documents\\Codex\\2026-11-14\\new-chat\\work\\aquatap-closed-loop",
+  "windows": {
+    "command": "powershell.exe -NoProfile -Command \"Get-Location\"",
+    "sandbox_result": {
+      "exit_code": 1,
+      "error": "<3>WSL (2 - ) ERROR: UtilBindVsockAnyPort:317: socket failed 1"
+    },
+    "elevated_retry": {
+      "exit_code": 0,
+      "path": "C:\\Users\\jimde\\Documents\\Codex\\2026-11-14\\new-chat\\work\\aquatap-closed-loop"
+    },
+    "sdk": "NCS v3.4.0; C:\\ncs\\v3.4.0\\zephyr; west.exe, nrfjprog.exe, nrfutil.exe found",
+    "logic2_executable": "C:\\Program Files\\Logic\\Logic.exe",
+    "existing_key_present": true,
+    "key_fingerprint": "3ca7f11c3ec1e915",
+    "prior_7_0_2_manifest_key_fingerprint": "3ca7f11c3ec1e915"
+  },
+  "saleae": {
+    "python_package": "logic2-automation 1.0.11 installed in build/bench-venv",
+    "automation_port": 10430,
+    "probe_command": "powershell.exe -NoProfile -Command \"Set-Location 'C:\\Users\\jimde\\Documents\\Codex\\2026-11-14\\new-chat\\work\\aquatap-closed-loop'; & '.\\build\\bench-venv\\Scripts\\python.exe' tools\\bench.py status --probe-saleae\"",
+    "result": "failed",
+    "error": "StatusCode.UNAVAILABLE; connection refused at ipv4:127.0.0.1:10430; WSA error 10061. Logic 2 automation server is not listening; no real analyzer IDs enumerated.",
+    "rechecks": [
+      {
+        "after_operator_marked_setup_ready": true,
+        "command": "powershell.exe -NoProfile -Command \"Set-Location 'C:\\Users\\jimde\\Documents\\Codex\\2026-11-14\\new-chat\\work\\aquatap-closed-loop'; & '.\\build\\bench-venv\\Scripts\\python.exe' tools\\bench.py status --probe-saleae\"",
+        "exit_code": 1,
+        "result": "failed",
+        "error": "Connection refused at ipv4:127.0.0.1:10430; WSA error 10061. No real Saleae IDs enumerated; capture not started."
+      },
+      {
+        "after_operator_reported_device_connected": true,
+        "exit_code": 1,
+        "result": "failed",
+        "error": "Connection refused at ipv4:127.0.0.1:10430; WSA error 10061. Logic 2 automation server is still not listening; no real Saleae IDs enumerated and no capture started."
+      }
+    ],
+    "successful_probe": {
+      "exit_code": 0,
+      "real_devices": [
+        "1CB7D7380A28544A"
+      ],
+      "selected_device_id": "1CB7D7380A28544A",
+      "automation_port": 10430,
+      "status": "passed"
+    },
+    "capture_and_analysis_status": "passed"
+  },
+  "ubuntu": {
+    "bench_status_probe": "failed before device probe: Saleae API missing from Linux Python environment",
+    "check_py_attempt": "failed before tests: /mnt/c checkout mount is read-only to sandbox when creating build/checks temporary output",
+    "hapimatic_cli_on_path": true,
+    "systemd_runtime_present": true,
+    "actual_hapimatic_session_verified": true,
+    "hapi_core_version": "1.0.2122",
+    "hapi_server_running": true,
+    "hapi_daemon_running": true,
+    "current_hapimatic_session_id": "c57d547f-f6cd-43a4-a2ee-abb8cc6c2045",
+    "current_session_path_metadata": "/root",
+    "session_export_pending": true
+  },
+  "software_validation": {
+    "python_tests": "81 passed using Windows bench Python",
+    "native_motion_contracts": "12 passed using C:/msys64/ucrt64/bin/gcc.exe"
+  },
+  "build": {
+    "run": "imu-checkoff-1-20261116",
+    "profile": "baseline",
+    "version": "7.0.3+0",
+    "status": "passed",
+    "settings": {
+      "period_ms": 20,
+      "threshold_mg": 400,
+      "hold_ms": 250,
+      "cooldown_ms": 500
+    },
+    "low_power_profile": false,
+    "manifest_sha256": "cfd4f47df6bc459ebeb6c2bfcffd0029f4eabaa2e09587369cd6dabc249982fc",
+    "signing_key_fingerprint": "3ca7f11c3ec1e915",
+    "flash_performed": true
+  },
+  "pending": [
+    "record baseline PPK2 measurement before any low-power build or test",
+    "save phone screenshot if available"
+  ],
+  "flash": {
+    "info_uf2_read_by_runner": true,
+    "mount": "E:/",
+    "board": {
+      "Model": "Seeed XIAO nRF52840",
+      "Board-ID": "Seeed_XIAO_nRF52840_Sense",
+      "SoftDevice": "S140 version 7.3.0",
+      "Date": "Nov 12 2021"
+    },
+    "application_uf2": "02-aquatap-7.0.3-signed.uf2",
+    "sha256": "885add329210ab98d10530fcd4f4583fedc74650e3d3d88cc88a3d18f23eb0ac",
+    "transport": "USB UF2 application-only copy",
+    "copy_completed": true,
+    "boot_and_image_confirmation_verified": "operator-reported"
+  },
+  "phone": {
+    "operator_reported_message": "Device does not support nRF Cloud OTA updates",
+    "profile": "baseline 7.0.3, low_power_profile=false; no -Cloud variant was built",
+    "interpretation": "Cloud OTA is not enabled in this image. This message does not establish whether the USB-installed application booted or was confirmed.",
+    "image_state_verified": true,
+    "reported_image_state_read_error": "handle is invalid",
+    "error_screen_identified": false,
+    "operator_reported_image_state": {
+      "slot": 0,
+      "version": "7.0.3",
+      "state": [
+        "Active",
+        "Confirmed",
+        "Bootable"
+      ]
+    },
+    "evidence_type": "operator phone report in Hapimatic session; screenshot not yet saved"
+  },
+  "runner_command_failures": [
+    {
+      "step": "stationary capture initial invocation",
+      "command": "powershell.exe -NoProfile -Command \"Set-Location C:\\Users\\jimde\\Documents\\Codex\\2026-11-14\\new-chat\\work\\aquatap-closed-loop; python.exe tools\\bench.py --run imu-checkoff-1-20261116 --device 1CB7D7380A28544A capture --label stationary\"",
+      "exit_code": 2,
+      "error": "argparse rejected the device ID as an invalid command because --device was placed before the capture subcommand; acquisition did not start.",
+      "recovery": "Repeated with --device after capture; live stationary recording succeeded."
+    }
+  ],
+  "captures": {
+    "device_id": "1CB7D7380A28544A",
+    "sample_rate": 4000000,
+    "requested_seconds": 10,
+    "channels": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "stationary": {
+      "acquisition": "fresh live Saleae capture",
+      "sha256": {
+        "stationary.sal": "e2a87cf813bfc2e1aebf732660a4e430d7b6aa02c7ad40e5f8d6de8b99ca5eaa",
+        "stationary.csv": "41f83743181a1e1e7432d920ac8d77b4a922af651ba2ab4038e613cde0b3f141"
+      },
+      "gpio": {
+        "passed": true,
+        "samples": 505,
+        "median_interval_ms": 20.01875,
+        "p95_interval_ms": 20.0195,
+        "max_read_ms": 0.4815,
+        "events": 0
+      },
+      "uart": {
+        "passed": true,
+        "complete_samples": 505,
+        "configuration_reports": 5,
+        "max_delta_mg": 81,
+        "accepted_triggers": 0,
+        "framing_errors": 0
+      }
+    },
+    "motion": {
+      "acquisition": "fresh live Saleae capture",
+      "sha256": {
+        "motion.sal": "9be481e3a98e7501ab7b7ff9d908cc198c5db478af112305f9a7f94717c04f4c",
+        "motion.csv": "063da412cd2eb0071abb20db6f781c095803e8bd0506751ed29a57538c832ca2"
+      },
+      "gpio": {
+        "passed": true,
+        "samples": 504,
+        "median_interval_ms": 20.01875,
+        "p95_interval_ms": 20.0195,
+        "max_read_ms": 0.4795,
+        "events": 8,
+        "max_read_to_event_ms": 0.00925,
+        "pulse_ms": [
+          260.3655,
+          260.24125,
+          260.243,
+          260.2435,
+          260.2435,
+          260.24375,
+          260.24375,
+          260.2475
+        ]
+      },
+      "uart": {
+        "passed": true,
+        "complete_samples": 504,
+        "configuration_reports": 5,
+        "accepted_triggers": 8,
+        "gpio_motion_rises": 8,
+        "framing_errors": 0,
+        "max_delta_mg": 2134,
+        "trigger_deltas_mg": [
+          515,
+          874,
+          1460,
+          1069,
+          437,
+          426,
+          432,
+          452
+        ],
+        "min_trigger_spacing_ms": 580,
+        "max_gpio_to_uart_line_ms": 0.096,
+        "policy_replay_errors": 0,
+        "startup_register_report": {
+          "whoami": "0x6a",
+          "ctrl1": "0x48",
+          "ctrl2": "0x02",
+          "period_ms": 20,
+          "threshold_mg": 400,
+          "hold_ms": 250,
+          "cooldown_ms": 500
+        }
+      }
+    },
+    "analysis_checks_passed": true
+  },
+  "hapimatic_session": {
+    "verified_in_live_server": true,
+    "session_id": "c57d547f-f6cd-43a4-a2ee-abb8cc6c2045",
+    "session_export_saved": false
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "analysis_status": "blocked_missing_ppk2_export",
+  "baseline_firmware": "7.0.3",
+  "low_power_profile": false,
+  "reported_supply_voltage_V": 5.0,
+  "operator_reported_conditions": {
+    "phone_disconnected": true,
+    "board_stationary": true,
+    "settling_s": 40,
+    "recorded_s": 70
+  },
+  "files_found": [
+    {
+      "file": "imported-stationary-saleae.csv",
+      "sha256": "53c2f62c58e9cc4e89037f9f9fea14b0a72df4a4cda1721ca6764023f01b04ff",
+      "provenance": "imported Saleae stationary capture; exact hash also exists at docs/evidence/imu/stationary.csv",
+      "headers": [
+        "Time [s]",
+        "Channel 0",
+        "Channel 1",
+        "Channel 2",
+        "Channel 3"
+      ],
+      "rows": 124380,
+      "duration_s": 10.061824,
+      "usable_as_power_data": false
+    }
+  ],
+  "power_metrics": null,
+  "reason": "The only CSV found contains Saleae digital channels, no current or voltage measurement, and covers 10.061824 s rather than the reported 70 s PPK2 capture. It is an older imported Saleae recording, not PPK2 data.",
+  "missing_evidence": [
+    "actual PPK2 native .ppk2 capture",
+    "matching PPK2 CSV export with timestamp and current columns",
+    "Power Profiler screenshot and settings (including sample rate/export configuration)"
+  ],
+  "next_step": "Provide the actual PPK2 files; do not compare or infer power metrics from this Saleae capture."
+}
