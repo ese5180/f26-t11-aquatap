@@ -1,20 +1,20 @@
 """
-AquaTap underwater test enclosure: fully printed, no screws, snap-on cap.
+AquaTap underwater test pod: streamlined, fully printed, no screws.
+
+Layout (installed coordinates): the pod's long axis is +Z, which is also the swim
+direction. The sensor looks forward out of the nose (+Z). -Y is the head side
+(goggle strap channel), +Y faces out (logo).
 
 Parts (all printed):
-  Box ............ PETG/ASA. 60 mm cube cavity; the top of the walls is the "neck".
-  Cap ............ PETG/ASA. Plate + skirt that slides over the neck and clicks onto
-                   4 snap tabs; debossed logo on top.
-  Neck gasket .... TPU. Sits in a groove around the neck; a flexible lip seals
-                   radially against the inside of the cap skirt.
-  Sensor washer .. TPU. Seals the DFRobot SEN0599 / DYP-L08 sensor where it passes
-                   through the wall (M19x1.5 thread, 28 mm nuts).
+  Body ........... PETG. Tapered tail, flush straight section, neck at the front.
+                   Prints tail-down.
+  Nose cap ....... PETG. Tapered nose carrying the SEN0599 sensor; snaps over the
+                   neck on 4 tabs. Prints nose-down.
+  Neck gasket .... TPU. Radial lip seal against the inside of the cap skirt.
+  Sensor washer .. TPU. Seals the M19x1.5 bulkhead in the nose.
 
-Why a radial lip seal: a printed snap can't clamp a face gasket hard enough, but a
-radial seal is squeezed by geometry, not by clamp force. The snaps only have to keep
-the cap from lifting off, and external water pressure pushes the cap closed anyway.
-
-Goggle strap: thread the strap straight through the channel in the base.
+The cap is at the front, so forward motion and water pressure push it closed.
+Both sensor nuts are reachable inside the shallow cap.
 
 Usage:
     python3 aquatap_test_enclosure.py                  # placeholder logo
@@ -31,93 +31,104 @@ from PIL import Image, ImageDraw, ImageFont
 # --------------------------------------------------------------------------
 # Parameters (mm)
 # --------------------------------------------------------------------------
-CAV = 60.0          # internal cavity: CAV x CAV x CAV cube
-CAV_R = 4.0         # cavity vertical-edge radius
-WALL = 4.0          # side walls and floor
+# Cavity cross-section (XY) and neck
+CX, CY, CR = 28.0, 22.0, 10.0       # cavity half-widths + corner radius (56 x 44)
+WALL = 4.0
+NX, NY, NR = CX + WALL, CY + WALL, CR + WALL   # neck outer (64 x 52)
 
-# Goggle-strap mount: a plinth under the floor with a channel the strap threads
-# straight through (along Y, perpendicular to the sensor axis). Bottom face goes
-# against the head; the cap faces out, so it can be opened while worn.
-STRAP_W = 22.0      # channel width: fits single goggle straps up to ~20 mm
-STRAP_T = 3.2       # channel height: ~2 mm silicone strap + slide clearance
-SKIN = 1.8          # plinth skin between the channel and the head
-BASE = SKIN + STRAP_T
-
-H_BOX = BASE + WALL + CAV  # neck top (cap seats here)
-
-# Cap
-CLR = 0.3           # radial clearance, neck outer face -> skirt inner face
+# Snap cap skirt (flush with the body's straight section)
+CLR = 0.3
 SKIRT_T = 1.8
-SKIRT_BOT = H_BOX - 27.0   # skirt's lower edge (cap overlaps the top 27 mm of the box)
-CAP_T = 4.0         # cap plate thickness
+SX, SY, SR = NX + CLR + SKIRT_T, NY + CLR + SKIRT_T, NR + CLR + SKIRT_T  # 68.2 x 56.2
+HEAD_EXT = 3.0      # body's head-side (-Y) face sits this much proud of the cap: room for the strap channel
 
-# Snap tabs: one per side, cut free from the skirt by two slits. A bump on the
-# tab's inner face rides down the wall and clicks into a pocket.
+# Lengths along Z
+TAIL_L = 14.0       # boat-tail taper
+END_WALL = 4.0      # tail end wall
+H_N = 84.0          # neck top (cap seats here)
+SKIRT_L = 27.0
+SKIRT_BOT = H_N - SKIRT_L      # = where the body steps in to the neck
+NOSE_L = 20.0       # cap nose taper
+NOSE_WALL = 6.0     # bulkhead thickness at the sensor
+NOSE_D = 44.0       # flat nose face (washer + 28 mm nut sit on it)
+NOSE_IN_D = 34.0    # flat inner face for the inner nut
+TAIL_END = (24.0, 19.5, 10.0)   # tail end-face half-widths + radius
+
+# Snap tabs (on the cap skirt) and pockets (in the neck)
 TAB_W = 20.0
 SLIT_W = 1.2
-SLIT_TOP = H_BOX - 10.0   # slits stop below the seal zone so the lip always has skirt to seal on
-BUMP_H = 1.1        # bump height from skirt inner face -> 0.8 mm interference with the wall
-BUMP_Z = (H_BOX - 26.5, H_BOX - 22.5)      # bump base span (45-degree flanks)
+SLIT_TOP = H_N - 10.0          # slits stop below the seal (measured from the skirt's open end)
+BUMP_H = 1.1
+BUMP_Z = (H_N - 26.5, H_N - 22.5)
 POCKET_D = 1.0
-POCKET_Z = (H_BOX - 26.8, H_BOX - 22.2)    # pocket opening span at the wall face (45-degree flanks)
+POCKET_Z = (H_N - 26.8, H_N - 22.2)
 
-# Neck groove + TPU lip gasket (profile coords: u = outward from the wall face, z)
-G_D = 1.6           # groove depth into the wall
-G_Z0 = H_BOX - 7.5  # groove floor
-G_HB = 3.4          # groove height at its back face; top face is a 45-degree chamfer (printable)
-LIP_ROOT = (H_BOX - 4.0, H_BOX - 3.0)   # lip root z-span on the band's outer face
-LIP_U = 1.3         # lip reach beyond the wall face (skirt is at CLR -> 1.0 mm interference)
-LIP_DROP = 1.5      # lip slopes down-and-out (pressure from below pushes it onto the skirt)
+# Neck groove + TPU lip gasket (u = outward from the neck face)
+G_D = 1.6
+G_Z0 = H_N - 7.5
+G_HB = 3.4
+LIP_ROOT = (H_N - 4.0, H_N - 3.0)
+LIP_U = 1.3
+LIP_DROP = 1.5
+
+# Goggle strap channel in the head-side wall, running along X
+STRAP_W = 22.0      # along Z
+STRAP_T = 3.2       # along Y
+SKIN = 1.8
+STRAP_ZC = 35.0
 
 # Sensor: DFRobot SEN0599 (= DYP-L08), per DFRobot dimension drawing V1.0
-S_THREAD_D = 19.0   # M19x1.5
+S_THREAD_D = 19.0
 S_NOSE_D = 19.0
 S_NOSE_L = 11.2
 S_NUT_D = 28.0
 S_NUT_T = 5.0
 S_BODY_L = 34.0
 S_HOLE_D = 19.6
-S_Z = BASE + WALL + 16.0   # nut clears the floor and the skirt
-W_ID, W_OD, W_T = 17.8, 28.0, 2.0          # TPU washer (bore stretches over the thread)
+W_ID, W_OD, W_T = 17.8, 28.0, 2.0
 W_BEAD_R, W_BEAD_W0, W_BEAD_W1, W_BEAD_H = 11.6, 1.4, 0.7, 0.5
 
+# Logo, debossed on the outer (+Y) side
+LOGO_W, LOGO_H = 34.0, 30.0
+LOGO_DEPTH = 0.6
+LOGO_ZC = 35.0
 
-LOGO_W, LOGO_H = 56.0, 36.0
-LOGO_DEPTH = 0.6    # debossed (cap prints top-face-down on the bed)
+Z_NOSE = H_N + NOSE_L          # nose face
+Y_HEAD = -(SY + HEAD_EXT)      # head-side face of the body
+
 
 # --------------------------------------------------------------------------
-HALF_IN = CAV / 2
-A = HALF_IN + WALL          # wall outer half-width
-R_OUT = CAV_R + WALL        # wall outer corner radius
-SK_IN = A + CLR             # skirt inner half-width
-SK_OUT = SK_IN + SKIRT_T
+def rrect(hx, hy, r):
+    return cq.Workplane("XY").sketch().rect(2 * hx, 2 * hy).vertices().fillet(r).finalize()
 
 
-def rrect(half, r):
-    return cq.Workplane("XY").sketch().rect(2 * half, 2 * half).vertices().fillet(r).finalize()
+def rr_wire(hx, hy, r, z, cy=0.0):
+    return rrect(hx, hy, r).extrude(0.01).translate((0, cy, z)).faces("<Z").val().outerWire()
 
 
-def rr_wire(half, r, z):
-    return rrect(half, r).extrude(0.01).translate((0, 0, z)).faces("<Z").val().outerWire()
+def rr_prism(hx, hy, r, z0, h, cy=0.0):
+    return rrect(hx, hy, r).extrude(h).translate((0, cy, z0))
 
 
-def rr_prism(half, r, z0, h):
-    return rrect(half, r).extrude(h).translate((0, 0, z0))
+def loft(w0, w1):
+    return cq.Workplane().add(cq.Solid.makeLoft([w0, w1]))
+
+
+def body_section():
+    """Body straight section: flush with the cap skirt, extended HEAD_EXT on -Y."""
+    return SX, SY + HEAD_EXT / 2, SR, -HEAD_EXT / 2
 
 
 def sweep_profile(pts_uz):
-    """Sweep a closed (u, z) profile around the wall's outer rounded-square path.
-    u is measured outward from the wall face (u=0), so u<0 cuts into the wall."""
-    a, r = A, R_OUT
-    path = (cq.Workplane("XY").moveTo(0, -a).lineTo(a - r, -a)
-            .radiusArc((a, -a + r), -r).lineTo(a, a - r)
-            .radiusArc((a - r, a), -r).lineTo(-a + r, a)
-            .radiusArc((-a, a - r), -r).lineTo(-a, -a + r)
-            .radiusArc((-a + r, -a), -r).close()).wire().val()
-    # profile lies in the x=0 plane at the path start (0, -a); outward = -Y
-    wire = cq.Wire.makePolygon([cq.Vector(0, -a - u, z) for u, z in pts_uz], close=True)
-    solid = cq.Solid.sweep(wire, [], path, makeSolid=True, transitionMode="right")
-    return cq.Workplane().add(solid)
+    """Sweep a closed (u, z) profile around the neck's outer rounded-rect path."""
+    hx, hy, r = NX, NY, NR
+    path = (cq.Workplane("XY").moveTo(0, -hy).lineTo(hx - r, -hy)
+            .radiusArc((hx, -hy + r), -r).lineTo(hx, hy - r)
+            .radiusArc((hx - r, hy), -r).lineTo(-hx + r, hy)
+            .radiusArc((-hx, hy - r), -r).lineTo(-hx, -hy + r)
+            .radiusArc((-hx + r, -hy), -r).close()).wire().val()
+    wire = cq.Wire.makePolygon([cq.Vector(0, -hy - u, z) for u, z in pts_uz], close=True)
+    return cq.Workplane().add(cq.Solid.sweep(wire, [], path, makeSolid=True, transitionMode="right"))
 
 
 def groove_profile():
@@ -127,76 +138,87 @@ def groove_profile():
 
 def gasket_profile():
     zt = G_Z0 + G_HB
-    band_top_back = zt - 0.2
-    band_top_out = zt + G_D - 0.2
     l0, l1 = LIP_ROOT
     return [(-G_D, G_Z0), (0.0, G_Z0), (0.0, l0), (LIP_U, l0 - LIP_DROP),
-            (LIP_U, l1 - LIP_DROP), (0.0, l1), (0.0, band_top_out), (-G_D, band_top_back)]
+            (LIP_U, l1 - LIP_DROP), (0.0, l1), (0.0, zt + G_D - 0.2), (-G_D, zt - 0.2)]
 
 
-def build_box():
-    box = rr_prism(A, R_OUT, 0, H_BOX)
-    box = box.faces("<Z").edges().chamfer(1.5)       # softer edge against the head
-    box = box.faces(">Z").edges().chamfer(0.8)       # lead-in for the skirt and bumps
-    box = box.cut(rr_prism(HALF_IN, CAV_R, BASE + WALL, CAV + 1))
+def face_prism(face_dist, prof_uz, length, ang):
+    """Prism with (u, z) profile on the -Y face at distance face_dist, then rotated to `ang`."""
+    p = (cq.Workplane("YZ", origin=(-length / 2, 0, 0))
+         .polyline([(-(face_dist + u), z) for u, z in prof_uz]).close().extrude(length))
+    return p.rotate((0, 0, 0), (0, 0, 1), ang)
+
+
+FACES = [(NY, 0), (NY, 180), (NX, 90), (NX, -90)]   # (neck half-width to that face, rotation)
+
+
+def build_body(logo_mask=None):
+    ex, ey, er = TAIL_END
+    bx, by, br, bcy = body_section()
+    tail = loft(rr_wire(ex, ey, er, 0, bcy), rr_wire(bx, by, br, TAIL_L, bcy))
+    straight = rr_prism(bx, by, br, TAIL_L, SKIRT_BOT - TAIL_L, bcy)
+    neck = rr_prism(NX, NY, NR, SKIRT_BOT, H_N - SKIRT_BOT)
+    body = tail.union(straight).union(neck)
+    body = body.faces("<Z").edges().chamfer(1.0)
+    # cavity: tapered at the tail, straight to the open neck
+    cav = loft(rr_wire(ex - 7, ey - 7, er - 4, END_WALL, bcy * 0), rr_wire(CX, CY, CR, TAIL_L + 2))
+    cav = cav.union(rr_prism(CX, CY, CR, TAIL_L + 2, H_N - TAIL_L - 1))
+    body = body.cut(cav)
     # neck groove
-    box = box.cut(sweep_profile(groove_profile()))
-    # snap pockets, one centered on each face
-    for ang in (0, 90, 180, 270):
-        z0, z1 = POCKET_Z
-        prof = [(0.5, z0 - 0.5), (0.0, z0), (-POCKET_D, z0 + POCKET_D),
-                (-POCKET_D, z1 - POCKET_D), (0.0, z1), (0.5, z1 + 0.5)]
-        p = (cq.Workplane("YZ", origin=(-TAB_W / 2 + 1, 0, 0))
-             .polyline([(-(A + u), z) for u, z in prof]).close().extrude(TAB_W - 2))
-        # Workplane("YZ") local x = global Y -> we built the profile on the -Y face
-        box = box.cut(p.rotate((0, 0, 0), (0, 0, 1), ang))
-    # goggle-strap channel through the plinth, along Y
-    ch = cq.Workplane("XY").box(STRAP_W, 2 * A + 2, STRAP_T, centered=(True, True, False)) \
-        .translate((0, 0, SKIN))
-    box = box.cut(ch)
-    # flared mouths so the strap edge isn't cut by a sharp corner
-    for sy in (-1, 1):
-        flare = cq.Solid.makeLoft([
-            cq.Wire.makePolygon([cq.Vector(x, sy * (A - 1.5), z) for x, z in
-                                 [(-STRAP_W / 2, SKIN), (STRAP_W / 2, SKIN),
-                                  (STRAP_W / 2, SKIN + STRAP_T), (-STRAP_W / 2, SKIN + STRAP_T)]], close=True),
-            cq.Wire.makePolygon([cq.Vector(x, sy * (A + 0.01), z) for x, z in
-                                 [(-STRAP_W / 2 - 1.2, SKIN - 0.9), (STRAP_W / 2 + 1.2, SKIN - 0.9),
-                                  (STRAP_W / 2 + 1.2, SKIN + STRAP_T + 0.9),
-                                  (-STRAP_W / 2 - 1.2, SKIN + STRAP_T + 0.9)]], close=True)], ruled=True)
-        box = box.cut(cq.Workplane().add(flare))
-    # sensor bulkhead hole on +X
-    box = box.cut(cq.Workplane("YZ").workplane(offset=HALF_IN - 1).center(0, S_Z)
-                  .circle(S_HOLE_D / 2).extrude(WALL + 2))
-    return box
+    body = body.cut(sweep_profile(groove_profile()))
+    # snap pockets
+    z0, z1 = POCKET_Z
+    prof = [(0.5, z0 - 0.5), (0.0, z0), (-POCKET_D, z0 + POCKET_D),
+            (-POCKET_D, z1 - POCKET_D), (0.0, z1), (0.5, z1 + 0.5)]
+    for d, ang in FACES:
+        body = body.cut(face_prism(d, prof, TAB_W - 2, ang))
+    # goggle strap channel through the head-side wall, along X
+    y0 = Y_HEAD + SKIN
+    ch = (cq.Workplane("XY").box(2 * SX + 10, STRAP_T, STRAP_W)
+          .translate((0, y0 + STRAP_T / 2, STRAP_ZC)))
+    body = body.cut(ch)
+    # logo, debossed on the +Y face
+    if logo_mask is not None:
+        lg = logo_solid(logo_mask, 0, LOGO_DEPTH + 0.5).val()
+        # logo x -> -X (reads level when the wearer is upright), logo y -> +Z (letter tops
+        # toward the nose/crown), extrusion -> +Y (out of the side face)
+        m = cq.Matrix([[-1, 0, 0, 0], [0, 0, 1, SY - LOGO_DEPTH], [0, 1, 0, LOGO_ZC], [0, 0, 0, 1]])
+        body = body.cut(cq.Workplane().add(lg.transformGeometry(m)))
+    return body
 
 
 def build_cap():
-    z_top = H_BOX + CAP_T
-    cap = rr_prism(SK_OUT, R_OUT + CLR + SKIRT_T, SKIRT_BOT, z_top - SKIRT_BOT)
-    cap = cap.faces(">Z").edges().fillet(1.2)
-    cap = cap.cut(rr_prism(SK_IN, R_OUT + CLR, SKIRT_BOT - 1, H_BOX - SKIRT_BOT + 1))
-    # lead-in chamfer on the skirt's inner lower edge
-    lead = cq.Solid.makeLoft([rr_wire(SK_IN + 0.8, R_OUT + CLR + 0.8, SKIRT_BOT - 0.01),
-                              rr_wire(SK_IN, R_OUT + CLR, SKIRT_BOT + 0.8)])
-    cap = cap.cut(cq.Workplane().add(lead))
-    for ang in (0, 90, 180, 270):
-        # slits on either side of the tab
+    # outer: skirt + nose taper
+    skirt = rr_prism(SX, SY, SR, SKIRT_BOT, SKIRT_L)
+    r_n = NOSE_D / 2
+    nose = loft(rr_wire(SX, SY, SR, H_N), rr_wire(r_n, r_n, r_n - 1.0, Z_NOSE))
+    cap = skirt.union(nose)
+    cap = cap.faces(">Z").edges().chamfer(1.0)
+    # inside: skirt bore over the neck, then a tapered hollow up to the bulkhead
+    cap = cap.cut(rr_prism(NX + CLR, NY + CLR, NR + CLR, SKIRT_BOT - 1, SKIRT_L + 1))
+    ri = NOSE_IN_D / 2
+    cap = cap.cut(loft(rr_wire(CX, CY, CR, H_N - 0.01), rr_wire(ri, ri, ri - 1.0, Z_NOSE - NOSE_WALL)))
+    # lead-in chamfer on the skirt mouth
+    cap = cap.cut(loft(rr_wire(NX + CLR + 0.8, NY + CLR + 0.8, NR + CLR + 0.8, SKIRT_BOT - 0.01),
+                       rr_wire(NX + CLR, NY + CLR, NR + CLR, SKIRT_BOT + 0.8)))
+    # sensor bulkhead hole
+    cap = cap.cut(cq.Workplane("XY").circle(S_HOLE_D / 2).extrude(NOSE_WALL + 2)
+                  .translate((0, 0, Z_NOSE - NOSE_WALL - 1)))
+    # snap tabs: slits + bumps
+    z0, z1 = BUMP_Z
+    bprof = [(0.4, z0), (0.0, z0), (-BUMP_H, z0 + BUMP_H), (-BUMP_H, z1 - BUMP_H), (0.0, z1), (0.4, z1)]
+    for d, ang in FACES:
+        sk_in = d + CLR
         for sx in (-1, 1):
             s = (cq.Workplane("XY").box(SLIT_W, SKIRT_T + 2, SLIT_TOP - SKIRT_BOT + 1, centered=(True, True, False))
-                 .translate((sx * (TAB_W / 2 + SLIT_W / 2), -(SK_IN + SKIRT_T / 2), SKIRT_BOT - 1)))
+                 .translate((sx * (TAB_W / 2 + SLIT_W / 2), -(sk_in + SKIRT_T / 2), SKIRT_BOT - 1)))
             cap = cap.cut(s.rotate((0, 0, 0), (0, 0, 1), ang))
-        # bump on the tab's inner face
-        z0, z1 = BUMP_Z
-        prof = [(0.4, z0), (0.0, z0), (-BUMP_H, z0 + BUMP_H), (-BUMP_H, z1 - BUMP_H), (0.0, z1), (0.4, z1)]
-        b = (cq.Workplane("YZ", origin=(-TAB_W / 2 + 1.5, 0, 0))
-             .polyline([(-(SK_IN + u), z) for u, z in prof]).close().extrude(TAB_W - 3))
-        cap = cap.union(b.rotate((0, 0, 0), (0, 0, 1), ang))
+        cap = cap.union(face_prism(sk_in, bprof, TAB_W - 3, ang))
     return cap
 
 
 def build_gasket():
-    """Neck gasket (TPU) in its installed position."""
     return sweep_profile(gasket_profile())
 
 
@@ -210,9 +232,6 @@ def build_washer():
     return w.union(prof)
 
 
-# --------------------------------------------------------------------------
-# Logo: raster trace -> extruded polygons
-# --------------------------------------------------------------------------
 def load_logo_mask(path):
     if path.lower().endswith(".svg"):
         import cairosvg
@@ -288,72 +307,59 @@ def logo_solid(mask, z0, height):
     return solid
 
 
-def build_cap_with_logo(logo_path=None):
-    cap = build_cap()
-    mask = load_logo_mask(logo_path) if logo_path else placeholder_mask()
-    z_top = H_BOX + CAP_T
-    return cap.cut(logo_solid(mask, z_top - LOGO_DEPTH, LOGO_DEPTH + 0.5))
 
-
-# --------------------------------------------------------------------------
-# Dummy sensor (fit check only)
-# --------------------------------------------------------------------------
 def build_sensor():
-    x_nut = A + W_T
-    x_face = x_nut + S_NUT_T + S_NOSE_L
-    x_rear = x_face - S_BODY_L
-    yz = lambda off: cq.Workplane("YZ").workplane(offset=off).center(0, S_Z)
-    nose = yz(x_face - S_NOSE_L).circle(S_NOSE_D / 2).extrude(S_NOSE_L)
-    thread = yz(x_rear).circle(S_THREAD_D / 2 - 0.05).extrude(S_BODY_L - S_NOSE_L)
-    hexnut = lambda x0: yz(x0).polygon(6, S_NUT_D).extrude(S_NUT_T).cut(
-        yz(x0).circle(S_THREAD_D / 2).extrude(S_NUT_T))
-    washer = yz(A).circle(W_OD / 2).circle(S_THREAD_D / 2).extrude(W_T)
-    cable = yz(x_rear - 25).circle(2.0).extrude(25)
-    return nose.union(thread), hexnut(x_nut), hexnut(HALF_IN - S_NUT_T), cable, washer, x_face, x_rear
+    """Dummy sensor pointing +Z out of the nose; washer compressed to W_T."""
+    z_nut = Z_NOSE + W_T
+    z_face = z_nut + S_NUT_T + S_NOSE_L
+    z_rear = z_face - S_BODY_L
+    cyl = lambda z0, d, h: cq.Workplane("XY").circle(d / 2).extrude(h).translate((0, 0, z0))
+    nut = lambda z0: cyl(z0, S_NUT_D, S_NUT_T).cut(cyl(z0, S_THREAD_D, S_NUT_T))
+    sensor = cyl(z_face - S_NOSE_L, S_NOSE_D, S_NOSE_L).union(
+        cyl(z_rear, S_THREAD_D - 0.1, S_BODY_L - S_NOSE_L))
+    washer = cyl(Z_NOSE, W_OD, W_T).cut(cyl(Z_NOSE, S_THREAD_D, W_T))
+    cable = cyl(z_rear - 30, 4.0, 30)
+    z_in = Z_NOSE - NOSE_WALL - S_NUT_T
+    return sensor, nut(z_nut), nut(z_in), cable, washer, z_face, z_rear, z_in
 
 
 def main():
     logo_path = sys.argv[1] if len(sys.argv) > 1 else None
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
     os.makedirs(out, exist_ok=True)
+    mask = load_logo_mask(logo_path) if logo_path else placeholder_mask()
 
-    box = build_box()
-    cap = build_cap_with_logo(logo_path)
+    body = build_body(mask)
+    cap = build_cap()
     gasket = build_gasket()
     washer = build_washer()
 
-    # print orientations
-    z_top = H_BOX + CAP_T
-    cap_print = cap.rotate((0, 0, 0), (1, 0, 0), 180).translate((0, 0, z_top))       # top face on bed
-    gasket_print = gasket.rotate((0, 0, 0), (1, 0, 0), 180)                          # lip flares up-out
-    bb = gasket_print.val().BoundingBox()
-    gasket_print = gasket_print.translate((0, 0, -bb.zmin))
+    def flip_to_bed(wp):
+        f = wp.rotate((0, 0, 0), (1, 0, 0), 180)
+        return f.translate((0, 0, -f.val().BoundingBox().zmin))
 
-    parts = {"AquaTap_TestBox": (box, box),
-             "AquaTap_TestCap": (cap, cap_print),
-             "AquaTap_NeckGasket_TPU": (gasket, gasket_print),
+    parts = {"AquaTap_Pod_Body": (body, body),                       # tail-down
+             "AquaTap_Pod_NoseCap": (cap, flip_to_bed(cap)),         # nose-down
+             "AquaTap_NeckGasket_TPU": (gasket, flip_to_bed(gasket)),  # lip flares up-out
              "AquaTap_SensorWasher_TPU": (washer, washer)}
     for name, (inst, prn) in parts.items():
         cq.exporters.export(inst, f"{out}/{name}.step")
         cq.exporters.export(prn, f"{out}/{name}.stl", tolerance=0.02, angularTolerance=0.1)
 
-    sensor, nut_o, nut_i, cable, washer_inst, x_face, x_rear = build_sensor()
-    assy = (cq.Assembly(name="AquaTap_TestEnclosure")
-            .add(box, name="box", color=cq.Color(0.15, 0.45, 0.75, 1))
-            .add(cap, name="cap", color=cq.Color(0.85, 0.88, 0.92, 1))
+    sensor, nut_o, nut_i, cable, washer_inst, z_face, z_rear, z_in = build_sensor()
+    assy = (cq.Assembly(name="AquaTap_TestPod")
+            .add(body, name="body", color=cq.Color(0.15, 0.45, 0.75, 1))
+            .add(cap, name="nose_cap", color=cq.Color(0.85, 0.88, 0.92, 1))
             .add(gasket, name="neck_gasket_TPU", color=cq.Color(0.1, 0.1, 0.1, 1))
             .add(washer_inst, name="sensor_washer_TPU", color=cq.Color(0.1, 0.1, 0.1, 1))
             .add(sensor, name="SEN0599_body", color=cq.Color(0.55, 0.55, 0.55, 1))
             .add(nut_o, name="SEN0599_outer_nut", color=cq.Color(0.3, 0.3, 0.3, 1))
             .add(nut_i, name="SEN0599_inner_nut", color=cq.Color(0.3, 0.3, 0.3, 1))
             .add(cable, name="SEN0599_cable", color=cq.Color(0.05, 0.05, 0.05, 1)))
-    assy.save(f"{out}/AquaTap_TestEnclosure_assembly.step")
+    assy.save(f"{out}/AquaTap_TestPod_assembly.step")
 
-    print(f"Box: {2*A:.1f} x {2*A:.1f} x {H_BOX:.1f} mm; cap outer {2*SK_OUT:.1f} mm square, "
-          f"total height {z_top:.1f} mm")
-    print(f"Cavity: {CAV} mm cube")
-    print(f"Lip interference with skirt: {LIP_U - CLR:.2f} mm; tab bump interference: {BUMP_H - CLR:.2f} mm")
-    print(f"Thread behind inner nut: {HALF_IN - S_NUT_T - x_rear:.1f} mm")
+    print(f"Pod: {2*SX:.1f} wide x {SY + SY + HEAD_EXT:.1f} deep, {Z_NOSE:.0f} long (+{z_face - Z_NOSE:.1f} sensor)")
+    print(f"Thread behind inner nut: {z_in - z_rear:.1f} mm")
     for n, (p, _) in parts.items():
         print(f"  {n}: {p.val().Volume()/1000:.2f} cm3")
 

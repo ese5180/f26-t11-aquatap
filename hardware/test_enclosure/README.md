@@ -1,57 +1,58 @@
-# AquaTap underwater test enclosure (snap-on, no screws)
+# AquaTap underwater test pod
 
-A sealed box for pool-testing the AquaTap electronics, with the SEN0599 / DYP-L08 underwater ultrasonic sensor mounted through one wall. **Every part is printed, and there is no hardware.** The cap pushes on and clicks shut.
+A streamlined, sealed pod for pool-testing the AquaTap electronics on a goggle strap, with the SEN0599 / DYP-L08 underwater ultrasonic sensor looking out of the nose. **Every part is printed, and there is no hardware.**
+
+![section](out/pod_section.png)
 
 | Part | Material | STL (already print-oriented) |
 |---|---|---|
-| Box | PETG or ASA | `out/AquaTap_TestBox.stl` |
-| Cap (debossed logo) | PETG or ASA | `out/AquaTap_TestCap.stl` (top face down) |
-| Neck gasket | TPU | `out/AquaTap_NeckGasket_TPU.stl` (lip up) |
-| Sensor washer | TPU | `out/AquaTap_SensorWasher_TPU.stl` (bead up) |
+| Body | PETG | `out/AquaTap_Pod_Body.stl` (tail down) |
+| Nose cap | PETG | `out/AquaTap_Pod_NoseCap.stl` (nose down) |
+| Neck gasket | TPU 95A | `out/AquaTap_NeckGasket_TPU.stl` (lip up) |
+| Sensor washer | TPU 95A | `out/AquaTap_SensorWasher_TPU.stl` (bead up) |
 
-The STEP files are in the installed position. `AquaTap_TestEnclosure_assembly.step` is the fit-check assembly with a dummy sensor.
-
-## How it seals
-- **Radial lip seal:** the TPU gasket sits in a groove around the top of the box walls (the "neck"). Its lip overlaps the inside of the cap skirt by 1.0 mm. The squeeze comes from geometry, not clamp force, so the snaps only have to keep the cap on. Water pressure pushes the lip harder onto the skirt and pushes the cap closed.
-- **Snap tabs:** there are four, one per side. A bump on each tab rides down the wall and clicks into a 1 mm pocket. The tabs flex 0.8 mm going on, about 20 MPa peak stress in PETG, under half of yield.
-- **Seal path:** the slits that free the tabs stop below the seal, so the lip always seals against solid skirt.
+The STEP files are in the installed position. `AquaTap_TestPod_assembly.step` is the fit-check assembly with a dummy sensor.
 
 | | |
 |---|---|
-| Internal cavity | 60 × 60 × 60 mm, fully open (about 215 mL) |
-| Outside | 68 mm box, 72 mm cap, 73 mm tall overall |
-| Strap mount | 22 × 3.2 mm channel through the base, for goggle straps up to about 20 mm wide |
-| Buoyancy | about +135 g of lift in PETG before electronics |
+| Outside | 104 mm long (+18 mm sensor) × 68 mm wide × 59 mm off the head |
+| Interior | about 200 mL: a 56 × 44 mm section, 68 mm straight run, plus the tapered tail and nose |
+| Access | full 56 × 44 mm opening at the front when the cap is off |
+| Buoyancy | about +120 g of lift in PETG before electronics |
 
-## Goggle strap
-Thread the goggle strap straight through the channel in the base. The base goes against the head, the cap faces out (so it opens while worn), and the strap runs perpendicular to the sensor.
+## Layout
+- **Axis:** the long axis is the swim direction. The sensor looks forward out of the nose, the head side has the strap channel, and the outer side carries the logo.
+- **Body:** tapered boat-tail, a straight section flush with the cap, and a neck at the front that the cap snaps over.
+- **Nose cap:**
+  - It carries the sensor, and both sensor nuts are reachable inside the shallow cap.
+  - It sits at the front, so swimming and water pressure push it closed.
+  - Seal and snaps: a TPU lip gasket on the neck seals radially against the cap skirt (1.0 mm interference). Four snap tabs click into pockets in the neck (0.8 mm flex, about 20 MPa peak).
+- **Strap:** a 22 × 3.2 mm channel through the head-side wall, crosswise to the swim direction. It takes goggle straps up to about 20 mm wide.
 
-Worn on the side strap, rotate the box along the strap until the sensor points toward the crown of the head. That's the swimming direction, toward the wall.
-
-The silicone strap's friction holds the box in place. If your strap is narrower than about 15 mm and the box slides, wrap a turn of tape around the strap at each side of the box.
+## Wearing
+Thread the strap through the channel. Worn on the side strap, the nose should point toward the crown of the head, which is the swim direction (toward the wall). If a narrow strap lets it slide, wrap tape around the strap at each side of the pod.
 
 ## Printing
-
-### Box and cap (PETG or ASA)
-- Use 100% infill, or 6+ walls with 5+ top and bottom layers. Raise the extrusion multiplier about 3%.
-- **Box:** print it opening-up with no supports. The groove and pockets have 45° top faces, and the strap channel's roof is a 22 mm bridge.
-- **Cap:** print it top-face-down, as exported. The skirt, slits and bumps need no supports.
-- **Optional two-tone logo:** pause at 0.6 mm and swap filament. The recessed logo then shows in the second color.
-
-### Gaskets (TPU, 95A or 85A)
-- Print them as exported, lip/bead up, with 100% **concentric** infill and top/bottom. That way every extrusion line runs around the loop and none crosses from wet side to dry side.
-- **Settings:** 0.2 mm layers, about 20 mm/s, extrusion multiplier about 105%.
+- **PETG settings:** 100% infill (or 6+ walls and 5+ top/bottom layers), about 245–250 °C, 30–50% fan, extrusion multiplier about 103%.
+- **Body:** print it tail-down with no supports. The tapers are 45° or steeper, the groove and pockets have 45° flanks, and the strap-channel roof is a 3.2 mm bridge. It's 84 mm tall, so use a brim.
+- **Nose cap:** print it nose-down with no supports.
+- **TPU:**
+  - Use 100% **concentric** infill and top/bottom, so no extrusion line crosses the seal.
+  - Print walls at about 20–30 mm/s with an extrusion multiplier around 105%, and don't run it at HF speeds.
 
 ## Assembly
-1. **Sensor:** push the TPU washer over the M19 thread with the bead facing the box. Thread the outer nut to the nose shoulder, pass the sensor through from outside, and spin the inner nut on from inside. Tighten until the washer is visibly squeezed.
-2. **Neck gasket:** stretch it over the top of the box (about 4% stretch) and seat it in the groove, lip pointing **down**. Wipe on a little silicone grease if you have it.
-3. **Cap:** line it up square and press straight down until all four tabs click and the cap sits on the neck top.
-4. **To open:** pull the cap straight up. The tabs ramp out of their pockets, and the 2 mm cap overhang is your finger grip.
+1. **Sensor into the cap:**
+   - Thread the outer nut on from the cable end to the nose shoulder, then slide the TPU washer on behind it with the bead toward the cap.
+   - Feed the cable and thread through the nose hole from outside.
+   - Spin the inner nut on from inside the cap and tighten until the washer is visibly squeezed.
+2. **Gasket:** stretch the neck gasket over the neck and seat it in the groove, lip pointing back (away from the opening).
+3. **Electronics:** slide them into the body and coil the sensor cable in.
+4. **Cap:** press it straight on until all four tabs click. To open, pull it straight off.
 
 ## Before it goes in the pool
 - **Ballast:** for tests off the head, add 150–200 g of steel washers or sinkers inside, or loop a dive weight through the strap channel.
-- **Leak test:** close it with a folded paper towel inside and hold it about 1 m deep for 15 minutes. If it weeps, check the gasket first: a gap between extrusion lines, or a non-concentric layer, is the usual culprit.
+- **Leak test:** close it with a folded paper towel inside and hold it about 1 m deep for 15 minutes.
 
 ## Source
-- `aquatap_test_enclosure.py` is the parametric CadQuery model. Run `python3 aquatap_test_enclosure.py logo.svg` (or `.png`) to put the real logo on the cap.
-- `render.py` and `section.py` regenerate the preview images.
+- `aquatap_test_enclosure.py` is the parametric CadQuery model; the cavity, lengths, strap and seal are all parameters at the top. Run `python3 aquatap_test_enclosure.py logo.svg` (or `.png`) to put the real logo on.
+- `render.py` and `section.py` regenerate the images.

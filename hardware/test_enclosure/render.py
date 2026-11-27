@@ -1,7 +1,8 @@
-"""Preview renders for the AquaTap snap-fit test enclosure (pyvista, offscreen)."""
+"""Preview renders for the AquaTap streamlined test pod (pyvista, offscreen)."""
 import os, sys, importlib.util
 import numpy as np
 import pyvista as pv
+import cadquery as cq
 from PIL import Image
 
 pv.OFF_SCREEN = True
@@ -20,23 +21,25 @@ def mesh(wp, tol=0.04):
     return pv.PolyData(v, faces).compute_normals(split_vertices=True, feature_angle=35)
 
 
-box = e.build_box()
-cap = e.build_cap_with_logo(logo_path)
+mask = e.load_logo_mask(logo_path) if logo_path else e.placeholder_mask()
+body = e.build_body(mask)
+cap = e.build_cap()
 gasket = e.build_gasket()
-# two-tone preview: recess floor in the second color (filament swap at 0.6 mm)
-z_top = e.H_BOX + e.CAP_T
-_mask = e.load_logo_mask(logo_path) if logo_path else e.placeholder_mask()
-logo_floor = e.logo_solid(_mask, z_top - e.LOGO_DEPTH - 0.02, 0.06)
-sensor, nut_o, nut_i, cable, washer, _, _ = e.build_sensor()
-import cadquery as cq
-# goggle strap (20 x 2 mm silicone) threaded through the base channel, curving away like it would around a head
-_strap_pts = [(-95, 9), (-60, 3.0), (-36, 0.4), (36, 0.4), (60, 3.0), (95, 9)]
-strap = (cq.Workplane("YZ").spline([(y, e.SKIN + 0.6 - z) for y, z in _strap_pts], includeCurrent=False)
-         .offset2D(1.0).extrude(10, both=True))
-M = dict(strap=mesh(strap), box=mesh(box), cap=mesh(cap), logo=mesh(logo_floor), gasket=mesh(gasket), sensor=mesh(sensor),
-         nut_o=mesh(nut_o), nut_i=mesh(nut_i), cable=mesh(cable), washer=mesh(washer))
-COL = dict(strap="#e2563b", box="#2f6fb0", cap="#dfe4ea", logo="#2f6fb0", gasket="#111111", sensor="#9aa0a6", nut_o="#55595e",
-           nut_i="#55595e", cable="#1a1a1a", washer="#111111")
+sensor, nut_o, nut_i, cable, washer, *_ = e.build_sensor()
+# goggle strap (20 x 2 mm) through the head-side channel, curving away around the head
+yc = e.Y_HEAD + e.SKIN + e.STRAP_T / 2
+pts = [(-110, yc - 22), (-62, yc - 6), (-36, yc), (36, yc), (62, yc - 6), (110, yc - 22)]
+strap = (cq.Workplane("XY").spline(pts, includeCurrent=False).offset2D(1.0)
+         .extrude(10, both=True).translate((0, 0, e.STRAP_ZC)))
+# half-section for the cutaway view
+keep = cq.Workplane("XY").box(200, 200, 300).translate((-100, 0, 60))
+M = dict(strap=mesh(strap), body=mesh(body), cap=mesh(cap), gasket=mesh(gasket), sensor=mesh(sensor),
+         nut_o=mesh(nut_o), nut_i=mesh(nut_i), cable=mesh(cable), washer=mesh(washer),
+         body_cut=mesh(body.intersect(keep)), cap_cut=mesh(cap.intersect(keep)),
+         gasket_cut=mesh(gasket.intersect(keep)))
+COL = dict(strap="#e2563b", body="#2f6fb0", cap="#dfe4ea", gasket="#111111", sensor="#9aa0a6",
+           nut_o="#55595e", nut_i="#55595e", cable="#1a1a1a", washer="#111111",
+           body_cut="#2f6fb0", cap_cut="#dfe4ea", gasket_cut="#111111")
 
 
 def shot(name, parts, offsets, cam, size=(1600, 1200), zoom=1.0):
@@ -59,10 +62,12 @@ def shot(name, parts, offsets, cam, size=(1600, 1200), zoom=1.0):
     print("wrote", name)
 
 
-allp = ["strap", "box", "cap", "logo", "gasket", "sensor", "nut_o", "nut_i", "cable", "washer"]
-shot("render_closed.png", allp, {}, [(250, -210, 190), (3, 0, 32), (0, 0, 1)], zoom=0.9)
-shot("render_exploded.png", allp, {"cap": (0, 0, 50), "logo": (0, 0, 50)},
-     [(230, -260, 230), (3, 0, 50), (0, 0, 1)], zoom=0.85)
-shot("render_cap_logo.png", ["cap", "logo"], {}, [(0, -70, 230), (0, 0, 60), (0, 0, 1)], size=(1400, 1200), zoom=1.2)
-shot("render_box_bottom.png", ["box", "strap", "sensor", "nut_o", "washer"], {}, [(150, -170, -120), (0, 0, 20), (0, 0, 1)], size=(1400, 1200), zoom=1.05)
-shot("render_cap_underside.png", ["cap"], {}, [(110, -150, -90), (0, 0, 52), (0, 0, 1)], size=(1400, 1200), zoom=1.1)
+allp = ["strap", "body", "cap", "gasket", "sensor", "nut_o", "nut_i", "cable", "washer"]
+c = (0, -5, 60)
+UP = (0, 1, 0)   # as worn: outer side up, head side (strap) down, nose pointing +Z
+shot("render_pod.png", allp, {}, [(230, 150, -60), c, UP], zoom=1.0)
+off = {k: (0, 0, 45) for k in ["cap", "sensor", "nut_o", "nut_i", "cable", "washer"]}
+shot("render_pod_exploded.png", allp, off, [(250, 170, -40), (0, -5, 80), UP], zoom=0.95)
+shot("render_pod_front.png", allp, {}, [(70, 60, 330), c, UP], size=(1400, 1200), zoom=1.0)
+shot("render_pod_cutaway.png", ["body_cut", "cap_cut", "gasket_cut", "sensor", "nut_o", "nut_i", "cable", "washer"],
+     {}, [(330, 60, 60), c, UP], zoom=1.0)
