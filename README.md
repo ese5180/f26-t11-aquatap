@@ -558,3 +558,63 @@ The alert metrics describe the onboard LED used to represent the haptic output; 
 ![1794237573404](image/README/1794237573404.png)
 
 ![1794237580418](image/README/1794237580418.png)
+
+## 3.11 MVP Demo
+
+The product direction is now the self-contained pod from the pitch deck: an
+underwater pulse-echo sonar on the goggle strap measures the distance to the
+wall itself, so no wall beacon is needed (this supersedes the beacon
+description in *Product Function* above; see
+[docs/pitch-implementation.md](docs/pitch-implementation.md)).
+
+**Firmware 7.3.0** (`aquatap_ble`, `build.ps1 -Swim -Fleet`) combines:
+
+- **Wall alerts on the pod** (work without any connection): SEN0599 sonar on
+  UART0 at 20 Hz with checksum validation, median filtering, stale-data fault
+  and baud fallback; four graded DRV2605L haptic stages (none / slow / fast /
+  continuous) and a distinct sensor-fault pattern; configurable distances.
+- **Lap log**: lengths, wall times and turn times, 200-entry log, paged BLE sync.
+- **Six-axis IMU** (onboard LSM6DS3TR-C, 50 Hz) with *prototype* stroke/turn
+  candidates — not validated swim metrics; calibration is deferred.
+- **Encrypted BLE swim service** used by the browser dashboard
+  (`41717561-5461-7000-8000-000000000001`; unchanged wire format 1).
+- **Signed OTA**: MCUboot, ECDSA-P256 signatures, QSPI staging, trial images that
+  confirm themselves only after self-tests and a BLE connection, rollback,
+  downgrade prevention, watchdog-supervised threads, safe mode.
+- **Memfault fleet telemetry**: product metrics (wall distance with explicit
+  "unavailable", echo/sonar/haptic/IMU health, alert stage, commanded motor %,
+  lengths, session time, IMU counters, prototype candidates), USB power status,
+  default Zephyr metrics, reboot reasons and flash coredumps
+  ([docs/mvp/TELEMETRY.md](docs/mvp/TELEMETRY.md)).
+
+### Status
+
+| Item | Built | Automatically tested | Verified on hardware | Verified in cloud |
+| --- | --- | --- | --- | --- |
+| Sonar → wall stage → haptic cue | yes | yes (23 policy tests) | yes on 7.2.0 (team); 7.3.0 pending | — |
+| Lap log, settings, BLE sync with dashboard | yes | yes (wire-format + dashboard contract tests) | yes on 7.2.0 (team); 7.3.0 pending | — |
+| Six-axis IMU, prototype candidates | yes | yes (9 motion tests, synthetic signals) | live data yes on 7.2.0 (team); pool calibration deferred | — |
+| Product metrics in Memfault | yes | yes (7 telemetry tests) | pending | **pending: project key not supplied (placeholder build)** |
+| Signed OTA 7.2.0 → 7.3.0 | yes (package-validated) | yes (release/key/version/size checks) | pending | pending (needs key) |
+| Reboot reasons, decoded coredump | yes | — | yes for fleet v6 (FLEET.md); 7.3.0 pending | yes for v6; 7.3.0 pending |
+| Two devices (manual §3.11.1) | — | — | **outstanding: one board set up** | — |
+
+Release record, hashes and install steps: [docs/mvp/RELEASE.md](docs/mvp/RELEASE.md).
+Demo script and the evidence to keep: [docs/mvp/DEMO-RUNBOOK.md](docs/mvp/DEMO-RUNBOOK.md).
+Known-working baseline (7.2.0) and recovery files: [docs/mvp/BASELINE.md](docs/mvp/BASELINE.md).
+
+### Build and test
+
+```powershell
+# Installable release for board B3E0490E1C63B4D0 (MCUboot trusts key 3ca7f11c3ec1e915).
+# Fleet builds must live outside %USERPROFILE% (see RELEASE.md).
+./aquatap_ble/fota/build.ps1 -Swim -Fleet -KeyDirectory <board key dir> `
+    -ExpectKeyFingerprint 3ca7f11c3ec1e915 -Release -BuildDirectory C:\ncs\tmp\aq-fleet-swim
+python tools/check.py                         # Python diagnostics + packaging tests
+python tools/test_swim.py                     # and test_swim_motion / test_swim_packets /
+python tools/test_swim_telemetry.py           #     test_motion / test_power (native gcc)
+python tools/test_dashboard_contract.py       # firmware bytes decoded by the dashboard's protocol.mjs
+```
+
+Without the Memfault project key, add `-AllowPlaceholderCloudKey`: the image
+works but **cannot demonstrate live cloud data**.

@@ -10,7 +10,8 @@ import sys
 REPO = Path(__file__).resolve().parents[1]
 
 
-def main(suite="motion"):
+def main(suite="motion", sources=None, args_for_test=()):
+    """sources: files in aquatap_ble/src to link (default <suite>_policy.c)."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cc", default=os.environ.get("CC", "gcc"),
                         help="GCC/Clang executable, or its full path")
@@ -26,9 +27,9 @@ def main(suite="motion"):
     environment["PATH"] = str(Path(compiler).parent) + os.pathsep + environment.get("PATH", "")
     commands = [
         [compiler, "-std=c11", "-Wall", "-Wextra", "-Werror", "-O2",
-         "-I", str(source), str(source / (suite + "_policy.c")),
+         "-I", str(source), *[str(source / name) for name in (sources or [suite + "_policy.c"])],
          str(REPO / "aquatap_ble/tests" / suite / "main.c"), "-o", str(executable)],
-        [str(executable)],
+        [str(executable), *[str(a) for a in args_for_test]],
     ]
     try:
         with (output / "result.log").open("w", encoding="utf-8") as log:

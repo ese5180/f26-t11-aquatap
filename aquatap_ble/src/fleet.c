@@ -79,6 +79,10 @@ BT_GATT_SERVICE_DEFINE(fleet_service,
 
 void fleet_poll(void)
 {
+	fleet_swim_collect_metrics();
+	/* Power status: USB VBUS detected by the nRF52840 (battery SoC is not
+	 * measured on this prototype).
+	 */
 	MEMFAULT_METRIC_SET_UNSIGNED(usb_power_present,
 		nrf_power_usbregstatus_vbusdet_get(NRF_POWER) ? 1 : 0);
 	MEMFAULT_METRIC_SET_UNSIGNED(alert_active, atomic_get(&alert_active));

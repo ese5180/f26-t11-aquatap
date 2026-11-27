@@ -11,8 +11,13 @@ coredumps and the diagnostic GATT service; use it for the fleet check-off.
 ## Build
 
 Save the project's cloud key in `aquatap_ble/keys/nrf-cloud-project-key.txt`
-(32 alphanumeric characters; ignored by Git). Keep the existing firmware
-signing key; never upload the private signing key anywhere.
+(32 alphanumeric characters; ignored by Git; format in
+`cloud-key.example.txt`). Keep the existing firmware signing key; never upload
+the private signing key anywhere.
+
+Without the key, `-AllowPlaceholderCloudKey` builds with the placeholder
+`AQUATAP_PLACEHOLDER_PROJECT_KEY`. The manifest and the release folder name
+say so; Memfault rejects its uploads, so it **cannot verify live cloud data**.
 
 From the repository root:
 

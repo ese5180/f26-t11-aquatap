@@ -40,6 +40,16 @@ jobs:
       - name: Compile and execute swim IMU motion contract tests
         if: runner.os == 'Linux'
         run: python tools/test_swim_motion.py
+      - name: Compile and execute Memfault product-metric tests
+        if: runner.os == 'Linux'
+        run: python tools/test_swim_telemetry.py
+      - uses: actions/setup-node@v4
+        if: runner.os == 'Linux'
+        with:
+          node-version: '22'
+      - name: Swim service wire format and dashboard protocol contract
+        if: runner.os == 'Linux'
+        run: python tools/test_dashboard_contract.py
       - name: Preserve test evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -51,6 +61,9 @@ jobs:
             build/power-tests/result.log
             build/swim-tests/result.log
             build/swim_motion-tests/result.log
+            build/swim_telemetry-tests/result.log
+            build/swim_packets-tests/result.log
+            build/swim_packets-tests/vectors.json
 
   zephyr:
     name: Zephyr tests and IMU build

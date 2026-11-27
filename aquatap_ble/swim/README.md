@@ -118,10 +118,15 @@ Every characteristic needs a paired (encrypted) link. All values are little endi
 | Characteristic | UUID | Access | Content |
 | --- | --- | --- | --- |
 | Service | `41717561-5461-7000-8000-000000000001` | | |
-| Status | `…0002` | read, notify | `u8 format=1, u8 stage, u8 flags, u8 motor %, u16 distance mm (0xFFFF = no echo), u16 laps, u32 session ms` |
+| Status | `…0002` | read, notify | `u8 format=1, u8 stage, u8 flags, u8 motor %, u16 distance mm (0xFFFF = unknown: no echo with flag bit 0 set, or no sensor data in stage 4), u16 laps (saturates at 65535), u32 session ms` |
 | Laps | `…0003` | read | `u8 format=1, u8 n, u16 first, u16 logged`, then `n` × `u32 wall time ms, u16 turn ms` (up to 80 per page) |
 | Control | `…0004` | write | `01` new session · `02 <stage>` test cue · `03 <u16 first>` select lap page · `04 <u16 range, close, turn, hysteresis>` set zones (saved in flash) |
 | Zones | `…0005` | read | `u16 range, close, turn, hysteresis` (mm) |
+| Motion | `…0006` | read | 42 bytes: `u8 format=1, u8 flags (ready, valid, prototype), u16 cycles/min ×10, u32 samples, u32 errors, u32 stroke candidates, u32 turn candidates, u32 sample age ms (0xFFFFFFFF = none), i16 accel mg ×3, i32 gyro mdps ×3` |
+
+All layouts live in `src/swim_packets.c` (format version 1). `python tools/test_dashboard_contract.py`
+checks them byte for byte against the browser dashboard's `protocol.mjs`; change both ends
+together and bump the format version if a layout ever changes.
 
 Stage: 0 clear, 1 range, 2 close, 3 turn, 4 sensor fault. Flags: bit 0 sensor OK, bit 1 haptic
 OK, bit 2 lap log full (200 entries; laps keep counting), bit 3 test cue playing,
@@ -142,6 +147,8 @@ length runs from the session start (boot or `01`) to the first wall.
 | `src/haptic.c` | DRV2605L: ERM open loop, real-time playback, standby while off |
 | `src/swim.c` | 25 ms swim thread: sonar → stage → laps → motor and LED. Supervised by the watchdog (checkpoint `swim`) |
 | `src/swim_gatt.c` | BLE swim service |
+| `src/swim_packets.c` | Wire format of the swim service (Zephyr-independent; `tools/test_swim_packets.py`) |
+| `src/swim_telemetry.c`, `src/fleet_swim.c` | Memfault product metrics for the fleet build (`tools/test_swim_telemetry.py`, `docs/mvp/TELEMETRY.md`) |
 
 ## Six-axis IMU (7.2.0)
 

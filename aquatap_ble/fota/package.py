@@ -28,6 +28,7 @@ import argparse
 import datetime
 import hashlib
 import json
+import re
 import shutil
 import struct
 import subprocess
@@ -81,6 +82,12 @@ REQUIRED_FLEET = (
     "CONFIG_MEMFAULT_REBOOT_REASON_GET_HWINFO=y",
     "CONFIG_MEMFAULT_FAULT_HANDLER_RETURN=y",
 )
+
+
+# Written into CONFIG_MEMFAULT_NCS_PROJECT_KEY by build.ps1 -AllowPlaceholderCloudKey.
+# Memfault rejects uploads carrying it: such an image is installable over BLE
+# but cannot demonstrate live cloud data.
+PLACEHOLDER_CLOUD_KEY = "AQUATAP_PLACEHOLDER_PROJECT_KEY"
 
 
 def fail(msg):
@@ -164,6 +171,29 @@ def check_swim_config(config: set):
     return settings
 
 
+def check_cloud_key(config: set, placeholder: bool) -> str:
+    """Manifest text for the Memfault project key; never returns the key itself."""
+    project_key = config_value(config, "CONFIG_MEMFAULT_NCS_PROJECT_KEY") or ""
+    if placeholder:
+        if project_key != PLACEHOLDER_CLOUD_KEY:
+            fail("--cloud-key-placeholder given but the image carries a different project key")
+        return ("PLACEHOLDER: Memfault will reject uploads from this image; "
+                "live cloud data cannot be verified with it")
+    if project_key == PLACEHOLDER_CLOUD_KEY:
+        fail("image carries the placeholder project key; package it with --cloud-key-placeholder")
+    if not re.fullmatch(r"[A-Za-z0-9]{32}", project_key):
+        fail("CONFIG_MEMFAULT_NCS_PROJECT_KEY is not a 32-character project key")
+    return "configured (value kept out of this manifest)"
+
+
+def check_release_key(fingerprint: str, expected) -> str:
+    """'installable' only for the key the target board's MCUboot trusts."""
+    if expected and fingerprint != expected:
+        fail(f"signing key fingerprint {fingerprint} does not match the board's trusted key "
+             f"{expected}; the board would reject this image")
+    return "installable" if expected else "compile-only"
+
+
 def check_power_config(config: set):
     check_imu_config(config)
     check_config("low-power profile", config,
@@ -238,6 +268,36 @@ def key_fingerprint(key: Path) -> str:
     return hashlib.sha256(der).hexdigest()[:16]
 
 
+def ncs_version(sdk: Path) -> str:
+    """'3.4.0 (lts)' from the SDK's nrf/VERSION (Zephyr VERSION-file format)."""
+    path = sdk / "nrf" / "VERSION"
+    if not path.is_file():
+        return "unknown"
+    fields = dict(re.findall(r"(?m)^\s*(\w+)\s*=\s*(\S*)\s*$", path.read_text()))
+    version = ".".join(fields.get(k, "?") for k in ("VERSION_MAJOR", "VERSION_MINOR", "PATCHLEVEL"))
+    return version + (f" ({fields['VERSION_METADATA']})" if fields.get("VERSION_METADATA") else "")
+
+
+def stage_release(dest: Path, release: Path, outputs: dict, manifest: dict):
+    """Copy an installable release: OTA files at the top, bootloader files apart."""
+    if release.exists() and any(release.iterdir()):
+        fail(f"release directory {release} is not empty; releases are never overwritten")
+    recovery = release / "usb-recovery-only"
+    recovery.mkdir(parents=True, exist_ok=True)
+    for name in manifest["ota_files"]:
+        shutil.copy2(dest / name, release / name)
+    for name in manifest["usb_recovery_files"]:
+        shutil.copy2(dest / name, recovery / name)
+    shutil.copy2(dest / "manifest.json", release / "manifest.json")
+    lines = [f"{outputs[n]}  {n}" for n in manifest["ota_files"]]
+    lines += [f"{outputs[n]}  usb-recovery-only/{n}" for n in manifest["usb_recovery_files"]]
+    (release / "SHA256SUMS").write_text("\n".join(lines) + "\n", newline="\n")
+    (recovery / "README.txt").write_text(
+        "These files rewrite MCUboot (00- also contains the application). Use them only to\n"
+        "recover a board over USB. They embed the same trusted key as the OTA image, so they do\n"
+        f"not change which images the board accepts (key {manifest['signing_key_fingerprint']}).\n")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--sdk", required=True, type=Path, help="nRF Connect SDK root (contains zephyr/ and bootloader/)")
@@ -251,6 +311,13 @@ def main():
     ap.add_argument("--imu", action="store_true", help="onboard IMU checkoff profile")
     ap.add_argument("--low-power", action="store_true", help="automatic idle mode; implies --imu")
     ap.add_argument("--swim", action="store_true", help="swim profile: sonar wall alerts and haptics")
+    ap.add_argument("--cloud-key-placeholder", action="store_true",
+                    help="built with the placeholder Memfault project key (no live cloud data)")
+    ap.add_argument("--expect-key-fingerprint",
+                    help="fingerprint of the key the target board's MCUboot trusts; a match makes the "
+                         "output an installable release, anything else is compile-only")
+    ap.add_argument("--release-dir", type=Path,
+                    help="stage an installable release here (OTA files, manifest, USB recovery files)")
     args = ap.parse_args()
     if args.low_power:
         args.imu = True
@@ -293,6 +360,11 @@ def main():
     if args.cloud:
         check_config("application", app_cfg, ("CONFIG_BT_MDS=y", "CONFIG_MEMFAULT=y",
                                               f'CONFIG_MEMFAULT_NCS_FW_VERSION="{ver}"'))
+        cloud_key_state = check_cloud_key(app_cfg, args.cloud_key_placeholder)
+    else:
+        cloud_key_state = "not applicable (no cloud variant)"
+    fingerprint = key_fingerprint(args.key)
+    release_class = check_release_key(fingerprint, args.expect_key_fingerprint)
     if args.fleet:
         check_config("application", app_cfg, REQUIRED_FLEET)
         # Generated bootloader and application, not just source overlays:
@@ -392,8 +464,14 @@ def main():
         "variant": "fleet" if args.fleet else "cloud" if args.cloud else "ble",
         "pairing": "authenticated (fixed passkey)" if args.authenticated else "encrypted (LESC Just Works)",
         "built": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+        "release_class": release_class,
+        "trusted_key_check": (f"matches expected board key {args.expect_key_fingerprint}"
+                              if args.expect_key_fingerprint else
+                              "not checked: do not install on a board without verifying its key"),
+        "cloud_project_key": cloud_key_state,
+        "ncs_version": ncs_version(args.sdk),
         "signing_key": str(args.key),
-        "signing_key_fingerprint": key_fingerprint(args.key),
+        "signing_key_fingerprint": fingerprint,
         "mcuboot_size": (mcuboot_dir / "zephyr.bin").stat().st_size,
         "application_size": img_size + hdr_size,
         "signed_image_size": len(payload),
@@ -408,9 +486,36 @@ def main():
                            "slot layout must take this file; an application-only update across the layout "
                            "change is never confirmed by the old bootloader.",
         "files": outputs,
+        "ota_files": sorted(n for n in outputs if not n.startswith(("00-", "01-"))),
+        "usb_recovery_files": sorted(n for n in outputs if n.startswith(("00-", "01-"))),
+        "installation_prerequisites": [
+            "Board runs MCUboot on the 165-sector layout and trusts key "
+            f"{fingerprint} (USB drive CURRENT.UF2 check, or a prior release record).",
+            f"Installed application version below {ver} (MCUboot downgrade prevention).",
+            "BLE: nRF Connect Device Manager over an encrypted (paired) link; disconnect the "
+            "browser dashboard first, the wearable accepts one connection.",
+            "USB: copy the application-only 02-*.uf2 to the XIAO drive (double-tap reset). "
+            "00-/01- files rewrite the bootloader and are for recovery only.",
+        ],
         "configuration_evidence": evidence,
+        "build_configuration": {name: config_value(app_cfg, name) for name in (
+            "CONFIG_AQUATAP_SWIM", "CONFIG_AQUATAP_SWIM_IMU", "CONFIG_AQUATAP_FLEET_DEMO",
+            "CONFIG_MEMFAULT", "CONFIG_BT_MDS", "CONFIG_MEMFAULT_METRICS_HEARTBEAT_INTERVAL_SECS",
+            "CONFIG_MEMFAULT_NCS_FW_VERSION", "CONFIG_MEMFAULT_NCS_FW_TYPE",
+            "CONFIG_MEMFAULT_NCS_HW_VERSION", "CONFIG_BT_MAX_CONN", "CONFIG_BT_DEVICE_NAME",
+            "CONFIG_AQUATAP_SWIM_IMU_PERIOD_MS", "CONFIG_AQUATAP_SONAR_PERIOD_MS",
+            "CONFIG_AQUATAP_WDT_TIMEOUT_MS")},
     }
     (dest / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    (dest / "SHA256SUMS").write_text("".join(f"{h}  {n}\n" for n, h in sorted(outputs.items())),
+                                     newline="\n")
+
+    if args.release_dir:
+        if release_class != "installable":
+            fail("refusing to stage a release without --expect-key-fingerprint: "
+                 "compile-only output stays in the build directory")
+        stage_release(dest, args.release_dir.resolve(), outputs, manifest)
+        print(f"Installable release staged in {args.release_dir}")
 
     print(f"Packaging passed: {dest}")
     print("Hardware boot, update, revert and rejection tests remain to be run (fota/README.md).")

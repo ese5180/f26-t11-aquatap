@@ -19,12 +19,17 @@
  *                                    0x03 <u16 first> select the lap page
  *                                    0x04 <u16 range, close, turn, hysteresis mm>
  * Zones        ...0005  read         u16 range, close, turn, hysteresis mm
+ * Motion       ...0006  read         42 bytes, prototype motion candidates
+ *
+ * The byte layouts live in swim_packets.c, shared with the native contract
+ * tests that decode them with the dashboard's protocol.mjs.
  *
  * SPDX-License-Identifier: Apache-2.0
  */
 
 #include "swim.h"
 #include "swim_imu.h"
+#include "swim_packets.h"
 
 #include <errno.h>
 #include <zephyr/bluetooth/conn.h>
@@ -46,45 +51,20 @@ static const struct bt_uuid_128 control_uuid = BT_UUID_INIT_128(SWIM_UUID(0x0000
 static const struct bt_uuid_128 zones_uuid = BT_UUID_INIT_128(SWIM_UUID(0x000000000005ULL));
 static const struct bt_uuid_128 motion_uuid = BT_UUID_INIT_128(SWIM_UUID(0x000000000006ULL));
 
-#define FORMAT_VERSION 1U
-#define STATUS_LEN 12U
-#define ZONES_LEN 8U
-#define LAP_HEADER_LEN 6U
-#define LAP_ENTRY_LEN 6U
-#define LAP_PAGE_MAX 80U /* 486 bytes: below the 512-byte attribute limit */
-#define MOTION_LEN 42U
-
 /* Snapshot at offset zero, so a BLE long read cannot mix acquisition times. */
-static uint8_t motion_buf[MOTION_LEN];
+static uint8_t motion_buf[SWIM_PKT_MOTION_LEN];
 
 static ssize_t read_motion(struct bt_conn *conn, const struct bt_gatt_attr *attr, void *buf,
 			  uint16_t len, uint16_t offset)
 {
 	if (offset == 0U) {
 		struct swim_imu_status s;
+
 		swim_imu_get_status(&s);
-		motion_buf[0] = FORMAT_VERSION;
-		motion_buf[1] = (s.ready ? BIT(0) : 0U) | (s.valid ? BIT(1) : 0U) | BIT(2);
-		sys_put_le16(s.rate_x10, &motion_buf[2]);
-		sys_put_le32(s.samples, &motion_buf[4]);
-		sys_put_le32(s.errors, &motion_buf[8]);
-		sys_put_le32(s.stroke_candidates, &motion_buf[12]);
-		sys_put_le32(s.turn_candidates, &motion_buf[16]);
-		sys_put_le32(s.age_ms, &motion_buf[20]);
-		for (int i = 0; i < 3; i++) {
-			sys_put_le16((uint16_t)(int16_t)s.accel_mg[i], &motion_buf[24 + i * 2]);
-			sys_put_le32((uint32_t)s.gyro_mdps[i], &motion_buf[30 + i * 4]);
-		}
+		swim_pkt_motion(motion_buf, &s);
 	}
 	return bt_gatt_attr_read(conn, attr, buf, len, offset, motion_buf, sizeof(motion_buf));
 }
-
-enum {
-	OP_NEW_SESSION = 0x01,
-	OP_TEST_CUE = 0x02,
-	OP_LAP_PAGE = 0x03,
-	OP_SET_ZONES = 0x04,
-};
 
 static atomic_t notify_enabled;
 
@@ -92,56 +72,35 @@ static atomic_t notify_enabled;
  * requests, so one read is consistent. Accessed from the BT RX thread only.
  */
 static uint16_t page_first;
-static struct swim_lap page_laps[LAP_PAGE_MAX];
-static uint8_t page_buf[LAP_HEADER_LEN + LAP_PAGE_MAX * LAP_ENTRY_LEN];
+static struct swim_lap page_laps[SWIM_PKT_LAP_PAGE_MAX];
+static uint8_t page_buf[SWIM_PKT_LAP_PAGE_LEN];
 static uint16_t page_len;
 
-static void encode_status(uint8_t out[STATUS_LEN])
+static void encode_status(uint8_t out[SWIM_PKT_STATUS_LEN])
 {
 	struct swim_status s;
 
 	swim_get_status(&s);
-	out[0] = FORMAT_VERSION;
-	out[1] = s.stage;
-	out[2] = s.flags;
-	out[3] = s.motor_percent;
-	sys_put_le16(s.distance_mm, &out[4]);
-	sys_put_le16((uint16_t)MIN(s.laps, UINT16_MAX), &out[6]);
-	sys_put_le32(s.session_ms, &out[8]);
+	swim_pkt_status(out, &s);
 }
 
 static ssize_t read_status(struct bt_conn *conn, const struct bt_gatt_attr *attr, void *buf,
 			   uint16_t len, uint16_t offset)
 {
-	uint8_t value[STATUS_LEN];
+	uint8_t value[SWIM_PKT_STATUS_LEN];
 
 	encode_status(value);
 	return bt_gatt_attr_read(conn, attr, buf, len, offset, value, sizeof(value));
-}
-
-static void build_lap_page(void)
-{
-	uint16_t logged = 0;
-	size_t n = swim_copy_laps(page_first, page_laps, LAP_PAGE_MAX, &logged);
-	uint8_t *p = &page_buf[LAP_HEADER_LEN];
-
-	page_buf[0] = FORMAT_VERSION;
-	page_buf[1] = (uint8_t)n;
-	sys_put_le16(page_first, &page_buf[2]);
-	sys_put_le16(logged, &page_buf[4]);
-	for (size_t i = 0; i < n; i++) {
-		sys_put_le32(page_laps[i].wall_ms, p);
-		sys_put_le16(page_laps[i].turn_ms, p + 4);
-		p += LAP_ENTRY_LEN;
-	}
-	page_len = (uint16_t)(p - page_buf);
 }
 
 static ssize_t read_laps(struct bt_conn *conn, const struct bt_gatt_attr *attr, void *buf,
 			 uint16_t len, uint16_t offset)
 {
 	if (offset == 0U) {
-		build_lap_page();
+		uint16_t logged = 0;
+		size_t n = swim_copy_laps(page_first, page_laps, SWIM_PKT_LAP_PAGE_MAX, &logged);
+
+		page_len = (uint16_t)swim_pkt_lap_page(page_buf, page_first, logged, page_laps, n);
 	}
 	return bt_gatt_attr_read(conn, attr, buf, len, offset, page_buf, page_len);
 }
@@ -150,21 +109,17 @@ static ssize_t read_zones(struct bt_conn *conn, const struct bt_gatt_attr *attr,
 			  uint16_t len, uint16_t offset)
 {
 	struct swim_zones z;
-	uint8_t value[ZONES_LEN];
+	uint8_t value[SWIM_PKT_ZONES_LEN];
 
 	swim_get_zones(&z);
-	sys_put_le16(z.range_mm, &value[0]);
-	sys_put_le16(z.close_mm, &value[2]);
-	sys_put_le16(z.turn_mm, &value[4]);
-	sys_put_le16(z.hysteresis_mm, &value[6]);
+	swim_pkt_zones(value, &z);
 	return bt_gatt_attr_read(conn, attr, buf, len, offset, value, sizeof(value));
 }
 
 static ssize_t write_control(struct bt_conn *conn, const struct bt_gatt_attr *attr,
 			     const void *buf, uint16_t len, uint16_t offset, uint8_t flags)
 {
-	const uint8_t *p = buf;
-	struct swim_zones z;
+	struct swim_pkt_control cmd;
 	int err;
 
 	ARG_UNUSED(conn);
@@ -174,40 +129,30 @@ static ssize_t write_control(struct bt_conn *conn, const struct bt_gatt_attr *at
 	if (offset != 0U) {
 		return BT_GATT_ERR(BT_ATT_ERR_INVALID_OFFSET);
 	}
-	if (len == 0U) {
+
+	switch (swim_pkt_parse_control(buf, len, &cmd)) {
+	case SWIM_PKT_BAD_LENGTH:
 		return BT_GATT_ERR(BT_ATT_ERR_INVALID_ATTRIBUTE_LEN);
+	case SWIM_PKT_BAD_VALUE:
+		return BT_GATT_ERR(BT_ATT_ERR_VALUE_NOT_ALLOWED);
+	default:
+		break;
 	}
 
-	switch (p[0]) {
-	case OP_NEW_SESSION:
-		if (len != 1U) {
-			return BT_GATT_ERR(BT_ATT_ERR_INVALID_ATTRIBUTE_LEN);
-		}
+	switch (cmd.op) {
+	case SWIM_PKT_OP_NEW_SESSION:
 		swim_request_new_session();
 		break;
-	case OP_TEST_CUE:
-		if (len != 2U) {
-			return BT_GATT_ERR(BT_ATT_ERR_INVALID_ATTRIBUTE_LEN);
-		}
-		if (swim_request_test_cue(p[1]) != 0) {
+	case SWIM_PKT_OP_TEST_CUE:
+		if (swim_request_test_cue(cmd.stage) != 0) {
 			return BT_GATT_ERR(BT_ATT_ERR_VALUE_NOT_ALLOWED);
 		}
 		break;
-	case OP_LAP_PAGE:
-		if (len != 3U) {
-			return BT_GATT_ERR(BT_ATT_ERR_INVALID_ATTRIBUTE_LEN);
-		}
-		page_first = sys_get_le16(&p[1]);
+	case SWIM_PKT_OP_LAP_PAGE:
+		page_first = cmd.first;
 		break;
-	case OP_SET_ZONES:
-		if (len != 1U + ZONES_LEN) {
-			return BT_GATT_ERR(BT_ATT_ERR_INVALID_ATTRIBUTE_LEN);
-		}
-		z.range_mm = sys_get_le16(&p[1]);
-		z.close_mm = sys_get_le16(&p[3]);
-		z.turn_mm = sys_get_le16(&p[5]);
-		z.hysteresis_mm = sys_get_le16(&p[7]);
-		err = swim_set_zones(&z);
+	case SWIM_PKT_OP_SET_ZONES:
+		err = swim_set_zones(&cmd.zones);
 		if (err == -EINVAL) {
 			return BT_GATT_ERR(BT_ATT_ERR_VALUE_NOT_ALLOWED);
 		}
@@ -215,8 +160,6 @@ static ssize_t write_control(struct bt_conn *conn, const struct bt_gatt_attr *at
 			return BT_GATT_ERR(BT_ATT_ERR_UNLIKELY);
 		}
 		break;
-	default:
-		return BT_GATT_ERR(BT_ATT_ERR_VALUE_NOT_ALLOWED);
 	}
 	return len;
 }
@@ -247,7 +190,7 @@ BT_GATT_SERVICE_DEFINE(swim_svc,
  */
 static void notify_status(struct k_work *work)
 {
-	uint8_t value[STATUS_LEN];
+	uint8_t value[SWIM_PKT_STATUS_LEN];
 	int err;
 
 	ARG_UNUSED(work);

@@ -18,6 +18,21 @@
                                                           # sign for a board installed with another key
     ./aquatap_ble/fota/build.ps1 -NewKey                  # ONLY for a brand-new installation: generates a signing key
 
+  MVP release (swim + IMU + signed OTA + Memfault; docs/mvp/RELEASE.md):
+
+    ./aquatap_ble/fota/build.ps1 -Swim -Fleet -KeyDirectory <board key dir> `
+        -ExpectKeyFingerprint 3ca7f11c3ec1e915 -Release [-AllowPlaceholderCloudKey]
+
+  -ExpectKeyFingerprint  refuse to package unless the signing key is the one the
+                         board's MCUboot trusts; the output is then "installable"
+  -Release               also stage the installable files in build/releases/
+  -AllowPlaceholderCloudKey
+                         build a cloud/fleet image without a Memfault project key
+                         (fota/cloud-key.example.txt). Uploads from it are
+                         rejected: it cannot demonstrate live cloud data.
+  -CloudKeyFile          project key file (default <key dir>/nrf-cloud-project-key.txt,
+                         then aquatap_ble/keys/nrf-cloud-project-key.txt; never committed)
+
   Outputs (after package.py validated signature, version, addresses and the
   security-relevant configuration) land in <build dir>/install/:
 
@@ -51,7 +66,11 @@ param(
     [string]$KeyDirectory = '',
     [string]$BuildDirectory = '',
     [switch]$NewKey,
-    [switch]$Pristine
+    [switch]$Pristine,
+    [ValidatePattern('^(|[0-9a-f]{16})$')][string]$ExpectKeyFingerprint = '',
+    [switch]$Release,
+    [switch]$AllowPlaceholderCloudKey,
+    [string]$CloudKeyFile = ''
 )
 $ErrorActionPreference = 'Stop'
 $Sdk = [IO.Path]::GetFullPath($Sdk)
@@ -124,6 +143,22 @@ if ($Imu) { $variant += '-imu' }
 if ($LowPower) { $variant += '-lowpower' }
 if ($Swim) { $variant += '-swim' }
 $buildDir = if ($BuildDirectory) { [IO.Path]::GetFullPath($BuildDirectory) } else { Join-Path $appRoot "build-$variant" }
+# Memfault (cloud/fleet) implies CONFIG_BUILD_OUTPUT_META: after linking, Zephyr
+# runs zephyr_module.py from the build directory and asks west for the
+# workspace there. A different west workspace above the build directory (for
+# example a stray %USERPROFILE%\.west) is then used instead of the SDK's, and
+# the step fails on its uncloned projects (WinError 267). Stop early instead.
+if ($Cloud) {
+    $probe = Split-Path $buildDir -Parent
+    while ($probe) {
+        if ((Test-Path -LiteralPath (Join-Path $probe '.west') -PathType Container) -and
+            ([IO.Path]::GetFullPath($probe).TrimEnd('\') -ne $Sdk.TrimEnd('\'))) {
+            throw "West workspace '$probe' encloses the build directory, so the Memfault build-metadata step would use it " +
+                  "instead of $Sdk. Pass -BuildDirectory outside it, e.g. C:\ncs\tmp\aquatap-$variant."
+        }
+        $probe = Split-Path $probe -Parent
+    }
+}
 # A pristine west build removes its entire build directory. Keep configuration
 # beside it so -Pristine cannot erase the files supplied to CMake.
 $genDir = Join-Path (Split-Path $buildDir -Parent) ('build-config-' + (Split-Path $buildDir -Leaf))
@@ -155,10 +190,20 @@ if ($Passkey -gt 0) {
     $appConfig += "`nCONFIG_AQUATAP_PAIRING_PASSKEY=$Passkey`n"
 }
 if ($Cloud) {
-    $cloudKeyPath = Join-Path $keyDir 'nrf-cloud-project-key.txt'
-    if (!(Test-Path -LiteralPath $cloudKeyPath)) { $cloudKeyPath = Join-Path $appRoot 'keys/nrf-cloud-project-key.txt' }
-    $cloudKey = (Get-Content $cloudKeyPath -Raw).Trim()
-    if ($cloudKey -notmatch '^[A-Za-z0-9]{32}$') { throw 'Cloud project key must contain 32 alphanumeric characters.' }
+    $cloudKeyPath = if ($CloudKeyFile) { [IO.Path]::GetFullPath($CloudKeyFile) } else { Join-Path $keyDir 'nrf-cloud-project-key.txt' }
+    if (!$CloudKeyFile -and !(Test-Path -LiteralPath $cloudKeyPath)) { $cloudKeyPath = Join-Path $appRoot 'keys/nrf-cloud-project-key.txt' }
+    $cloudKey = if (Test-Path -LiteralPath $cloudKeyPath) { (Get-Content $cloudKeyPath -Raw).Trim() } else { '' }
+    $cloudKeyPlaceholder = $false
+    if ($cloudKey -notmatch '^[A-Za-z0-9]{32}$') {
+        if (!$AllowPlaceholderCloudKey) {
+            throw "No 32-character Memfault project key in $cloudKeyPath. Put the key there (see fota/cloud-key.example.txt), " +
+                  'or pass -AllowPlaceholderCloudKey for an image that cannot upload to the cloud.'
+        }
+        # Must match PLACEHOLDER_CLOUD_KEY in package.py.
+        $cloudKey = 'AQUATAP_PLACEHOLDER_PROJECT_KEY'
+        $cloudKeyPlaceholder = $true
+        Write-Warning 'Building with the PLACEHOLDER Memfault project key: Memfault rejects uploads from this image, so live cloud data cannot be verified with it.'
+    }
     $appConfig += "`n" + (Get-Content "$PSScriptRoot/cloud.conf" -Raw)
     $appConfig += "`nCONFIG_MEMFAULT_NCS_PROJECT_KEY=`"$cloudKey`"`nCONFIG_MEMFAULT_NCS_FW_VERSION=`"$effectiveVersion`"`n"
 }
@@ -206,5 +251,12 @@ if ($Passkey -gt 0) { $packageArgs += '--authenticated' }
 if ($Imu) { $packageArgs += '--imu' }
 if ($LowPower) { $packageArgs += '--low-power' }
 if ($Swim) { $packageArgs += '--swim' }
+if ($Cloud -and $cloudKeyPlaceholder) { $packageArgs += '--cloud-key-placeholder' }
+if ($ExpectKeyFingerprint) { $packageArgs += @('--expect-key-fingerprint', $ExpectKeyFingerprint) }
+if ($Release) {
+    if (!$ExpectKeyFingerprint) { throw '-Release needs -ExpectKeyFingerprint: only images signed with the key the board trusts are releases.' }
+    $releaseName = "aquatap-$effectiveVersion-$variant" + $(if ($Cloud -and $cloudKeyPlaceholder) { '-placeholder-cloud-key' } else { '' })
+    $packageArgs += @('--release-dir', (Join-Path (Split-Path $appRoot -Parent) "build/releases/$releaseName"))
+}
 python @packageArgs
 if ($LASTEXITCODE) { throw 'FOTA package validation failed' }

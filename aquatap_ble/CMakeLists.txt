@@ -28,6 +28,7 @@ if(CONFIG_AQUATAP_SWIM)
     src/swim.c
     src/swim_gatt.c
     src/swim_policy.c
+    src/swim_packets.c
     src/sonar.c
     src/haptic.c
   )
@@ -47,4 +48,7 @@ if(CONFIG_AQUATAP_FLEET_DEMO)
   # memfault_metrics_heartbeat_config.def
   zephyr_include_directories(configuration)
   target_sources(app PRIVATE src/fleet.c)
+  if(CONFIG_AQUATAP_SWIM)
+    target_sources(app PRIVATE src/fleet_swim.c src/swim_telemetry.c)
+  endif()
 endif()

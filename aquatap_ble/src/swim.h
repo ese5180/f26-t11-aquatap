@@ -18,15 +18,16 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include <zephyr/sys/util_macro.h>
-
 #include "swim_policy.h"
 
-#define SWIM_FLAG_SENSOR_OK BIT(0)	/* sonar frames are arriving */
-#define SWIM_FLAG_HAPTIC_OK BIT(1)	/* DRV2605L configured and answering */
-#define SWIM_FLAG_LOG_FULL BIT(2)	/* lap log full; laps still counted */
-#define SWIM_FLAG_TEST_CUE BIT(3)	/* a requested test cue is playing */
-#define SWIM_FLAG_IMU_OK BIT(4)	/* latest six-axis sample is fresh and valid */
+/* Plain shifts (not BIT()) so the packet and telemetry encoders that use these
+ * flags also compile in the native contract tests.
+ */
+#define SWIM_FLAG_SENSOR_OK (1U << 0)	/* sonar frames are arriving */
+#define SWIM_FLAG_HAPTIC_OK (1U << 1)	/* DRV2605L configured and answering */
+#define SWIM_FLAG_LOG_FULL (1U << 2)	/* lap log full; laps still counted */
+#define SWIM_FLAG_TEST_CUE (1U << 3)	/* a requested test cue is playing */
+#define SWIM_FLAG_IMU_OK (1U << 4)	/* latest six-axis sample is fresh and valid */
 
 struct swim_status {
 	uint8_t stage;		/* enum swim_stage */
