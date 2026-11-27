@@ -14,6 +14,8 @@ Why a radial lip seal: a printed snap can't clamp a face gasket hard enough, but
 radial seal is squeezed by geometry, not by clamp force. The snaps only have to keep
 the cap from lifting off, and external water pressure pushes the cap closed anyway.
 
+Goggle strap: thread the strap straight through the channel in the base.
+
 Usage:
     python3 aquatap_test_enclosure.py                  # placeholder logo
     python3 aquatap_test_enclosure.py path/to/logo.svg   (or .png)
@@ -32,29 +34,38 @@ from PIL import Image, ImageDraw, ImageFont
 CAV = 60.0          # internal cavity: CAV x CAV x CAV cube
 CAV_R = 4.0         # cavity vertical-edge radius
 WALL = 4.0          # side walls and floor
-H_BOX = WALL + CAV  # neck top (cap seats here)
+
+# Goggle-strap mount: a plinth under the floor with a channel the strap threads
+# straight through (along Y, perpendicular to the sensor axis). Bottom face goes
+# against the head; the cap faces out, so it can be opened while worn.
+STRAP_W = 22.0      # channel width: fits single goggle straps up to ~20 mm
+STRAP_T = 3.2       # channel height: ~2 mm silicone strap + slide clearance
+SKIN = 1.8          # plinth skin between the channel and the head
+BASE = SKIN + STRAP_T
+
+H_BOX = BASE + WALL + CAV  # neck top (cap seats here)
 
 # Cap
 CLR = 0.3           # radial clearance, neck outer face -> skirt inner face
 SKIRT_T = 1.8
-SKIRT_BOT = 37.0    # z of the skirt's lower edge (cap overlaps the top 27 mm of the box)
+SKIRT_BOT = H_BOX - 27.0   # skirt's lower edge (cap overlaps the top 27 mm of the box)
 CAP_T = 4.0         # cap plate thickness
 
 # Snap tabs: one per side, cut free from the skirt by two slits. A bump on the
 # tab's inner face rides down the wall and clicks into a pocket.
 TAB_W = 20.0
 SLIT_W = 1.2
-SLIT_TOP = 54.0     # slits stop below the seal zone so the lip always has skirt to seal on
+SLIT_TOP = H_BOX - 10.0   # slits stop below the seal zone so the lip always has skirt to seal on
 BUMP_H = 1.1        # bump height from skirt inner face -> 0.8 mm interference with the wall
-BUMP_Z = (37.5, 41.5)        # bump base span (45-degree flanks)
+BUMP_Z = (H_BOX - 26.5, H_BOX - 22.5)      # bump base span (45-degree flanks)
 POCKET_D = 1.0
-POCKET_Z = (37.2, 41.8)      # pocket opening span at the wall face (45-degree flanks)
+POCKET_Z = (H_BOX - 26.8, H_BOX - 22.2)    # pocket opening span at the wall face (45-degree flanks)
 
 # Neck groove + TPU lip gasket (profile coords: u = outward from the wall face, z)
 G_D = 1.6           # groove depth into the wall
-G_Z0 = 56.5         # groove floor
+G_Z0 = H_BOX - 7.5  # groove floor
 G_HB = 3.4          # groove height at its back face; top face is a 45-degree chamfer (printable)
-LIP_ROOT = (60.0, 61.0)   # lip root z-span on the band's outer face
+LIP_ROOT = (H_BOX - 4.0, H_BOX - 3.0)   # lip root z-span on the band's outer face
 LIP_U = 1.3         # lip reach beyond the wall face (skirt is at CLR -> 1.0 mm interference)
 LIP_DROP = 1.5      # lip slopes down-and-out (pressure from below pushes it onto the skirt)
 
@@ -66,12 +77,10 @@ S_NUT_D = 28.0
 S_NUT_T = 5.0
 S_BODY_L = 34.0
 S_HOLE_D = 19.6
-S_Z = WALL + 16.0   # nut spans z 6..34, clear of the floor and the skirt
+S_Z = BASE + WALL + 16.0   # nut clears the floor and the skirt
 W_ID, W_OD, W_T = 17.8, 28.0, 2.0          # TPU washer (bore stretches over the thread)
 W_BEAD_R, W_BEAD_W0, W_BEAD_W1, W_BEAD_H = 11.6, 1.4, 0.7, 0.5
 
-# Tie-off tabs at the base (lanyard / dive weight), on the +/-Y faces
-TIE_W, TIE_L, TIE_T, TIE_D = 14.0, 9.0, 3.0, 5.0
 
 LOGO_W, LOGO_H = 56.0, 36.0
 LOGO_DEPTH = 0.6    # debossed (cap prints top-face-down on the bed)
@@ -127,9 +136,9 @@ def gasket_profile():
 
 def build_box():
     box = rr_prism(A, R_OUT, 0, H_BOX)
-    box = box.faces("<Z").edges().chamfer(1.0)
+    box = box.faces("<Z").edges().chamfer(1.5)       # softer edge against the head
     box = box.faces(">Z").edges().chamfer(0.8)       # lead-in for the skirt and bumps
-    box = box.cut(rr_prism(HALF_IN, CAV_R, WALL, CAV + 1))
+    box = box.cut(rr_prism(HALF_IN, CAV_R, BASE + WALL, CAV + 1))
     # neck groove
     box = box.cut(sweep_profile(groove_profile()))
     # snap pockets, one centered on each face
@@ -141,12 +150,21 @@ def build_box():
              .polyline([(-(A + u), z) for u, z in prof]).close().extrude(TAB_W - 2))
         # Workplane("YZ") local x = global Y -> we built the profile on the -Y face
         box = box.cut(p.rotate((0, 0, 0), (0, 0, 1), ang))
-    # tie-off tabs at the base
+    # goggle-strap channel through the plinth, along Y
+    ch = cq.Workplane("XY").box(STRAP_W, 2 * A + 2, STRAP_T, centered=(True, True, False)) \
+        .translate((0, 0, SKIN))
+    box = box.cut(ch)
+    # flared mouths so the strap edge isn't cut by a sharp corner
     for sy in (-1, 1):
-        t = (cq.Workplane("XY").center(0, sy * (A + TIE_L / 2 - 1)).rect(TIE_W, TIE_L + 2)
-             .extrude(TIE_T).edges("|Z").fillet(2.0))
-        t = t.cut(cq.Workplane("XY").center(0, sy * (A + TIE_L / 2)).circle(TIE_D / 2).extrude(TIE_T + 1))
-        box = box.union(t)
+        flare = cq.Solid.makeLoft([
+            cq.Wire.makePolygon([cq.Vector(x, sy * (A - 1.5), z) for x, z in
+                                 [(-STRAP_W / 2, SKIN), (STRAP_W / 2, SKIN),
+                                  (STRAP_W / 2, SKIN + STRAP_T), (-STRAP_W / 2, SKIN + STRAP_T)]], close=True),
+            cq.Wire.makePolygon([cq.Vector(x, sy * (A + 0.01), z) for x, z in
+                                 [(-STRAP_W / 2 - 1.2, SKIN - 0.9), (STRAP_W / 2 + 1.2, SKIN - 0.9),
+                                  (STRAP_W / 2 + 1.2, SKIN + STRAP_T + 0.9),
+                                  (-STRAP_W / 2 - 1.2, SKIN + STRAP_T + 0.9)]], close=True)], ruled=True)
+        box = box.cut(cq.Workplane().add(flare))
     # sensor bulkhead hole on +X
     box = box.cut(cq.Workplane("YZ").workplane(offset=HALF_IN - 1).center(0, S_Z)
                   .circle(S_HOLE_D / 2).extrude(WALL + 2))

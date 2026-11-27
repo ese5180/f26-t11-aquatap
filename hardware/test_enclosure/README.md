@@ -19,14 +19,22 @@ The STEP files are in the installed position. `AquaTap_TestEnclosure_assembly.st
 | | |
 |---|---|
 | Internal cavity | 60 × 60 × 60 mm, fully open (about 215 mL) |
-| Outside | 68 mm box, 72 mm cap, 68 mm tall overall (+ base tie-off tabs) |
-| Buoyancy | about +140 g of lift in PETG before electronics |
+| Outside | 68 mm box, 72 mm cap, 73 mm tall overall |
+| Strap mount | 22 × 3.2 mm channel through the base, for goggle straps up to about 20 mm wide |
+| Buoyancy | about +135 g of lift in PETG before electronics |
+
+## Goggle strap
+Thread the goggle strap straight through the channel in the base. The base goes against the head, the cap faces out (so it opens while worn), and the strap runs perpendicular to the sensor.
+
+Worn on the side strap, rotate the box along the strap until the sensor points toward the crown of the head. That's the swimming direction, toward the wall.
+
+The silicone strap's friction holds the box in place. If your strap is narrower than about 15 mm and the box slides, wrap a turn of tape around the strap at each side of the box.
 
 ## Printing
 
 ### Box and cap (PETG or ASA)
 - Use 100% infill, or 6+ walls with 5+ top and bottom layers. Raise the extrusion multiplier about 3%.
-- **Box:** print it opening-up with no supports. The groove and pockets have 45° top faces.
+- **Box:** print it opening-up with no supports. The groove and pockets have 45° top faces, and the strap channel's roof is a 22 mm bridge.
 - **Cap:** print it top-face-down, as exported. The skirt, slits and bumps need no supports.
 - **Optional two-tone logo:** pause at 0.6 mm and swap filament. The recessed logo then shows in the second color.
 
@@ -41,7 +49,7 @@ The STEP files are in the installed position. `AquaTap_TestEnclosure_assembly.st
 4. **To open:** pull the cap straight up. The tabs ramp out of their pockets, and the 2 mm cap overhang is your finger grip.
 
 ## Before it goes in the pool
-- **Ballast:** add 150–200 g of steel washers or sinkers inside, or tie a dive weight to the base tabs.
+- **Ballast:** for tests off the head, add 150–200 g of steel washers or sinkers inside, or loop a dive weight through the strap channel.
 - **Leak test:** close it with a folded paper towel inside and hold it about 1 m deep for 15 minutes. If it weeps, check the gasket first: a gap between extrusion lines, or a non-concentric layer, is the usual culprit.
 
 ## Source
