@@ -18,7 +18,8 @@ def tm(wp):
 sensor, nut_o, nut_i, cable, washer, *_ = e.build_sensor()
 parts = [(tm(e.build_body()), "#2f6fb0", 0.9), (tm(e.build_cap()), "#c9ced6", 0.8),
          (tm(e.build_gasket()), "#222222", 0.95), (tm(sensor), "#9aa0a6", 0.9),
-         (tm(nut_o), "#55595e", 0.9), (tm(nut_i), "#55595e", 0.9), (tm(washer), "#111111", 0.9)]
+         (tm(nut_o), "#55595e", 0.9), (tm(nut_i), "#55595e", 0.9), (tm(washer), "#111111", 0.9),
+         (tm(e.build_puck()), "#f0a030", 0.95), (tm(e.build_base()), "#2b2d31", 0.85)]
 fig, ax = plt.subplots(figsize=(11, 5.6), dpi=170)
 # plot Z (swim direction) horizontally, Y vertically (head side down)
 xform = np.array([[0, 0, 1, 0], [0, 1, 0, 0], [-1, 0, 0, 0], [0, 0, 0, 1]])
@@ -31,16 +32,18 @@ for m, c, a in parts:
         ax.add_patch(Polygon(np.array(poly.exterior.coords), closed=True, fc=c, ec="k", lw=0.5, alpha=a))
         for hole in poly.interiors:
             ax.add_patch(Polygon(np.array(hole.coords), closed=True, fc="white", ec="k", lw=0.5))
-ax.set_xlim(-8, 132); ax.set_ylim(-48, 42); ax.set_aspect("equal")
+ax.set_xlim(-8, 132); ax.set_ylim(-52, 42); ax.set_aspect("equal")
 kw = dict(fontsize=8, bbox=dict(fc="white", ec="none", alpha=0.9), arrowprops=dict(arrowstyle="->", lw=0.6))
 ax.annotate("open cavity, 56 x 44 mm section\n~200 mL incl. tapered ends", xy=(45, 5), xytext=(18, 8), **kw)
-ax.annotate("goggle strap channel\n22 x 3.2 mm", xy=(e.STRAP_ZC, e.Y_HEAD + e.SKIN + 1.6), xytext=(2, -45), **kw)
+yt = e.Y_HEAD - (e.GAP + e.TOP_T + e.CH_T + e.SEP_T + e.STRAP_T / 2)
+ax.annotate("strap base: goggle-strap tunnel 22 x 3.2 mm\nunder a bayonet socket + 10-degree detents", xy=(e.PIV_Z + 8, yt), xytext=(48, -48), **kw)
+ax.annotate("pivot puck: dovetail into the pod,\nhub turns in the base (±40°)", xy=(e.PIV_Z - 12, e.Y_HEAD + 1.5), xytext=(-6, -48), **kw)
 ax.annotate("TPU lip seal", xy=(e.LIP_ROOT[0] - 1, e.NY + 0.8), xytext=(70, 36.5), **kw)
 ax.annotate("snap tab + pocket", xy=(sum(e.BUMP_Z) / 2, e.NY + 0.2), xytext=(40, 38.5), **kw)
 ax.annotate("nose cap snaps on;\nforward motion pushes it shut", xy=(95, 18), xytext=(96, 33), **kw)
 ax.annotate("SEN0599 sensor\n(both nuts inside the shallow cap)", xy=(112, -10), xytext=(92, -44), **kw)
 ax.annotate("boat-tail", xy=(6, -20), xytext=(-6, -37), **kw)
-ax.text(60, -36, "head side", fontsize=8, color="0.35")
+ax.text(104, -31, "head side", fontsize=8, color="0.35")
 ax.arrow(108, 28, 18, 0, width=0.6, head_width=3, color="0.45")
 ax.text(110, 30.5, "swim direction", fontsize=8, color="0.35")
 ax.set_title("AquaTap test pod: side section (as worn)", fontsize=10)

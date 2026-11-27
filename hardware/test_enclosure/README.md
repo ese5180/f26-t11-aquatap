@@ -1,6 +1,6 @@
 # AquaTap underwater test pod
 
-A streamlined, sealed pod for pool-testing the AquaTap electronics on a goggle strap, with the SEN0599 / DYP-L08 underwater ultrasonic sensor looking out of the nose. **Every part is printed, and there is no hardware.**
+A streamlined, sealed pod for pool-testing the AquaTap electronics on a goggle strap, with the SEN0599 / DYP-L08 underwater ultrasonic sensor looking out of the nose. Like Concept A2, it mounts on a pivot that sets the aim from −40° to +40° in 10° clicks. **Every part is printed, and there is no hardware.**
 
 ![section](out/pod_section.png)
 
@@ -10,32 +10,48 @@ A streamlined, sealed pod for pool-testing the AquaTap electronics on a goggle s
 | Nose cap | PETG | `out/AquaTap_Pod_NoseCap.stl` (nose down) |
 | Neck gasket | TPU 95A | `out/AquaTap_NeckGasket_TPU.stl` (lip up) |
 | Sensor washer | TPU 95A | `out/AquaTap_SensorWasher_TPU.stl` (bead up) |
+| Pivot puck | PETG | `out/AquaTap_Pivot_Puck.stl` (tongue down) |
+| Strap base | PETG | `out/AquaTap_Pivot_StrapBase.stl` (head side down) |
 
 The STEP files are in the installed position. `AquaTap_TestPod_assembly.step` is the fit-check assembly with a dummy sensor.
 
 | | |
 |---|---|
-| Outside | 104 mm long (+18 mm sensor) × 68 mm wide × 59 mm off the head |
+| Outside | 104 mm long (+18 mm sensor) × 68 mm wide; 67 mm off the head including the strap base |
 | Interior | about 200 mL: a 56 × 44 mm section, 68 mm straight run, plus the tapered tail and nose |
 | Access | full 56 × 44 mm opening at the front when the cap is off |
-| Buoyancy | about +120 g of lift in PETG before electronics |
+| Pivot | ±40° in 10° clicks (deeper click at 0°), hard stop at −45°, firm gate at +45°, axis normal to the head |
+| Mass / buoyancy | about 190 g printed (PETG); about +120 g of lift before electronics |
 
 ## Layout
-- **Axis:** the long axis is the swim direction. The sensor looks forward out of the nose, the head side has the strap channel, and the outer side carries the logo.
+- **Axis:** the long axis is the swim direction. The sensor looks forward out of the nose, the head side carries the pivot and strap base, and the outer side carries the logo.
 - **Body:** tapered boat-tail, a straight section flush with the cap, and a neck at the front that the cap snaps over.
 - **Nose cap:**
   - It carries the sensor, and both sensor nuts are reachable inside the shallow cap.
   - It sits at the front, so swimming and water pressure push it closed.
   - Seal and snaps: a TPU lip gasket on the neck seals radially against the cap skirt (1.0 mm interference). Four snap tabs click into pockets in the neck (0.8 mm flex, about 20 MPa peak).
-- **Strap:** a 22 × 3.2 mm channel through the head-side wall, crosswise to the swim direction. It takes goggle straps up to about 20 mm wide.
+- **Pivot:** two parts, both printed flat with no supports.
+  - **Puck:** its dovetail tongue slides into a slot in the pod's head side from the tail end. The slot narrows 0.5 mm over its last 12 mm, so the tongue wedge-locks, and forward drag only pushes it in further.
+  - **Strap base:** carries the goggle-strap tunnel (22 × 3.2 mm, straps up to about 20 mm wide) under a bayonet socket.
+  - **How it turns:** the puck's hub has two lugs that go in through entry notches with the pod turned to +90°. Turning back toward 0° locks the lugs under a 45° ledge.
+  - **Detents:** two flexure arms in the base click into notches on the hub every 10° from −40° to +40°, with a deeper notch at 0°.
+  - **Limits:** a hard wall stops it at −45°. Past +45° a ridge makes it noticeably stiffer, and from there it only turns on to +90°, the entry position, which is the only angle where the pod can come off.
 
-## Wearing
-Thread the strap through the channel. Worn on the side strap, the nose should point toward the crown of the head, which is the swim direction (toward the wall). If a narrow strap lets it slide, wrap tape around the strap at each side of the pod.
+## Wearing and setting the angle
+1. Thread the goggle strap through the base tunnel. The arrow on the base points toward the nose.
+2. With the pod turned 90°, drop the puck's hub into the base and turn the pod back. It locks and clicks into place.
+3. Slide the pod's slot onto the puck tongue from the tail end until it wedges tight.
+4. Set the aim by feel: 0° is the deeper click, and each further click is 10°. Worn on the side strap, 0° points the nose at the crown of the head, which is the swim direction (toward the wall).
+
+To take it off, turn the pod past the firm gate to 90° and lift it off.
+
+![pivot range](out/render_pivot_range.png)
 
 ## Printing
 - **PETG settings:** 100% infill (or 6+ walls and 5+ top/bottom layers), about 245–250 °C, 30–50% fan, extrusion multiplier about 103%.
-- **Body:** print it tail-down with no supports. The tapers are 45° or steeper, the groove and pockets have 45° flanks, and the strap-channel roof is a 3.2 mm bridge. It's 84 mm tall, so use a brim.
+- **Body:** print it tail-down with no supports. The tapers are 45° or steeper, the groove and pockets have 45° flanks, and the end of the dovetail slot is a 3.5 mm bridge. It's 84 mm tall, so use a brim.
 - **Nose cap:** print it nose-down with no supports.
+- **Puck:** print it tongue-down. **Strap base:** print it head-side down; the tunnel roof is a 22 mm bridge.
 - **TPU:**
   - Use 100% **concentric** infill and top/bottom, so no extrusion line crosses the seal.
   - Print walls at about 20–30 mm/s with an extrusion multiplier around 105%, and don't run it at HF speeds.
@@ -50,9 +66,9 @@ Thread the strap through the channel. Worn on the side strap, the nose should po
 4. **Cap:** press it straight on until all four tabs click. To open, pull it straight off.
 
 ## Before it goes in the pool
-- **Ballast:** for tests off the head, add 150–200 g of steel washers or sinkers inside, or loop a dive weight through the strap channel.
+- **Ballast:** for tests off the head, add 150–200 g of steel washers or sinkers inside, or loop a dive weight through the strap tunnel.
 - **Leak test:** close it with a folded paper towel inside and hold it about 1 m deep for 15 minutes.
 
 ## Source
-- `aquatap_test_enclosure.py` is the parametric CadQuery model; the cavity, lengths, strap and seal are all parameters at the top. Run `python3 aquatap_test_enclosure.py logo.svg` (or `.png`) to put the real logo on.
+- `aquatap_test_enclosure.py` is the parametric CadQuery model; the cavity, lengths, seal, pivot, detents and strap are all parameters at the top. Run `python3 aquatap_test_enclosure.py logo.svg` (or `.png`) to put the real logo on.
 - `render.py` and `section.py` regenerate the images.

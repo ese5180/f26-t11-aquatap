@@ -3,7 +3,7 @@ AquaTap underwater test pod: streamlined, fully printed, no screws.
 
 Layout (installed coordinates): the pod's long axis is +Z, which is also the swim
 direction. The sensor looks forward out of the nose (+Z). -Y is the head side
-(goggle strap channel), +Y faces out (logo).
+(pivot + strap base), +Y faces out (logo).
 
 Parts (all printed):
   Body ........... PETG. Tapered tail, flush straight section, neck at the front.
@@ -12,6 +12,11 @@ Parts (all printed):
                    neck on 4 tabs. Prints nose-down.
   Neck gasket .... TPU. Radial lip seal against the inside of the cap skirt.
   Sensor washer .. TPU. Seals the M19x1.5 bulkhead in the nose.
+  Pivot puck ..... PETG. Dovetail tongue that slides into the pod's head side, plus a
+                   bayonet hub with detent notches.
+  Strap base ..... PETG. Goggle-strap tunnel + bayonet socket. A flexure arm clicks
+                   the pod at -40..+40 deg in 10 deg steps (deeper click at 0), with
+                   hard stops at +/-45. The pivot axis is normal to the head, like A2.
 
 The cap is at the front, so forward motion and water pressure push it closed.
 Both sensor nuts are reachable inside the shallow cap.
@@ -40,7 +45,7 @@ NX, NY, NR = CX + WALL, CY + WALL, CR + WALL   # neck outer (64 x 52)
 CLR = 0.3
 SKIRT_T = 1.8
 SX, SY, SR = NX + CLR + SKIRT_T, NY + CLR + SKIRT_T, NR + CLR + SKIRT_T  # 68.2 x 56.2
-HEAD_EXT = 3.0      # body's head-side (-Y) face sits this much proud of the cap: room for the strap channel
+HEAD_EXT = 0.0      # head-side face flush with the cap (the strap now lives in the pivot base)
 
 # Lengths along Z
 TAIL_L = 14.0       # boat-tail taper
@@ -71,11 +76,38 @@ LIP_ROOT = (H_N - 4.0, H_N - 3.0)
 LIP_U = 1.3
 LIP_DROP = 1.5
 
-# Goggle strap channel in the head-side wall, running along X
-STRAP_W = 22.0      # along Z
-STRAP_T = 3.2       # along Y
-SKIN = 1.8
-STRAP_ZC = 35.0
+# Pivot (axis normal to the head, through the head-side face at z = PIV_Z)
+PIV_Z = 35.0
+# dovetail: slot in the pod's head side along Z, open at the tail, closed at the front
+DT_W0, DT_W1, DT_D = 24.0, 28.0, 3.5     # width at the face, width at the bottom, depth
+DT_Z1 = PIV_Z + 18.3                     # slot's closed end
+DT_CLR = 0.2
+DT_WEDGE, DT_WEDGE_L = 0.5, 12.0         # slot narrows 0.5 mm over its last 12 mm (wedge lock)
+TONGUE_L = 36.0
+# hub / bayonet / detent (pivot-local: z = distance from the pod face toward the head)
+GAP = 0.5           # pod face -> base top
+TOP_T = 2.0         # base top layer (detent level)
+NECK_R = 10.0
+HOLE_R = 10.25
+LUG_T = 2.0         # lug thickness (45-degree retaining face)
+LUG_R = 12.0
+LUG_HALF = 15.0     # lug half-width, degrees
+CH_T = 2.2          # chamber height
+SEP_T = 1.2
+STRAP_W = 22.0      # tunnel width (fits single goggle straps up to ~20 mm)
+STRAP_T = 3.2       # tunnel height (~2 mm silicone strap + slide clearance)
+SKIN = 1.8          # under the strap, against the head
+BASE_HX, BASE_HY, BASE_R = 25.0, 20.0, 8.0
+ARM_A0, ARM_A1 = 20.0, 80.0   # detent flexure arc (root, tip), degrees
+ARM_T = 2.0         # radial beam thickness
+NUB_A = 75.0        # nub position (base angle)
+NUB_R, NUB_CR = 0.65, 10.05   # nub radius, nub center radius -> 0.6 mm interference with the neck
+NOTCH_R, HOME_R = 0.75, 0.95
+DETENTS = list(range(-40, 41, 10))
+STOP = 45.0
+GATE = (46.0, 50.0)  # pod angles where a ridge on the neck makes the nub work harder (firm gate past +45)
+GATE_RISE = 0.2
+ENTRY = 90.0        # pod turned 90 deg: lugs line up with the entry notches
 
 # Sensor: DFRobot SEN0599 (= DYP-L08), per DFRobot dimension drawing V1.0
 S_THREAD_D = 19.0
@@ -94,7 +126,7 @@ LOGO_DEPTH = 0.6
 LOGO_ZC = 35.0
 
 Z_NOSE = H_N + NOSE_L          # nose face
-Y_HEAD = -(SY + HEAD_EXT)      # head-side face of the body
+Y_HEAD = -(SY + HEAD_EXT)      # head-side face of the body (= pod face for the pivot)
 
 
 # --------------------------------------------------------------------------
@@ -173,11 +205,18 @@ def build_body(logo_mask=None):
             (-POCKET_D, z1 - POCKET_D), (0.0, z1), (0.5, z1 + 0.5)]
     for d, ang in FACES:
         body = body.cut(face_prism(d, prof, TAB_W - 2, ang))
-    # goggle strap channel through the head-side wall, along X
-    y0 = Y_HEAD + SKIN
-    ch = (cq.Workplane("XY").box(2 * SX + 10, STRAP_T, STRAP_W)
-          .translate((0, y0 + STRAP_T / 2, STRAP_ZC)))
-    body = body.cut(ch)
+    # dovetail slot for the pivot puck (open toward the tail)
+    # The slot narrows by DT_WEDGE toward its closed end, so the tongue wedges tight as it seats
+    # (forward drag pushes it in further); pull firmly toward the tail to remove it.
+    def dt_wire(z, shrink):
+        w0, w1 = DT_W0 / 2 - shrink, DT_W1 / 2 - shrink
+        return cq.Wire.makePolygon([cq.Vector(-w0, Y_HEAD - 0.5, z), cq.Vector(w0, Y_HEAD - 0.5, z),
+                                    cq.Vector(w1, Y_HEAD + DT_D, z), cq.Vector(-w1, Y_HEAD + DT_D, z)], close=True)
+    z_free = DT_Z1 - DT_WEDGE_L
+    body = body.cut(cq.Workplane("XY").polyline([(-DT_W0 / 2, Y_HEAD - 0.5), (DT_W0 / 2, Y_HEAD - 0.5),
+                                                  (DT_W1 / 2, Y_HEAD + DT_D), (-DT_W1 / 2, Y_HEAD + DT_D)])
+                    .close().extrude(z_free + 1).translate((0, 0, -1)))
+    body = body.cut(cq.Workplane().add(cq.Solid.makeLoft([dt_wire(z_free, 0.0), dt_wire(DT_Z1, DT_WEDGE / 2)], True)))
     # logo, debossed on the +Y face
     if logo_mask is not None:
         lg = logo_solid(logo_mask, 0, LOGO_DEPTH + 0.5).val()
@@ -308,6 +347,108 @@ def logo_solid(mask, z0, height):
 
 
 
+# --------------------------------------------------------------------------
+# Pivot: puck + strap base, built in a pivot-local frame
+#   local z: from the pod face toward the head;  local y: toward the nose (+Z);  local x = X
+#   angles: from local +y toward local +x
+# --------------------------------------------------------------------------
+def to_global(wp):
+    m = cq.Matrix([[1, 0, 0, 0], [0, 0, -1, Y_HEAD], [0, 1, 0, PIV_Z], [0, 0, 0, 1]])
+    return cq.Workplane().add(wp.val().transformGeometry(m))
+
+
+def _rev(prof_rz, a0, a1):
+    """Revolve an (r, z) profile about local z from angle a0 to a1 (degrees, from +y toward +x)."""
+    w = cq.Workplane("XZ").polyline(prof_rz).close().revolve(a1 - a0, (0, 0, 0), (0, 1, 0))
+    # XZ revolve starts on +x and turns toward -y; rotate so it starts at angle a0 (from +y toward +x)
+    return w.rotate((0, 0, 0), (0, 0, 1), 90 - a1)
+
+
+def _at(a, r):
+    t = np.radians(a)
+    return (r * np.sin(t), r * np.cos(t))
+
+
+def build_puck_local(phi_notch_mark=True):
+    w0, w1 = DT_W0 / 2 - DT_CLR, DT_W1 / 2 - DT_CLR
+    tongue = (cq.Workplane("XZ").polyline([(-w0, 0.0), (w0, 0.0), (w1, -(DT_D - 0.1)), (-w1, -(DT_D - 0.1))])
+              .close().extrude(TONGUE_L / 2, both=True))
+    neck = cq.Workplane("XY").circle(NECK_R).extrude(GAP + TOP_T)
+    z0 = GAP + TOP_T
+    lug_prof = [(NECK_R - 1.0, z0), (NECK_R, z0), (LUG_R, z0 + LUG_T), (NECK_R - 1.0, z0 + LUG_T)]
+    hub = neck.union(cq.Workplane("XY").circle(NECK_R - 1.0).extrude(LUG_T).translate((0, 0, z0)))
+    for a in (90.0, 270.0):
+        hub = hub.union(_rev(lug_prof, a - LUG_HALF, a + LUG_HALF))
+    # detent notches on the neck, at the top-layer height: notch for pod angle phi sits at neck angle NUB_A - phi
+    for base in (0.0, 180.0):
+        for phi in DETENTS:
+            r = HOME_R if phi == 0 else NOTCH_R
+            x, y = _at(base + NUB_A - phi, NECK_R + 0.1)
+            hub = hub.cut(cq.Workplane("XY").circle(r).extrude(TOP_T + 0.2).translate((x, y, GAP - 0.1)))
+    # gate ridge: pod angles GATE put the nub over neck angles NUB_A - GATE
+    for base in (0.0, 180.0):
+        a0, a1 = base + NUB_A - GATE[1], base + NUB_A - GATE[0]
+        hub = hub.union(_rev([(NECK_R - 0.5, GAP + 0.15), (NECK_R + GATE_RISE, GAP + 0.15),
+                              (NECK_R + GATE_RISE, GAP + TOP_T - 0.15), (NECK_R - 0.5, GAP + TOP_T - 0.15)], a0, a1))
+    return tongue.union(hub)
+
+
+def build_base_local():
+    z_top = GAP
+    z_ch = GAP + TOP_T
+    z_sep = z_ch + CH_T
+    z_tun = z_sep + SEP_T
+    z_bot = z_tun + STRAP_T + SKIN
+    base = (cq.Workplane("XY").sketch().rect(2 * BASE_HX, 2 * BASE_HY).vertices().fillet(BASE_R).finalize()
+            .extrude(z_bot - z_top).translate((0, 0, z_top)))
+    base = base.faces(">Z").edges().chamfer(1.2)
+    # neck hole
+    base = base.cut(cq.Workplane("XY").circle(HOLE_R).extrude(TOP_T + 0.2).translate((0, 0, z_top - 0.1)))
+    # chamber: centre disc + two lug sectors with a 45-degree ceiling (matches the lugs), stop walls between
+    cc = 0.3
+    base = base.cut(cq.Workplane("XY").circle(NECK_R - 0.4).extrude(CH_T).translate((0, 0, z_ch - 0.05)))
+    sec_prof = [(NECK_R - 0.6, z_ch - 0.05), (HOLE_R, z_ch - 0.05), (LUG_R + cc + 0.25, z_sep), (NECK_R - 0.6, z_sep)]
+    for lug0 in (90.0, 270.0):
+        a0 = lug0 - STOP - LUG_HALF - 1.0
+        a1 = lug0 + ENTRY + LUG_HALF + 1.0
+        base = base.cut(_rev(sec_prof, a0, a1))
+    # bayonet entry notches (lugs pass through the top layer at pod angle = ENTRY)
+    ent_prof = [(NECK_R - 0.6, z_top - 0.1), (LUG_R + cc + 0.25, z_top - 0.1), (LUG_R + cc + 0.25, z_sep), (NECK_R - 0.6, z_sep)]
+    for lug0 in (90.0, 270.0):
+        a = lug0 + ENTRY
+        base = base.cut(_rev(ent_prof, a - LUG_HALF - 1.5, a + LUG_HALF + 1.5))
+    # detent flexure arms in the top layer: arc slot behind a curved beam + a radial release cut at the tip
+    for off in (0.0, 180.0):
+        r_in = HOLE_R + ARM_T
+        base = base.cut(_rev([(r_in, z_top - 0.1), (r_in + 1.2, z_top - 0.1), (r_in + 1.2, z_ch), (r_in, z_ch)],
+                             off + ARM_A0, off + ARM_A1 + 2.0))
+        base = base.cut(_rev([(HOLE_R - 0.2, z_top - 0.1), (r_in + 1.2, z_top - 0.1), (r_in + 1.2, z_ch), (HOLE_R - 0.2, z_ch)],
+                             off + ARM_A1, off + ARM_A1 + 2.0))
+        x, y = _at(off + NUB_A, NUB_CR)
+        nub = cq.Workplane("XY").circle(NUB_R).extrude(TOP_T - 0.3).translate((x, y, z_top + 0.15))
+        base = base.union(nub)
+    # goggle strap tunnel (along x), under the socket
+    base = base.cut(cq.Workplane("XY").box(2 * BASE_HX + 2, STRAP_W, STRAP_T, centered=(True, True, False))
+                    .translate((0, 0, z_tun)))
+    # "nose" arrow on the base top edge so the base goes on the right way round
+    base = base.cut(cq.Workplane("XY").polyline([(-2.5, BASE_HY - 4.5), (2.5, BASE_HY - 4.5), (0, BASE_HY - 1.5)])
+                    .close().extrude(0.6).translate((0, 0, z_top - 0.01)))
+    return base
+
+
+def rotate_pod_parts(wp, phi):
+    """Rotate pod-side geometry by pod angle phi about the pivot axis (global, through the pod face)."""
+    return wp.rotate((0, Y_HEAD, PIV_Z), (0, Y_HEAD - 1, PIV_Z), -phi)
+
+
+def build_puck():
+    return to_global(build_puck_local())
+
+
+def build_base():
+    return to_global(build_base_local())
+
+
 def build_sensor():
     """Dummy sensor pointing +Z out of the nose; washer compressed to W_T."""
     z_nut = Z_NOSE + W_T
@@ -334,6 +475,11 @@ def main():
     gasket = build_gasket()
     washer = build_washer()
 
+    puck_l = build_puck_local()
+    puck_print = puck_l.translate((0, 0, -puck_l.val().BoundingBox().zmin))   # tongue down, hub up
+    base_l = build_base_local().rotate((0, 0, 0), (1, 0, 0), 180)             # head side down
+    base_print = base_l.translate((0, 0, -base_l.val().BoundingBox().zmin))
+
     def flip_to_bed(wp):
         f = wp.rotate((0, 0, 0), (1, 0, 0), 180)
         return f.translate((0, 0, -f.val().BoundingBox().zmin))
@@ -341,7 +487,9 @@ def main():
     parts = {"AquaTap_Pod_Body": (body, body),                       # tail-down
              "AquaTap_Pod_NoseCap": (cap, flip_to_bed(cap)),         # nose-down
              "AquaTap_NeckGasket_TPU": (gasket, flip_to_bed(gasket)),  # lip flares up-out
-             "AquaTap_SensorWasher_TPU": (washer, washer)}
+             "AquaTap_SensorWasher_TPU": (washer, washer),
+             "AquaTap_Pivot_Puck": (build_puck(), puck_print),
+             "AquaTap_Pivot_StrapBase": (build_base(), base_print)}
     for name, (inst, prn) in parts.items():
         cq.exporters.export(inst, f"{out}/{name}.step")
         cq.exporters.export(prn, f"{out}/{name}.stl", tolerance=0.02, angularTolerance=0.1)
@@ -355,10 +503,14 @@ def main():
             .add(sensor, name="SEN0599_body", color=cq.Color(0.55, 0.55, 0.55, 1))
             .add(nut_o, name="SEN0599_outer_nut", color=cq.Color(0.3, 0.3, 0.3, 1))
             .add(nut_i, name="SEN0599_inner_nut", color=cq.Color(0.3, 0.3, 0.3, 1))
-            .add(cable, name="SEN0599_cable", color=cq.Color(0.05, 0.05, 0.05, 1)))
+            .add(cable, name="SEN0599_cable", color=cq.Color(0.05, 0.05, 0.05, 1))
+            .add(build_puck(), name="pivot_puck", color=cq.Color(0.95, 0.6, 0.15, 1))
+            .add(build_base(), name="strap_base", color=cq.Color(0.2, 0.2, 0.22, 1)))
     assy.save(f"{out}/AquaTap_TestPod_assembly.step")
 
-    print(f"Pod: {2*SX:.1f} wide x {SY + SY + HEAD_EXT:.1f} deep, {Z_NOSE:.0f} long (+{z_face - Z_NOSE:.1f} sensor)")
+    stack = SY - (Y_HEAD - (GAP + TOP_T + CH_T + SEP_T + STRAP_T + SKIN))
+    print(f"Pod: {2*SX:.1f} wide x {2*SY:.1f} deep, {Z_NOSE:.0f} long (+{z_face - Z_NOSE:.1f} sensor); "
+          f"stack off the head incl. base: {stack:.1f} mm")
     print(f"Thread behind inner nut: {z_in - z_rear:.1f} mm")
     for n, (p, _) in parts.items():
         print(f"  {n}: {p.val().Volume()/1000:.2f} cm3")
