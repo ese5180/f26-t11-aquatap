@@ -1,0 +1,123 @@
+{
+  "product": "AquaTap wearable (xiao_ble/nrf52840/sense)",
+  "imu_checkoff_profile": false,
+  "imu_settings": null,
+  "low_power_profile": false,
+  "idle_settings": null,
+  "swim_profile": true,
+  "swim_imu_profile": true,
+  "swim_settings": {
+    "range_mm": 3000,
+    "close_mm": 2000,
+    "turn_mm": 1200,
+    "hysteresis_mm": 150,
+    "imu_period_ms": 20,
+    "motion_metrics": "prototype candidates; pool validation pending"
+  },
+  "version": "7.3.0",
+  "image_version": "7.3.0+0",
+  "variant": "fleet",
+  "pairing": "encrypted (LESC Just Works)",
+  "built": "2026-11-27T08:29:40+00:00",
+  "release_class": "installable",
+  "trusted_key_check": "matches expected board key 3ca7f11c3ec1e915",
+  "cloud_project_key": "PLACEHOLDER: Memfault will reject uploads from this image; live cloud data cannot be verified with it",
+  "ncs_version": "3.4.0 (lts)",
+  "signing_key": "C:\\Users\\jimde\\Documents\\Codex\\2026-11-14\\new-chat\\work\\aquatap-closed-loop\\aquatap_ble\\keys\\aquatap-signing.pem",
+  "signing_key_fingerprint": "3ca7f11c3ec1e915",
+  "mcuboot_size": 38032,
+  "application_size": 325372,
+  "signed_image_size": 325523,
+  "flash_layout": {
+    "mcuboot": "0x27000-0x37000",
+    "slot0": "0x37000-0xdc000",
+    "coredump": "0xdc000-0xec000",
+    "slot1_qspi": "0x0-0xa5000",
+    "scratch_qspi": "0xb5000-0xb6000"
+  },
+  "initial_install": "USB: 00-aquatap-7.3.0-usb-install.uf2 (MCUboot + application). Boards on the former 724 KiB slot layout must take this file; an application-only update across the layout change is never confirmed by the old bootloader.",
+  "files": {
+    "01-mcuboot.uf2": "41bf3aff43121e8a618514383c6f2ef997db2fcc1f1a90cf1fadd2d71614b8d9",
+    "02-aquatap-7.3.0-signed.uf2": "4c2fb2df89c101dc9521ad535b4ab64b30eb11732402c14f1964f828f14f8e60",
+    "00-aquatap-7.3.0-usb-install.uf2": "75ebf33137f7b7ab7fb6e4bb8ff939bca6844d7edb3441c77fff6f689313f0fe",
+    "aquatap-7.3.0.signed.bin": "ef33c133111a2f8b7a76361f70535bf234fb3890fd672176edfe13f9b149d24a",
+    "aquatap-7.3.0.elf": "92647a03cd79ffe27071f3f2696748221cd1b91cfe16c24c5f52546ec60270ce",
+    "aquatap-7.3.0-dfu.zip": "af694b276354fa7a2d37b355829b7edebb4d66b01e3241a76538335778a039a9"
+  },
+  "ota_files": [
+    "02-aquatap-7.3.0-signed.uf2",
+    "aquatap-7.3.0-dfu.zip",
+    "aquatap-7.3.0.elf",
+    "aquatap-7.3.0.signed.bin"
+  ],
+  "usb_recovery_files": [
+    "00-aquatap-7.3.0-usb-install.uf2",
+    "01-mcuboot.uf2"
+  ],
+  "installation_prerequisites": [
+    "Board runs MCUboot on the 165-sector layout and trusts key 3ca7f11c3ec1e915 (USB drive CURRENT.UF2 check, or a prior release record).",
+    "Installed application version below 7.3.0 (MCUboot downgrade prevention).",
+    "BLE: nRF Connect Device Manager over an encrypted (paired) link; disconnect the browser dashboard first, the wearable accepts one connection.",
+    "USB: copy the application-only 02-*.uf2 to the XIAO drive (double-tap reset). 00-/01- files rewrite the bootloader and are for recovery only."
+  ],
+  "configuration_evidence": {
+    "mcuboot": [
+      "CONFIG_BOOT_MAX_IMG_SECTORS_AUTO=y",
+      "CONFIG_BOOT_SIGNATURE_TYPE_ECDSA_P256=y",
+      "CONFIG_BOOT_SWAP_USING_SCRATCH=y",
+      "CONFIG_BOOT_VALIDATE_SLOT0=y",
+      "CONFIG_BOOT_WATCHDOG_FEED=y",
+      "CONFIG_MCUBOOT_DOWNGRADE_PREVENTION=y"
+    ],
+    "application": [
+      "CONFIG_AQUATAP_FLEET_DEMO=y",
+      "CONFIG_AQUATAP_FOTA=y",
+      "CONFIG_BOOTLOADER_MCUBOOT=y",
+      "CONFIG_BT_BUF_ACL_RX_SIZE=251",
+      "CONFIG_BT_BUF_ACL_TX_SIZE=251",
+      "CONFIG_BT_CTLR_DATA_LENGTH_MAX=251",
+      "CONFIG_BT_IAS_SEC_ENC=y",
+      "CONFIG_BT_L2CAP_TX_MTU=247",
+      "CONFIG_BT_SMP_SC_PAIR_ONLY=y",
+      "CONFIG_HWINFO=y",
+      "CONFIG_MCUBOOT_BOOTLOADER_MODE_SWAP_SCRATCH=y",
+      "CONFIG_MCUBOOT_BOOTLOADER_NO_DOWNGRADE=y",
+      "CONFIG_MCUMGR_GRP_IMG_UPLOAD_CHECK_HOOK=y",
+      "CONFIG_MCUMGR_GRP_OS_RESET_HOOK=y",
+      "CONFIG_MCUMGR_TRANSPORT_BT_PERM_RW_ENCRYPT=y",
+      "CONFIG_MEMFAULT_FAULT_HANDLER_RETURN=y",
+      "CONFIG_MEMFAULT_METRICS_DEFAULT_SET_ENABLE=y",
+      "CONFIG_MEMFAULT_METRICS_HEARTBEAT_INTERVAL_SECS=60",
+      "CONFIG_MEMFAULT_REBOOT_REASON_GET_HWINFO=y",
+      "CONFIG_WATCHDOG=y"
+    ],
+    "application_absent": [
+      "CONFIG_BT_IAS_SEC_NONE=y",
+      "CONFIG_MCUMGR_TRANSPORT_BT_PERM_RW=y",
+      "CONFIG_RESET_ON_FATAL_ERROR=y"
+    ],
+    "CONFIG_AQUATAP_WDT_TIMEOUT_MS": "10000",
+    "CONFIG_AQUATAP_ACCEPT_MIN_UPTIME_S": "30",
+    "CONFIG_AQUATAP_ACCEPT_DEADLINE_S": "600",
+    "CONFIG_AQUATAP_RESTART_LIMIT": "3",
+    "CONFIG_AQUATAP_HEALTHY_UPTIME_S": "600",
+    "CONFIG_BT_DEVICE_NAME": "AquaTap",
+    "CONFIG_MCUBOOT_UPDATE_FOOTER_SIZE": "0x7ec"
+  },
+  "build_configuration": {
+    "CONFIG_AQUATAP_SWIM": "y",
+    "CONFIG_AQUATAP_SWIM_IMU": "y",
+    "CONFIG_AQUATAP_FLEET_DEMO": "y",
+    "CONFIG_MEMFAULT": "y",
+    "CONFIG_BT_MDS": "y",
+    "CONFIG_MEMFAULT_METRICS_HEARTBEAT_INTERVAL_SECS": "60",
+    "CONFIG_MEMFAULT_NCS_FW_VERSION": "7.3.0",
+    "CONFIG_MEMFAULT_NCS_FW_TYPE": "main",
+    "CONFIG_MEMFAULT_NCS_HW_VERSION": "aquatap-xiao-sense",
+    "CONFIG_BT_MAX_CONN": "1",
+    "CONFIG_BT_DEVICE_NAME": "AquaTap",
+    "CONFIG_AQUATAP_SWIM_IMU_PERIOD_MS": "20",
+    "CONFIG_AQUATAP_SONAR_PERIOD_MS": "50",
+    "CONFIG_AQUATAP_WDT_TIMEOUT_MS": "10000"
+  }
+}

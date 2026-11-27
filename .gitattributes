@@ -13,3 +13,6 @@ docs/evidence/hapimatic/**/*.sal binary
 # Preserve PPK2 instrument exports and their recorded hashes.
 docs/evidence/power/**/*.csv -text whitespace=cr-at-eol
 docs/evidence/power/**/*.ppk2 binary
+
+# Release files must stay byte-for-byte so SHA256SUMS verifies on every OS.
+docs/evidence/release-*/** -text
