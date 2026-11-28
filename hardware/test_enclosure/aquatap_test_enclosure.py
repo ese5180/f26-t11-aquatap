@@ -36,28 +36,37 @@ from PIL import Image, ImageDraw, ImageFont
 # --------------------------------------------------------------------------
 # Parameters (mm)
 # --------------------------------------------------------------------------
+# Electronics keep-out: the pod is sized around this box (+ KEEP_CLR per side).
+# Long axis along Z (swim direction), 50 across the strap (X), 40 off the head (Y).
+KEEP_X, KEEP_Y, KEEP_Z = 50.0, 40.0, 60.0
+KEEP_CLR = 0.5
+CABLE_GAP = 10.0    # sensor rear -> keep-out front: room for the sensor cable to bend/plug in
+
 # Cavity cross-section (XY) and neck
-CX, CY, CR = 28.0, 22.0, 10.0       # cavity half-widths + corner radius (56 x 44)
+CX, CY = KEEP_X / 2 + KEEP_CLR, KEEP_Y / 2 + KEEP_CLR    # 51 x 41
+CR = 1.0            # tight inner corners (a sharp 50 x 40 box corner still clears by ~0.3 mm)
 WALL = 4.0
-NX, NY, NR = CX + WALL, CY + WALL, CR + WALL   # neck outer (64 x 52)
+NX, NY = CX + WALL, CY + WALL       # neck outer (59 x 49)
+NR = 6.5            # rounder outside than inside: corner wall 3.4 mm (1.8 mm under the gasket groove)
 
 # Snap cap skirt (flush with the body's straight section)
 CLR = 0.3
 SKIRT_T = 1.8
-SX, SY, SR = NX + CLR + SKIRT_T, NY + CLR + SKIRT_T, NR + CLR + SKIRT_T  # 68.2 x 56.2
+SX, SY, SR = NX + CLR + SKIRT_T, NY + CLR + SKIRT_T, NR + CLR + SKIRT_T  # 63.2 x 53.2
 HEAD_EXT = 0.0      # head-side face flush with the cap (the strap now lives in the pivot base)
 
 # Lengths along Z
-TAIL_L = 14.0       # boat-tail taper
-END_WALL = 4.0      # tail end wall
-H_N = 84.0          # neck top (cap seats here)
+TAIL_L = 9.0        # boat-tail taper (~40 deg)
+END_WALL = 3.0      # tail end wall
+CAV_FULL_Z = 8.0    # cavity reaches full section here (short inner taper from the floor)
+H_N = CAV_FULL_Z + KEEP_Z + 2 * KEEP_CLR    # neck top (cap seats here): keep-out ends at the neck top
 SKIRT_L = 27.0
 SKIRT_BOT = H_N - SKIRT_L      # = where the body steps in to the neck
-NOSE_L = 20.0       # cap nose taper
+NOSE_L = 15.8 + CABLE_GAP    # the sensor reaches 15.8 mm in behind the nose face; then the cable gap
 NOSE_WALL = 6.0     # bulkhead thickness at the sensor
 NOSE_D = 44.0       # flat nose face (washer + 28 mm nut sit on it)
 NOSE_IN_D = 34.0    # flat inner face for the inner nut
-TAIL_END = (24.0, 19.5, 10.0)   # tail end-face half-widths + radius
+TAIL_END = (24.5, 19.5, 6.0)    # tail end-face half-widths + radius
 
 # Snap tabs (on the cap skirt) and pockets (in the neck)
 TAB_W = 20.0
@@ -77,13 +86,13 @@ LIP_U = 1.3
 LIP_DROP = 1.5
 
 # Pivot (axis normal to the head, through the head-side face at z = PIV_Z)
-PIV_Z = 35.0
+PIV_Z = 25.0
 # dovetail: slot in the pod's head side along Z, open at the tail, closed at the front
 DT_W0, DT_W1, DT_D = 24.0, 28.0, 3.5     # width at the face, width at the bottom, depth
-DT_Z1 = PIV_Z + 18.3                     # slot's closed end
+DT_Z1 = PIV_Z + 15.3                     # slot's closed end (tongue 30 long)
 DT_CLR = 0.2
 DT_WEDGE, DT_WEDGE_L = 0.5, 12.0         # slot narrows 0.5 mm over its last 12 mm (wedge lock)
-TONGUE_L = 36.0
+TONGUE_L = 30.0
 # hub / bayonet / detent (pivot-local: z = distance from the pod face toward the head)
 GAP = 0.5           # pod face -> base top
 TOP_T = 2.0         # base top layer (detent level)
@@ -123,7 +132,7 @@ W_BEAD_R, W_BEAD_W0, W_BEAD_W1, W_BEAD_H = 11.6, 1.4, 0.7, 0.5
 # Logo, debossed on the outer (+Y) side
 LOGO_W, LOGO_H = 34.0, 30.0
 LOGO_DEPTH = 0.6
-LOGO_ZC = 35.0
+LOGO_ZC = 25.5
 
 Z_NOSE = H_N + NOSE_L          # nose face
 Y_HEAD = -(SY + HEAD_EXT)      # head-side face of the body (= pod face for the pivot)
@@ -194,8 +203,8 @@ def build_body(logo_mask=None):
     body = tail.union(straight).union(neck)
     body = body.faces("<Z").edges().chamfer(1.0)
     # cavity: tapered at the tail, straight to the open neck
-    cav = loft(rr_wire(ex - 7, ey - 7, er - 4, END_WALL, bcy * 0), rr_wire(CX, CY, CR, TAIL_L + 2))
-    cav = cav.union(rr_prism(CX, CY, CR, TAIL_L + 2, H_N - TAIL_L - 1))
+    cav = loft(rr_wire(CX - 4, CY - 4, CR, END_WALL), rr_wire(CX, CY, CR, CAV_FULL_Z))
+    cav = cav.union(rr_prism(CX, CY, CR, CAV_FULL_Z, H_N - CAV_FULL_Z + 1))
     body = body.cut(cav)
     # neck groove
     body = body.cut(sweep_profile(groove_profile()))

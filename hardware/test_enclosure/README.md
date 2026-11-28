@@ -17,11 +17,11 @@ The STEP files are in the installed position. `AquaTap_TestPod_assembly.step` is
 
 | | |
 |---|---|
-| Outside | 104 mm long (+18 mm sensor) × 68 mm wide; 67 mm off the head including the strap base |
-| Interior | about 200 mL: a 56 × 44 mm section, 68 mm straight run, plus the tapered tail and nose |
-| Access | full 56 × 44 mm opening at the front when the cap is off |
+| Outside | 95 mm long (+18 mm sensor) × 63 mm wide × 53 mm; 64 mm off the head including the strap base |
+| Interior | sized around a **60 × 50 × 40 mm electronics keep-out** (60 along the pod, 50 across the strap, 40 off the head). The cavity is 51 × 41 mm with tight 1 mm inner corners and a 61 mm straight run, giving 0.5 mm clearance on the flats and about 0.25 mm at a sharp box's corners. Another 10 mm in the nose lets the sensor cable bend and plug in. About 166 mL in total. |
+| Access | the full 51 × 41 mm cross-section is open at the front when the cap is off |
 | Pivot | ±40° in 10° clicks (deeper click at 0°), hard stop at −45°, firm gate at +45°, axis normal to the head |
-| Mass / buoyancy | about 190 g printed (PETG); about +120 g of lift before electronics |
+| Mass / buoyancy | about 164 g printed; about +90 g of lift before electronics |
 
 ## Layout
 - **Axis:** the long axis is the swim direction. The sensor looks forward out of the nose, the head side carries the pivot and strap base, and the outer side carries the logo.
@@ -49,7 +49,7 @@ To take it off, turn the pod past the firm gate to 90° and lift it off.
 
 ## Printing
 - **PETG settings:** 100% infill (or 6+ walls and 5+ top/bottom layers), about 245–250 °C, 30–50% fan, extrusion multiplier about 103%.
-- **Body:** print it tail-down with no supports. The tapers are 45° or steeper, the groove and pockets have 45° flanks, and the end of the dovetail slot is a 3.5 mm bridge. It's 84 mm tall, so use a brim.
+- **Body:** print it tail-down with no supports. The tapers are 45° or steeper, the groove and pockets have 45° flanks, and the end of the dovetail slot is a 3.5 mm bridge. It's 69 mm tall, so use a brim.
 - **Nose cap:** print it nose-down with no supports.
 - **Puck:** print it tongue-down. **Strap base:** print it head-side down; the tunnel roof is a 22 mm bridge.
 - **TPU:**
@@ -66,9 +66,9 @@ To take it off, turn the pod past the firm gate to 90° and lift it off.
 4. **Cap:** press it straight on until all four tabs click. To open, pull it straight off.
 
 ## Before it goes in the pool
-- **Ballast:** for tests off the head, add 150–200 g of steel washers or sinkers inside, or loop a dive weight through the strap tunnel.
+- **Ballast:** for tests off the head, loop a dive weight (about 150 g) through the strap tunnel. The cavity is now sized to the electronics, so there's little room for ballast inside.
 - **Leak test:** close it with a folded paper towel inside and hold it about 1 m deep for 15 minutes.
 
 ## Source
-- `aquatap_test_enclosure.py` is the parametric CadQuery model; the cavity, lengths, seal, pivot, detents and strap are all parameters at the top. Run `python3 aquatap_test_enclosure.py logo.svg` (or `.png`) to put the real logo on.
+- `aquatap_test_enclosure.py` is the parametric CadQuery model; the keep-out box (`KEEP_X/Y/Z`, `KEEP_CLR`), cable gap, seal, pivot, detents and strap are all parameters at the top, and the shell resizes around them. Run `python3 aquatap_test_enclosure.py logo.svg` (or `.png`) to put the real logo on.
 - `render.py` and `section.py` regenerate the images.
