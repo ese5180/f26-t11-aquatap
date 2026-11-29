@@ -1,0 +1,717 @@
+{
+ "all_pass": true,
+ "rows": [
+  {
+   "group": "Parts",
+   "check": "body: valid, one solid",
+   "value": "valid=True, solids=1, 33.99 cm3",
+   "requirement": "valid, 1 solid, V > 0",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Parts",
+   "check": "cap: valid, one solid",
+   "value": "valid=True, solids=1, 13.44 cm3",
+   "requirement": "valid, 1 solid, V > 0",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Parts",
+   "check": "gasket: valid, one solid",
+   "value": "valid=True, solids=1, 1.11 cm3",
+   "requirement": "valid, 1 solid, V > 0",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Parts",
+   "check": "washer: valid, one solid",
+   "value": "valid=True, solids=1, 0.77 cm3",
+   "requirement": "valid, 1 solid, V > 0",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Parts",
+   "check": "puck: valid, one solid",
+   "value": "valid=True, solids=1, 2.60 cm3",
+   "requirement": "valid, 1 solid, V > 0",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Parts",
+   "check": "base: valid, one solid",
+   "value": "valid=True, solids=1, 6.22 cm3",
+   "requirement": "valid, 1 solid, V > 0",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Meshes",
+   "check": "AquaTap_Pivot_ChestBase.stl",
+   "value": "watertight=True, winding=True, 20.53 cm3",
+   "requirement": "watertight, consistent winding",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Meshes",
+   "check": "AquaTap_Pivot_Puck.stl",
+   "value": "watertight=True, winding=True, 2.60 cm3",
+   "requirement": "watertight, consistent winding",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Meshes",
+   "check": "AquaTap_Pivot_StrapBase.stl",
+   "value": "watertight=True, winding=True, 6.10 cm3",
+   "requirement": "watertight, consistent winding",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Meshes",
+   "check": "AquaTap_PlugGasket_TPU.stl",
+   "value": "watertight=True, winding=True, 1.11 cm3",
+   "requirement": "watertight, consistent winding",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Meshes",
+   "check": "AquaTap_Pod_Body.stl",
+   "value": "watertight=True, winding=True, 33.97 cm3",
+   "requirement": "watertight, consistent winding",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Meshes",
+   "check": "AquaTap_Pod_NoseCap.stl",
+   "value": "watertight=True, winding=True, 13.40 cm3",
+   "requirement": "watertight, consistent winding",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Meshes",
+   "check": "AquaTap_SensorWasher_TPU.stl",
+   "value": "watertight=True, winding=True, 0.77 cm3",
+   "requirement": "watertight, consistent winding",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Electronics",
+   "check": "50 x 40 x 32 block in the cavity: clash / closest wall",
+   "value": "0.000 mm3 / 0.29 mm",
+   "requirement": "no clash; >= 0.25 mm (sharp block corners)",
+   "status": "PASS",
+   "note": "0.5 mm on every flat face; the block is the envelope minus the receiver channel"
+  },
+  {
+   "group": "Electronics",
+   "check": "body inside the envelope outside the receiver zone",
+   "value": "0.000 mm3",
+   "requirement": "none: the rails and stop stay in the board's own zone",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Electronics",
+   "check": "receiver zone the block must leave free (top centre)",
+   "value": "x +/-6.2, y 12.65..16, z 25.6..53.9; as a channel from the block's tail end",
+   "requirement": "",
+   "status": "INFO",
+   "note": "where the coil and board sat in the confirmed layout; the coil itself is now outside the envelope"
+  },
+  {
+   "group": "Electronics",
+   "check": "block slides in through the seal bore, past the coil and rails",
+   "value": "0.000 mm3 clash",
+   "requirement": "no clash",
+   "status": "PASS",
+   "note": "bore 43 x 35 mm with 4 mm corners"
+  },
+  {
+   "group": "Electronics",
+   "check": "plug's free end to the envelope",
+   "value": "0.50 mm",
+   "requirement": ">= 0.4 mm",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Electronics",
+   "check": "sensor rear to the envelope (cable + LED wire room)",
+   "value": "11.5 mm",
+   "requirement": ">= 6 mm",
+   "status": "PASS",
+   "note": "put the sensor and LED connectors on the block's front face; keep ~20 mm of service loop"
+  },
+  {
+   "group": "Receiver",
+   "check": "coil in its recess (crush ribs)",
+   "value": "0.36 mm3 of rib squeeze",
+   "requirement": "only the 6 crush ribs (0.1 mm each)",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Receiver",
+   "check": "coil to the envelope",
+   "value": "0.25 mm",
+   "requirement": ">= 0.2 mm (coil sits outside the envelope)",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Receiver",
+   "check": "coil to the charging face",
+   "value": "1.5 mm of PETG (1.2 under the target ring)",
+   "requirement": "Adafruit: ~500 mA at 2-3 mm coil spacing, 100-200 mA up to 7 mm",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Receiver",
+   "check": "board in its rails",
+   "value": "0.136 mm3 of friction-bump squeeze",
+   "requirement": "only the two 0.075 mm friction bumps",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Receiver",
+   "check": "board under the coil",
+   "value": "0.30 mm gap",
+   "requirement": ">= 0.2 mm",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Receiver",
+   "check": "board slides in along the rails from the front",
+   "value": "worst 0.14 mm3 (friction bumps)",
+   "requirement": "only the friction bumps",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Receiver",
+   "check": "board inside the receiver zone",
+   "value": "100 %",
+   "requirement": "100 %",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "LED",
+   "check": "3 mm LED in its pocket",
+   "value": "0.000 mm3 clash",
+   "requirement": "no clash",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "LED",
+   "check": "skin in front of the LED (outer wall unbroken)",
+   "value": "0.80 mm",
+   "requirement": "0.6-1.0 mm, continuous",
+   "status": "PASS",
+   "note": "visible only through light or natural PETG"
+  },
+  {
+   "group": "LED",
+   "check": "window clear of the washer and flange",
+   "value": "1.42 mm",
+   "requirement": ">= 1 mm",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "LED",
+   "check": "LED rim and leads to the inner nut",
+   "value": "1.37 mm (d28 nut; 1.12 to a d28.5 one)",
+   "requirement": ">= 1.0 mm",
+   "status": "PASS",
+   "note": "leads exit into the nut chamber; first bend >= 2 mm below the base (Kingbright)"
+  },
+  {
+   "group": "Sensor",
+   "check": "sensor body vs cap",
+   "value": "0.000 mm3 clash",
+   "requirement": "no clash",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Sensor",
+   "check": "front flange vs cap",
+   "value": "0.000 mm3 clash",
+   "requirement": "no clash",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Sensor",
+   "check": "inner nut vs cap",
+   "value": "0.000 mm3 clash",
+   "requirement": "no clash",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Sensor",
+   "check": "washer vs cap",
+   "value": "0.000 mm3 clash",
+   "requirement": "no clash",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Sensor",
+   "check": "cable stub vs cap",
+   "value": "0.000 mm3 clash",
+   "requirement": "no clash",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Sensor",
+   "check": "bulkhead hole",
+   "value": "d19.6; 0.35 mm round the d18.9 thread",
+   "requirement": "d19.6 kept",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Sensor",
+   "check": "bulkhead between washer seat and nut seat",
+   "value": "6.00 mm",
+   "requirement": "6.0 mm",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Sensor",
+   "check": "washer seat (flat nose face)",
+   "value": "33.2 x 33.2 mm flat",
+   "requirement": ">= d28 washer + 2 mm",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Sensor",
+   "check": "inner-nut chamber round the d28 nut",
+   "value": "1.75 mm (Y), 3.25 mm (X)",
+   "requirement": ">= 1.5 mm to a worst-case d28.5 nut",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Sensor",
+   "check": "inner nut passes the plug ring when tilted 30 deg",
+   "value": "27.2 mm vs 28.0 mm ring",
+   "requirement": "fits",
+   "status": "PASS",
+   "note": "then start it on the thread with the sensor pulled ~6 mm forward"
+  },
+  {
+   "group": "Cap / body",
+   "check": "seated cap vs body",
+   "value": "0.000 mm3",
+   "requirement": "no clash",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Cap / body",
+   "check": "plug, tabs and bumps to the bore and pockets (seated)",
+   "value": "0.20 mm",
+   "requirement": ">= 0.15 mm",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Cap / body",
+   "check": "pushing in: snap bumps ride on the bore",
+   "value": "4 contacts, 0.25 mm deep",
+   "requirement": "4 contacts, = BUMP_H - CLR",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Cap / body",
+   "check": "snap tab root strain while pushing in",
+   "value": "1.12 % (~22 MPa)",
+   "requirement": "<= 1.5 %",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Seal",
+   "check": "gasket in the plug groove",
+   "value": "0.000 mm3 clash",
+   "requirement": "no clash",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Seal",
+   "check": "lip against the bore (intended squeeze)",
+   "value": "152.3 mm3, 1.0 mm radial",
+   "requirement": "on the straight bore, clear of the rim lead-in",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Seal",
+   "check": "plug wall under the gasket groove",
+   "value": "1.20 mm",
+   "requirement": ">= 1.2 mm",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Pivot",
+   "check": "pivot axis position",
+   "value": "z 45.90 of 91.80 (x = 0)",
+   "requirement": "halfway from tail to front plastic face, centred across",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Pivot",
+   "check": "dovetail slot end to the seal bore",
+   "value": "7.3 mm",
+   "requirement": ">= 1 mm (22 mm tongue)",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Pivot",
+   "check": "cap opening path (0-20 mm out) vs base, puck and strap, -45..+45 deg",
+   "value": "worst 0.000 mm3 over 105 cases",
+   "requirement": "no clash",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Pivot",
+   "check": "cap free of the body once pulled out",
+   "value": "15.8 mm travel, 0.000 mm3",
+   "requirement": "no contact",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Pivot",
+   "check": "grip on the cap: base ends behind the joint",
+   "value": "14.4 mm",
+   "requirement": ">= 8 mm",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Pivot",
+   "check": "puck tongue in the dovetail (wedge lock)",
+   "value": "0.11 mm3 at z 52.4-56.9",
+   "requirement": "contact only at the slot's narrowing end",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Pivot",
+   "check": "hub vs strap base at every detent (-40..+40 by 10)",
+   "value": "worst 0.000 mm3",
+   "requirement": "no clash",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Pivot",
+   "check": "between detents (5 deg): nub rides on the hub",
+   "value": "0.49 mm3",
+   "requirement": "> 0 (the click)",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Pivot",
+   "check": "pod to strap base over -45..+45 deg",
+   "value": "min 0.40 mm",
+   "requirement": ">= 0.39 mm",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Strap",
+   "check": "20 x 2 mm goggle strap through the tunnel",
+   "value": "0.000 mm3 clash, 1.00 mm clear",
+   "requirement": "slides freely",
+   "status": "PASS",
+   "note": "tunnel 22 x 5 mm clear"
+  },
+  {
+   "group": "Strap",
+   "check": "a 20 x 4.8 mm strap still passes",
+   "value": "0.000 mm3 clash",
+   "requirement": "no clash",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Chest mount",
+   "check": "chest base: valid, one solid",
+   "value": "valid=True, solids=1, 20.63 cm3 (26 g)",
+   "requirement": "valid, 1 solid",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Chest mount",
+   "check": "sonar tilt away from the chest (measured on the base's chest face)",
+   "value": "9.99 deg",
+   "requirement": "10 deg, nose away from the chest",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Chest mount",
+   "check": "same puck: hub vs chest base at every detent / between detents",
+   "value": "worst 0.000 mm3 / 0.49 mm3 at 5 deg",
+   "requirement": "no clash at the clicks; the nub rides between",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Chest mount",
+   "check": "pod to chest base over -45..+45 deg",
+   "value": "min 0.40 mm",
+   "requirement": ">= 0.39 mm",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Chest mount",
+   "check": "35 x 2 mm elastic chest strap through the tunnel",
+   "value": "0.000 mm3 clash, 0.50 mm clear",
+   "requirement": "slides freely",
+   "status": "PASS",
+   "note": "tunnel 36 x 3.5 mm clear"
+  },
+  {
+   "group": "Chest mount",
+   "check": "cap opening path vs chest base and strap; grip behind the joint",
+   "value": "worst 0.000 mm3; 10.3 mm of cap clear of the base",
+   "requirement": "no clash; >= 8 mm",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Chest mount",
+   "check": "off the chest (outer face at the pivot / sensor face / tail end)",
+   "value": "54.0 / 45.9 / 46.0 mm",
+   "requirement": "",
+   "status": "INFO",
+   "note": "the tilt lifts the nose and drops the tail"
+  },
+  {
+   "group": "Chest mount",
+   "check": "where the tilted beam meets the pool floor (chest 0.3 m deep)",
+   "value": "5.2 m in a 1.2 m pool, 9.8 m in a 2 m pool; it reaches the wall 53 cm deeper at 3 m",
+   "requirement": "beyond the 3.0 m outer alert zone",
+   "status": "PASS",
+   "note": "in backstroke the same tilt points up toward the surface, which also echoes"
+  },
+  {
+   "group": "Printing",
+   "check": "chest base, pod side down: overhangs",
+   "value": "steepest non-bridge 45 deg",
+   "requirement": "<= 56 deg; bridges over the hub chamber (~25 mm) and the strap tunnel (36 mm)",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Walls",
+   "check": "thinnest: tail fairing",
+   "value": "1.50 mm at (12.4, -16.5, 6.9)",
+   "requirement": ">= 1.2 mm",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Walls",
+   "check": "thinnest: over the coil (charging skin)",
+   "value": "1.20 mm at (17.9, 18.0, 41.1)",
+   "requirement": ">= 1.2 mm",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Walls",
+   "check": "thinnest: walls round the electronics",
+   "value": "1.50 mm at (-12.6, -16.5, 24.4)",
+   "requirement": ">= 1.2 mm",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Walls",
+   "check": "thinnest: seal bore + snap pockets",
+   "value": "1.55 mm at (-21.9, -2.2, 66.1)",
+   "requirement": ">= 1.2 mm",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Printing",
+   "check": "nose cap, nose-down: steepest overhang (worst 1 mm2)",
+   "value": "47 deg; 0 mm2 past 50 deg",
+   "requirement": "<= 56 deg, no supports",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "group": "Printing",
+   "check": "body, tail-down: faces steeper than 56 deg",
+   "value": "142 mm2",
+   "requirement": "short bridges only",
+   "status": "INFO",
+   "note": "tops of the 1.5 mm coil recess, its lead notch, the 2.5 mm dovetail end, the 0.6 mm logo and 0.3 mm target ring"
+  },
+  {
+   "group": "Hydro",
+   "check": "tail end (wake) area",
+   "value": "1089 mm2 = 59 % of the 1859 mm2 section",
+   "requirement": "smaller than the blunt tail's",
+   "status": "PASS",
+   "note": "blunt-tail refined: 1391 mm2 flat end behind a 3 mm 45-degree chamfer, i.e. the flow saw the full section"
+  },
+  {
+   "group": "Hydro",
+   "check": "nose: angle to the axis at the cap joint (first 0.2 mm) / steepest",
+   "value": "5.4 deg / 45 deg",
+   "requirement": "no crease (< 8 deg at the joint), <= 50 deg",
+   "status": "PASS",
+   "note": "the slope then grows smoothly; steepest at the face corners; the cap prints nose-down"
+  },
+  {
+   "group": "Hydro",
+   "check": "tail: angle to the axis where it leaves the body (first 0.2 mm) / steepest",
+   "value": "7.0 deg / 46 deg",
+   "requirement": "no crease (< 8 deg at the junction), <= 50 deg",
+   "status": "PASS",
+   "note": "gentle where the flow has to stay attached; steepest only at the truncated end"
+  },
+  {
+   "group": "Hydro",
+   "check": "slenderness L/D (equivalent diameter)",
+   "value": "1.89 (2.26 with the sensor), D = 48.6 mm",
+   "requirement": "",
+   "status": "INFO",
+   "note": "blunt-tail refined: 1.66"
+  },
+  {
+   "group": "Hydro",
+   "check": "strap base plan",
+   "value": "ellipse 31 x 40 mm, long axis along the flow",
+   "requirement": "",
+   "status": "INFO",
+   "note": "was a 31 x 31 rounded square"
+  },
+  {
+   "group": "Size",
+   "check": "width (across)",
+   "value": "47.0  [blunt-tail refined: 47.0 (+0 %), compact (60 x 50 x 40): 57.0 (-18 %), Reider da86b38: 63.2 (-26 %)]",
+   "requirement": "",
+   "status": "INFO",
+   "note": ""
+  },
+  {
+   "group": "Size",
+   "check": "height (pod only)",
+   "value": "40.0  [blunt-tail refined: 40.0 (+0 %), compact (60 x 50 x 40): 48.0 (-17 %), Reider da86b38: 53.2 (-25 %)]",
+   "requirement": "",
+   "status": "INFO",
+   "note": ""
+  },
+  {
+   "group": "Size",
+   "check": "length, tail to front plastic face",
+   "value": "91.8  [blunt-tail refined: 80.8 (+14 %), compact (60 x 50 x 40): 85.8 (+7 %), Reider da86b38: 94.8 (-3 %)]",
+   "requirement": "",
+   "status": "INFO",
+   "note": ""
+  },
+  {
+   "group": "Size",
+   "check": "length with the sensor",
+   "value": "110.0  [blunt-tail refined: 99.0 (+11 %), compact (60 x 50 x 40): 104.0 (+6 %), Reider da86b38: 113.0 (-3 %)]",
+   "requirement": "",
+   "status": "INFO",
+   "note": ""
+  },
+  {
+   "group": "Size",
+   "check": "height off the head with the strap base",
+   "value": "51.8  [blunt-tail refined: 51.8 (+0 %), compact (60 x 50 x 40): 57.4 (-10 %), Reider da86b38: 64.1 (-19 %)]",
+   "requirement": "",
+   "status": "INFO",
+   "note": ""
+  },
+  {
+   "group": "Size",
+   "check": "frontal area, pod only (mm2)",
+   "value": "1858.5  [blunt-tail refined: 1858.5 (+0 %), compact (60 x 50 x 40): 2714.5 (-32 %), Reider da86b38: 3299.0 (-44 %)]",
+   "requirement": "",
+   "status": "INFO",
+   "note": ""
+  },
+  {
+   "group": "Size",
+   "check": "frontal area, whole assembly incl. base and sensor (mm2)",
+   "value": "2193",
+   "requirement": "",
+   "status": "INFO",
+   "note": ""
+  },
+  {
+   "group": "Size",
+   "check": "free air inside, closed (sensor in, electronics out)",
+   "value": "103 mL",
+   "requirement": "",
+   "status": "INFO",
+   "note": "the 50 x 40 x 32 envelope is 64 mL of it"
+  },
+  {
+   "group": "Size",
+   "check": "printed mass",
+   "value": "74 g (solid PETG 1.27, TPU 1.21 g/cm3)",
+   "requirement": "",
+   "status": "INFO",
+   "note": "compact: 105 g, Reider's: about 164 g"
+  },
+  {
+   "group": "Size",
+   "check": "lift in fresh water before sensor and electronics",
+   "value": "+87 g",
+   "requirement": "",
+   "status": "INFO",
+   "note": ""
+  }
+ ],
+ "size": {
+  "width": 47.0,
+  "height": 40.0,
+  "length": 91.8,
+  "length_sensor": 110.0,
+  "off_head": 51.8,
+  "frontal": 1858.539816339745
+ }
+}

@@ -587,10 +587,57 @@ description in *Product Function* above; see
   default Zephyr metrics, reboot reasons and flash coredumps
   ([docs/mvp/TELEMETRY.md](docs/mvp/TELEMETRY.md)).
 
+### Waterproof pod
+
+The pod is a sealed, fully 3D-printed housing for the SEN0599 sonar and a
+50 × 40 × 32 mm electronics block that includes the Adafruit #1407
+wireless-charging receiver. It is modelled in CadQuery. The model, print files,
+drawings and checks are in
+[hardware/test_enclosure_refined](hardware/test_enclosure_refined/README.md),
+which refines Reider's pod in [hardware/test_enclosure](hardware/test_enclosure/README.md).
+
+<table>
+  <tr>
+    <td><img src="hardware/test_enclosure_refined/out/render_pod.png" alt="AquaTap pod on the goggle-strap base" height="300"></td>
+    <td><img src="hardware/test_enclosure_refined/out/render_chest.png" alt="AquaTap pod on the chest-strap base" height="300"></td>
+  </tr>
+  <tr>
+    <td align="center">Goggle strap: pivots ±40° in 10° clicks</td>
+    <td align="center">Chest strap: sonar tilted 10° toward the pool floor</td>
+  </tr>
+</table>
+
+- **Size:** 47 × 40 × 92 mm (110 mm with the sensor) and 52 mm off the head.
+  The frontal area is about 1860 mm², 44 % less than Reider's pod.
+- **Shape:** the nose blends into the body without a step, and a tapered tail
+  fairing shrinks the wake to 59 % of the cross-section.
+- **Sealing:** the nose cap is a plug with a TPU lip gasket and four snap tabs.
+  The sonar passes through a 6 mm bulkhead, sealed by a TPU washer and an inner
+  nut.
+- **No openings for charging or the status light:** the receiver coil sits
+  behind 1.5 mm of wall on the outer face, and a 3 mm LED shines through 0.8 mm
+  of natural PETG in the nose.
+- **Mounting:** one pivot puck clicks into either a goggle-strap base (22 × 5 mm
+  strap tunnel) or a chest-strap base for elastic straps up to 35 mm wide.
+- **Parts:** body, nose cap, puck and bases in PETG; plug gasket and sensor
+  washer in TPU. Print-oriented STLs, STEP assemblies and
+  [dimensioned drawings](hardware/test_enclosure_refined/out/dimensioned_views.png)
+  are in `out/`.
+- **Checked in CAD only:** `verify.py` checks electronics fit and installation,
+  the sensor interface, pivot travel, cap removal, strap clearance, wall
+  thickness and print overhangs, and all checks pass
+  ([report](hardware/test_enclosure_refined/out/verification.md)). Nothing has
+  been printed or tested in water yet.
+- **Open items:** the printed parts weigh about 74 g at 100 % infill, above the
+  40 g HRS-01 target (the pod floats with about 87 g of lift before the
+  electronics go in). There is no switch, so standby has to be a BLE command,
+  which firmware 7.3.0 does not have yet.
+
 ### Status
 
 | Item | Built | Automatically tested | Verified on hardware | Verified in cloud |
 | --- | --- | --- | --- | --- |
+| Waterproof pod (3D-printed) | CAD, STEP and print-ready STL | yes (`verify.py`: fit, clearances, pivot, cap, walls, overhangs) | pending: not printed yet | — |
 | Sonar → wall stage → haptic cue | yes | yes (23 policy tests) | yes on 7.2.0 (team); 7.3.0 pending | — |
 | Lap log, settings, BLE sync with dashboard | yes | yes (wire-format + dashboard contract tests) | yes on 7.2.0 (team); 7.3.0 pending | — |
 | Six-axis IMU, prototype candidates | yes | yes (9 motion tests, synthetic signals) | live data yes on 7.2.0 (team); pool calibration deferred | — |
