@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0f2a37">
   <meta name="description" content="AquaTap Live: connect your AquaTap over Bluetooth for live wall distance, alert zones, haptic previews, lap logs and motion data.">
   <title>AquaTap Live</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f2a37'/%3E%3Cpath d='M6 13c3.3-5 5.5 5 9 0s5.5 5 11 0M6 20c3.3-5 5.5 5 9 0s5.5 5 11 0' fill='none' stroke='%2353dfc4' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/png" href="./assets/favicon.png">
   <link rel="stylesheet" href="./styles.css">
   <script>try{const t=JSON.parse(localStorage.getItem('aquatap-live-v1:theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
   <script type="module" src="./app.mjs"></script>
@@ -42,8 +42,9 @@
 <div class="app">
   <aside class="sidebar">
     <a class="brand" href="#live" aria-label="AquaTap Live, live view">
-      <span class="brand-mark"><svg class="icon"><use href="#i-wave"/></svg></span>
-      <span class="brand-text">AquaTap<small>Live</small></span>
+      <span class="logo logo-wordmark" aria-hidden="true"></span>
+      <span class="logo logo-mark" aria-hidden="true"></span>
+      <small class="brand-sub">Live dashboard</small>
     </a>
     <nav class="nav" aria-label="Dashboard">
       <a class="nav-item" href="#live" data-view-link="live" title="Live"><svg class="icon" aria-hidden="true"><use href="#i-live"/></svg><span>Live</span></a>
@@ -59,7 +60,7 @@
 
   <div class="shell">
     <header class="topbar">
-      <a class="mobile-brand" href="#live" aria-label="AquaTap Live"><span class="brand-mark"><svg class="icon"><use href="#i-wave"/></svg></span><span>AquaTap</span></a>
+      <a class="mobile-brand" href="#live" aria-label="AquaTap Live"><span class="logo logo-wordmark" aria-hidden="true"></span><small>Live</small></a>
       <h1 class="view-title" id="viewTitle">Live</h1>
       <div class="top-live" id="topLive" hidden><span class="top-live-value" id="topLiveValue">—</span><span class="stage-chip small" id="topLiveStage">—</span></div>
       <div class="top-actions">
@@ -396,7 +397,7 @@
       </section>
 
       <footer class="page-footer">
-        <span><svg class="icon"><use href="#i-wave"/></svg>AquaTap Live</span>
+        <span><span class="logo logo-wordmark" role="img" aria-label="AquaTap"></span>Live</span>
         <p>Wall alerts run on the pod. Bluetooth doesn’t reach through water: connect nearby, out of the water, to view and sync.</p>
       </footer>
     </main>

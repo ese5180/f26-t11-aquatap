@@ -115,6 +115,7 @@ client and every screen can be tested without hardware. Add `=reject`, `=flash` 
 | `zone-diagram.mjs` | The zone diagram, read-only on Live and draggable in the editor |
 | `simulator.mjs` | Simulated swimmer and packet encoders for the demo and the mock |
 | `server.mjs`, `Start-AquaTap.cmd` | Local server (127.0.0.1) and Windows launcher |
+| `assets/` | The official AquaTap wordmark, its "A" mark and the favicon, made from the logo in the team's project-overview deck. CSS colours the wordmark and mark through a mask, so they follow the theme |
 | `tests/` | Unit tests and the developer mock |
 
 The byte layouts are documented in `aquatap_ble/swim/README.md` and live in
