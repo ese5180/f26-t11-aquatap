@@ -15,10 +15,8 @@ def tm(wp):
     return trimesh.Trimesh([[p.x, p.y, p.z] for p in v], f)
 
 
-sensor, nut_o, nut_i, cable, washer, *_ = e.build_sensor()
 parts = [(tm(e.build_body()), "#2f6fb0", 0.9), (tm(e.build_cap()), "#c9ced6", 0.8),
-         (tm(e.build_gasket()), "#222222", 0.95), (tm(sensor), "#9aa0a6", 0.9),
-         (tm(nut_o), "#55595e", 0.9), (tm(nut_i), "#55595e", 0.9), (tm(washer), "#111111", 0.9),
+         (tm(e.build_gasket()), "#222222", 0.95), *[(tm(w), "#%02x%02x%02x" % tuple(int(255 * c) for c in rgb), 0.95) for _, w, rgb in e.sensor_parts()],
          (tm(e.build_puck()), "#f0a030", 0.95), (tm(e.build_base()), "#2b2d31", 0.85)]
 fig, ax = plt.subplots(figsize=(11, 5.6), dpi=170)
 # plot Z (swim direction) horizontally, Y vertically (head side down)
@@ -32,7 +30,7 @@ for m, c, a in parts:
         ax.add_patch(Polygon(np.array(poly.exterior.coords), closed=True, fc=c, ec="k", lw=0.5, alpha=a))
         for hole in poly.interiors:
             ax.add_patch(Polygon(np.array(hole.coords), closed=True, fc="white", ec="k", lw=0.5))
-ax.set_xlim(-8, 122); ax.set_ylim(-52, 42); ax.set_aspect("equal")
+ax.set_xlim(-8, 128); ax.set_ylim(-52, 42); ax.set_aspect("equal")
 kw = dict(fontsize=8, bbox=dict(fc="white", ec="none", alpha=0.9), arrowprops=dict(arrowstyle="->", lw=0.6))
 ax.add_patch(plt.Rectangle((e.CAV_FULL_Z + e.KEEP_CLR, -e.KEEP_Y / 2), e.KEEP_Z, e.KEEP_Y, fill=False, ls="--", ec="#e2563b", lw=1.0))
 ax.annotate("60 x 50 x 40 mm electronics keep-out (dashed)\nin a 51 x 41 mm cavity, ~166 mL", xy=(40, 12), xytext=(14, 4), **kw)
@@ -41,15 +39,23 @@ ax.annotate("strap base: goggle-strap tunnel 22 x 3.2 mm\nunder a bayonet socket
 ax.annotate("pivot puck: dovetail into the pod,\nhub turns in the base (±40°)", xy=(e.PIV_Z - 12, e.Y_HEAD + 1.5), xytext=(-6, -48), **kw)
 ax.annotate("TPU lip seal", xy=(e.LIP_ROOT[0] - 1, e.NY + 0.8), xytext=(70, 36.5), **kw)
 ax.annotate("snap tab + pocket", xy=(sum(e.BUMP_Z) / 2, e.NY + 0.2), xytext=(40, 38.5), **kw)
-ax.annotate("nose cap snaps on;\nforward motion pushes it shut", xy=(84, 16), xytext=(84, 33), **kw)
-ax.annotate("SEN0599 sensor\n(both nuts inside the shallow cap)", xy=(103, -10), xytext=(88, -37), **kw)
+ax.annotate("nose cap snaps on;\nforward motion pushes it shut", xy=(e.H_N + 15, 16), xytext=(84, 33), **kw)
+if e.SENSOR == "sen0311":
+    ax.annotate("SEN0311 (A02YYUW) snapped into a cradle\non the nose face (sensor is IP67 itself)",
+                xy=(e.Z_NOSE + 8, -18), xytext=(80, -40), **kw)
+else:
+    ax.annotate("SEN0599 sensor\n(both nuts inside the shallow cap)", xy=(103, -10), xytext=(88, -37), **kw)
 ax.annotate("boat-tail", xy=(6, -20), xytext=(-6, -37), **kw)
 ax.text(66, -31, "head side", fontsize=8, color="0.35")
 ax.arrow(100, 26, 16, 0, width=0.6, head_width=3, color="0.45")
 ax.text(100, 29, "swim direction", fontsize=8, color="0.35")
-ax.annotate(f"{e.CABLE_GAP:.0f} mm for the\nsensor cable", xy=(e.H_N + 4, 8), xytext=(56, 17), **kw)
+if e.SENSOR == "sen0311":
+    ax.annotate("cable: flush groove, then a TPU grommet\nin a 45° bore into the nose hollow",
+                xy=(e.G2_P0.z - 4, e.CAB_Y - 4), xytext=(22, 12), **kw)
+else:
+    ax.annotate(f"{e.CABLE_GAP:.0f} mm for the\nsensor cable", xy=(e.H_N + 4, 8), xytext=(56, 17), **kw)
 ax.set_title("AquaTap test pod: side section (as worn)", fontsize=10)
 ax.set_xlabel("mm along pod axis"); ax.set_ylabel("mm")
 plt.tight_layout()
-plt.savefig(os.path.join(here, "out", "pod_section.png"))
+plt.savefig(os.path.join(here, "out_sen0311" if e.SENSOR == "sen0311" else "out", "pod_section.png"))
 print("wrote pod_section.png")

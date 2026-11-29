@@ -9,7 +9,7 @@ pv.OFF_SCREEN = True
 here = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("e", os.path.join(here, "aquatap_test_enclosure.py"))
 e = importlib.util.module_from_spec(spec); spec.loader.exec_module(e)
-out = os.path.join(here, "out"); os.makedirs(out, exist_ok=True)
+out = os.path.join(here, "out_sen0311" if e.SENSOR == "sen0311" else "out"); os.makedirs(out, exist_ok=True)
 logo_path = sys.argv[1] if len(sys.argv) > 1 else None
 
 
@@ -25,7 +25,8 @@ mask = e.load_logo_mask(logo_path) if logo_path else e.placeholder_mask()
 body = e.build_body(mask)
 cap = e.build_cap()
 gasket = e.build_gasket()
-sensor, nut_o, nut_i, cable, washer, *_ = e.build_sensor()
+SP = e.sensor_parts()   # [(name, solid, rgb)] for the selected sensor
+SK = [f"s{i}" for i in range(len(SP))]
 puck = e.build_puck()
 base = e.build_base()
 # goggle strap (20 x 2 mm) through the base tunnel, curving away around the head
@@ -35,15 +36,15 @@ strap = (cq.Workplane("XY").spline(pts, includeCurrent=False).offset2D(1.0)
          .extrude(10, both=True).translate((0, 0, e.PIV_Z)))
 # half-section for the cutaway view
 keep = cq.Workplane("XY").box(200, 200, 300).translate((-100, 0, 60))
-POD = dict(body=body, cap=cap, gasket=gasket, sensor=sensor, nut_o=nut_o, nut_i=nut_i,
-           cable=cable, washer=washer, puck=puck)
-M = dict(base=mesh(base), strap=mesh(strap), body=mesh(body), cap=mesh(cap), gasket=mesh(gasket), sensor=mesh(sensor),
-         nut_o=mesh(nut_o), nut_i=mesh(nut_i), cable=mesh(cable), washer=mesh(washer),
+POD = dict(body=body, cap=cap, gasket=gasket, puck=puck, **{k: w for k, (_, w, _) in zip(SK, SP)})
+M = dict(base=mesh(base), strap=mesh(strap), body=mesh(body), cap=mesh(cap), gasket=mesh(gasket),
          body_cut=mesh(body.intersect(keep)), cap_cut=mesh(cap.intersect(keep)),
          gasket_cut=mesh(gasket.intersect(keep)), puck=mesh(puck))
-COL = dict(base="#2b2d31", puck="#f0a030", strap="#e2563b", body="#2f6fb0", cap="#dfe4ea", gasket="#111111", sensor="#9aa0a6",
-           nut_o="#55595e", nut_i="#55595e", cable="#1a1a1a", washer="#111111",
+COL = dict(base="#2b2d31", puck="#f0a030", strap="#e2563b", body="#2f6fb0", cap="#dfe4ea", gasket="#111111",
            body_cut="#2f6fb0", cap_cut="#dfe4ea", gasket_cut="#111111")
+for k, (_, w, rgb) in zip(SK, SP):
+    M[k] = mesh(w)
+    COL[k] = "#%02x%02x%02x" % tuple(int(255 * c) for c in rgb)
 for phi in (-40, 40):
     for k, w in POD.items():
         M[f"{k}@{phi}"] = mesh(e.rotate_pod_parts(w, phi))
@@ -70,7 +71,7 @@ def shot(name, parts, offsets, cam, size=(1600, 1200), zoom=1.0):
     print("wrote", name)
 
 
-pod = ["body", "cap", "gasket", "sensor", "nut_o", "nut_i", "cable", "washer", "puck"]
+pod = ["body", "cap", "gasket", "puck"] + SK
 allp = ["base", "strap"] + pod
 c = (0, -12, 60)
 UP = (0, 1, 0)   # as worn: outer side up, head side (strap) down, nose pointing +Z
@@ -79,6 +80,8 @@ shot("render_pod.png", allp, {}, [(240, 140, -70), c, UP], zoom=1.0)
 off = {k: (0, 26, 0) for k in pod if k != "puck"}
 off["puck"] = (0, 11, 0)
 shot("render_pod_exploded.png", allp, off, [(250, 120, -110), (0, 0, 55), UP], zoom=0.95)
+# nose-on 3/4 view (sensor face)
+shot("render_pod_front.png", allp, {}, [(120, 150, 300), (0, -8, 60), UP], size=(1400, 1200), zoom=1.0)
 # pivot range, seen from outside (looking at the head): -40, 0, +40
 for phi in (-40, 0, 40):
     parts = ["base", "strap"] + ([f"{k}@{phi}" for k in pod] if phi else pod)
@@ -97,5 +100,5 @@ sheet.save(os.path.join(out, "render_pivot_range.png"))
 for p in (-40, 0, 40):
     os.remove(os.path.join(out, f"_pivot_{p}.png"))
 print("wrote render_pivot_range.png")
-shot("render_pod_cutaway.png", ["body_cut", "cap_cut", "gasket_cut", "sensor", "nut_o", "nut_i", "cable", "washer", "puck", "base"],
+shot("render_pod_cutaway.png", ["body_cut", "cap_cut", "gasket_cut", "puck", "base"] + SK,
      {}, [(330, 60, 60), c, UP], zoom=1.0)

@@ -21,17 +21,31 @@ Parts (all printed):
 The cap is at the front, so forward motion and water pressure push it closed.
 Both sensor nuts are reachable inside the shallow cap.
 
+Two sensor variants share the body, neck gasket, pivot and strap base; only the
+nose cap and its seal change:
+  sen0599 (default) . DFRobot SEN0599 / DYP-L08 underwater sonar module (M19 bulkhead,
+                      TPU washer). Outputs to ./out
+  sen0311 ........... DFRobot SEN0311 / A02YYUW ultrasonic module (63.6 x 29.6 x 12.5 mm,
+                      IP67, side cable). Snaps into a cradle on the nose face; its cable
+                      runs in a flush groove and enters through a TPU grommet. Outputs to
+                      ./out_sen0311
+
 Usage:
-    python3 aquatap_test_enclosure.py                  # placeholder logo
-    python3 aquatap_test_enclosure.py path/to/logo.svg   (or .png)
-Outputs (./out): print-oriented STL + installed-position STEP per part, plus a
-fit-check assembly STEP with a dummy sensor.
+    python3 aquatap_test_enclosure.py [--sensor sen0599|sen0311] [--cable-d 3.7] [logo.svg|png]
+    (or set AQUATAP_SENSOR=sen0311; render.py and section.py honour it too)
+Outputs: print-oriented STL + installed-position STEP per part, plus a fit-check
+assembly STEP with a dummy sensor.
 """
 import sys, os, io
 import numpy as np
 import cadquery as cq
 import cv2
 from PIL import Image, ImageDraw, ImageFont
+
+SENSOR = os.environ.get("AQUATAP_SENSOR", "sen0599").lower()
+if "--sensor" in sys.argv:
+    SENSOR = sys.argv[sys.argv.index("--sensor") + 1].lower()
+assert SENSOR in ("sen0599", "sen0311"), SENSOR
 
 # --------------------------------------------------------------------------
 # Parameters (mm)
@@ -133,6 +147,35 @@ W_BEAD_R, W_BEAD_W0, W_BEAD_W1, W_BEAD_H = 11.6, 1.4, 0.7, 0.5
 LOGO_W, LOGO_H = 34.0, 30.0
 LOGO_DEPTH = 0.6
 LOGO_ZC = 25.5
+
+# DFRobot SEN0311 / A02YYUW, per the DFRobot dimension drawing in SEN0311_Web.pdf.
+# Installed with its long side across the nose (X), transducers looking +Z, cable toward +Y.
+A_L, A_W, A_H, A_R = 63.6, 29.6, 12.5, 3.0     # body (corner radius estimated)
+A_BOSS_X = 17.0                                # transducers 34.0 c-c
+A_BOSS = [(18.0, 2.0), (12.5, 2.0)]            # stacked bosses on the face: dia, height (4.0 total)
+A_EAR_HX, A_EAR_HOLE_X, A_EAR_HOLE_D, A_EAR_T, A_EAR_R = 42.3, 36.3, 3.2, 4.0, 6.0   # 84.6 over the ears
+A_CONE_L, A_CONE_D0, A_CONE_D1, A_CONE_ZC = 12.8, 8.4, 4.9, 4.2   # cable strain relief (scaled off the drawing)
+CABLE_D = 3.7       # scaled off the drawing: MEASURE IT and rerun with --cable-d (sets the grommet bore)
+if "--cable-d" in sys.argv:
+    CABLE_D = float(sys.argv[sys.argv.index("--cable-d") + 1])
+# cradle on the nose face: walls round the body, two snap tabs per long side, gaps for the ears + cable
+CR_CLR, CR_T = 0.3, 1.8
+CR_LIP, CR_LIP_T = 0.9, 1.0                    # lip overhang onto the sensor face, lip thickness
+CR_TAB = (5.5, 22.5)                           # |x| span of each snap tab (1 mm slits either side)
+CR_EAR_GAP = A_EAR_R + 0.5                     # |y - A_YC| kept open at the ends for the ears
+A_YC = -(SY - 0.3 - (A_W / 2 + CR_CLR + CR_T))  # sensor centre: cradle wall flush with the head side
+FRONT_HX, FRONT_R = A_L / 2 + CR_CLR + CR_T + 0.1, 5.3   # nose face widens to carry the cradle
+# cable: cone tip -> R6 bend over the nose edge -> flush groove along +Y -> 45-degree grommet bore
+CAB_R = 6.0
+CAB_Y = A_YC + A_W / 2 + A_CONE_L + CAB_R      # groove centreline (cable lies flush in the +Y face)
+CH_R = CABLE_D / 2 + 0.4                       # groove radius
+G2_ID = CABLE_D - 0.5                          # grommet: 0.25 mm radial squeeze on the cable
+G2_OD = G2_ID + 5.0
+G2_BORE = G2_OD - 0.4                          # 0.2 mm radial interference in the bore
+G2_L = 8.0
+G2_DZ = 15.0                                   # bore mouth height above the neck top (H_N)
+if SENSOR == "sen0311":
+    NOSE_WALL = 3.0     # face plate over the nose hollow
 
 Z_NOSE = H_N + NOSE_L          # nose face
 Y_HEAD = -(SY + HEAD_EXT)      # head-side face of the body (= pod face for the pivot)
@@ -236,7 +279,28 @@ def build_body(logo_mask=None):
     return body
 
 
+def snap_features(cap):
+    """Skirt slits + bumps (shared by both caps)."""
+    z0, z1 = BUMP_Z
+    bprof = [(0.4, z0), (0.0, z0), (-BUMP_H, z0 + BUMP_H), (-BUMP_H, z1 - BUMP_H), (0.0, z1), (0.4, z1)]
+    for d, ang in FACES:
+        sk_in = d + CLR
+        for sx in (-1, 1):
+            s = (cq.Workplane("XY").box(SLIT_W, SKIRT_T + 2, SLIT_TOP - SKIRT_BOT + 1, centered=(True, True, False))
+                 .translate((sx * (TAB_W / 2 + SLIT_W / 2), -(sk_in + SKIRT_T / 2), SKIRT_BOT - 1)))
+            cap = cap.cut(s.rotate((0, 0, 0), (0, 0, 1), ang))
+        cap = cap.union(face_prism(sk_in, bprof, TAB_W - 3, ang))
+    return cap
+
+
+def skirt_mouth_chamfer(cap):
+    return cap.cut(loft(rr_wire(NX + CLR + 0.8, NY + CLR + 0.8, NR + CLR + 0.8, SKIRT_BOT - 0.01),
+                        rr_wire(NX + CLR, NY + CLR, NR + CLR, SKIRT_BOT + 0.8)))
+
+
 def build_cap():
+    if SENSOR == "sen0311":
+        return build_cap_sen0311()
     # outer: skirt + nose taper
     skirt = rr_prism(SX, SY, SR, SKIRT_BOT, SKIRT_L)
     r_n = NOSE_D / 2
@@ -247,22 +311,111 @@ def build_cap():
     cap = cap.cut(rr_prism(NX + CLR, NY + CLR, NR + CLR, SKIRT_BOT - 1, SKIRT_L + 1))
     ri = NOSE_IN_D / 2
     cap = cap.cut(loft(rr_wire(CX, CY, CR, H_N - 0.01), rr_wire(ri, ri, ri - 1.0, Z_NOSE - NOSE_WALL)))
-    # lead-in chamfer on the skirt mouth
-    cap = cap.cut(loft(rr_wire(NX + CLR + 0.8, NY + CLR + 0.8, NR + CLR + 0.8, SKIRT_BOT - 0.01),
-                       rr_wire(NX + CLR, NY + CLR, NR + CLR, SKIRT_BOT + 0.8)))
+    cap = skirt_mouth_chamfer(cap)
     # sensor bulkhead hole
     cap = cap.cut(cq.Workplane("XY").circle(S_HOLE_D / 2).extrude(NOSE_WALL + 2)
                   .translate((0, 0, Z_NOSE - NOSE_WALL - 1)))
-    # snap tabs: slits + bumps
-    z0, z1 = BUMP_Z
-    bprof = [(0.4, z0), (0.0, z0), (-BUMP_H, z0 + BUMP_H), (-BUMP_H, z1 - BUMP_H), (0.0, z1), (0.4, z1)]
-    for d, ang in FACES:
-        sk_in = d + CLR
+    return snap_features(cap)
+
+
+# SEN0311 cable geometry (installed frame, x = 0 plane)
+G2_DIR = cq.Vector(0, -1, -1).normalized()            # grommet bore axis, pointing into the cap
+G2_P0 = cq.Vector(0, CAB_Y, H_N + G2_DZ)               # bore mouth centre, on the groove axis
+CAB_ARC_C = (A_YC + A_W / 2 + A_CONE_L, Z_NOSE + A_CONE_ZC - CAB_R)   # bend centre (y, z)
+
+
+def cable_path():
+    """Cable centreline from the strain-relief tip to inside the cap."""
+    yc, zc = CAB_ARC_C
+    a = np.radians(45)
+    tip = cq.Vector(0, yc, zc + CAB_R)
+    mid = cq.Vector(0, yc + CAB_R * np.sin(a), zc + CAB_R * np.cos(a))
+    end = cq.Vector(0, yc + CAB_R, zc)
+    p_in = G2_P0 + G2_DIR * 24.0
+    e = [cq.Edge.makeThreePointArc(tip, mid, end), cq.Edge.makeLine(end, G2_P0), cq.Edge.makeLine(G2_P0, p_in)]
+    return cq.Wire.assembleEdges(e)
+
+
+def build_cap_sen0311():
+    # outer: skirt + nose that widens slightly to carry the cradle; nose face at Z_NOSE
+    skirt = rr_prism(SX, SY, SR, SKIRT_BOT, SKIRT_L)
+    nose = loft(rr_wire(SX, SY, SR, H_N), rr_wire(FRONT_HX, SY, FRONT_R, Z_NOSE))
+    cap = skirt.union(nose)
+    cap = cap.faces(">Z").edges().chamfer(0.6)
+    cap = cap.cut(rr_prism(NX + CLR, NY + CLR, NR + CLR, SKIRT_BOT - 1, SKIRT_L + 1 - 0.3))
+    # nose hollow: 45-degree pyramid so the cap prints face-up without supports. It starts at the
+    # skirt bore and meets the neck's outer top edge exactly at H_N (the axial stop).
+    z0 = H_N - 0.3
+    hx0, hy0, r0 = NX + CLR, NY + CLR, NR + CLR
+    d1 = r0 - 0.5
+    z_top = Z_NOSE - NOSE_WALL
+    d2 = z_top - z0
+    cap = cap.cut(loft(rr_wire(hx0, hy0, r0, z0 - 0.01), rr_wire(hx0 - d1, hy0 - d1, 0.5, z0 + d1)))
+    cap = cap.cut(loft(rr_wire(hx0 - d1 + 0.01, hy0 - d1 + 0.01, 0.5, z0 + d1 - 0.01),
+                       rr_wire(hx0 - d2, hy0 - d2, 0.5, z_top)))
+    cap = skirt_mouth_chamfer(cap)
+    cap = snap_features(cap)
+
+    # ---- cradle on the face
+    zf = Z_NOSE
+    hx_i, hy_i, r_i = A_L / 2 + CR_CLR, A_W / 2 + CR_CLR, A_R + CR_CLR
+    hx_o, hy_o, r_o = hx_i + CR_T, hy_i + CR_T, r_i + CR_T
+    h_lip = A_H + 0.1                 # lip underside: 0.1 above the sensor face
+    h_w = h_lip + CR_LIP_T
+    ring = rr_prism(hx_o, hy_o, r_o, zf - 0.01, h_w + 0.01, A_YC).cut(rr_prism(hx_i, hy_i, r_i, zf - 1, h_w + 2, A_YC))
+    box = lambda x0, x1, y0, y1, z0_, z1_: (cq.Workplane("XY").box(x1 - x0, y1 - y0, z1_ - z0_, centered=False)
+                                           .translate((x0, y0, z0_)))
+    big = 40.0
+    for sx in (-1, 1):
+        # ear gaps at the ends
+        ring = ring.cut(box(sx * hx_i - (sx < 0) * 10 + (sx > 0) * 0, sx * hx_i + (sx > 0) * 10 - (sx < 0) * 0,
+                            A_YC - CR_EAR_GAP, A_YC + CR_EAR_GAP, zf - 1, zf + big))
+        # slits that free the snap tabs, both long sides
+        for xs in (CR_TAB[0] - 1.0, CR_TAB[1]):
+            x0, x1 = (xs, xs + 1.0) if sx > 0 else (-xs - 1.0, -xs)
+            ring = ring.cut(box(x0, x1, A_YC - hy_o - 1, A_YC + hy_o + 1, zf + 0.6, zf + big))
+    # cable strain-relief gap in the +Y wall
+    ring = ring.cut(box(-CR_TAB[0] + 1.0, CR_TAB[0] - 1.0, A_YC, A_YC + hy_o + 1, zf - 1, zf + big))
+    # the walls between the tabs on the head side stay (stiff); lower everything except the tabs to h_lip
+    # lips (only on the tabs): 0.9 mm over the face edge, 45-degree lead-in on top
+    for sy in (-1, 1):
+        y_in = A_YC + sy * hy_i
+        prof = [(y_in, zf + h_lip), (y_in - sy * CR_LIP, zf + h_lip), (y_in - sy * CR_LIP, zf + h_lip + 0.15),
+                (y_in, zf + h_w + 0.6), (y_in + sy * CR_T, zf + h_w + 0.6), (y_in + sy * CR_T, zf + h_lip)]
         for sx in (-1, 1):
-            s = (cq.Workplane("XY").box(SLIT_W, SKIRT_T + 2, SLIT_TOP - SKIRT_BOT + 1, centered=(True, True, False))
-                 .translate((sx * (TAB_W / 2 + SLIT_W / 2), -(sk_in + SKIRT_T / 2), SKIRT_BOT - 1)))
-            cap = cap.cut(s.rotate((0, 0, 0), (0, 0, 1), ang))
-        cap = cap.union(face_prism(sk_in, bprof, TAB_W - 3, ang))
+            xa, xb = CR_TAB
+            x0, x1 = (xa, xb) if sx > 0 else (-xb, -xa)
+            lip = cq.Workplane("YZ", origin=(x0, 0, 0)).polyline(prof).close().extrude(x1 - x0)
+            ring = ring.union(lip)
+    cap = cap.union(ring)
+
+    # ---- cable: bend over the face edge, flush groove down the +Y face, grommet bore at 45 degrees
+    yc, zc = CAB_ARC_C
+    # bend: a torus quarter (profile = channel circle + an outward slot), revolved about X through the bend centre
+    def tor(rad_extra):
+        w = (cq.Workplane("XY").moveTo(-CH_R, CAB_R).lineTo(CH_R, CAB_R).lineTo(CH_R, CAB_R + rad_extra)
+             .lineTo(-CH_R, CAB_R + rad_extra).close())
+        slot = w.revolve(90, (-5, 0, 0), (5, 0, 0))
+        circ = cq.Workplane("XY").center(0, CAB_R).circle(CH_R).revolve(90, (-5, -CAB_R, 0), (5, -CAB_R, 0))
+        return slot.union(circ)
+    bend = tor(8.0)
+    # revolve from +Y toward +Z or -Z depending on OCC's sense: keep the quadrant with z > 0
+    bb = bend.val().BoundingBox()
+    if bb.zmax < 0.1:
+        bend = bend.mirror("XY")
+    bend = bend.translate((0, yc, zc))
+    cap = cap.cut(bend)
+    # straight groove, open to the outside
+    z_lo = G2_P0.z
+    groove = (cq.Workplane("XY").circle(CH_R).extrude(zc - z_lo + 0.01).translate((0, CAB_Y, z_lo))
+              .union(box(-CH_R, CH_R, CAB_Y, CAB_Y + 8, z_lo, zc + 0.01)))
+    cap = cap.cut(groove)
+    # grommet bore (45 deg inward-back), shoulder, then a lead hole into the hollow; 1 mm entry chamfer
+    def cyl_along(p0, d, r, l0, l1):
+        return cq.Workplane().add(cq.Solid.makeCylinder(r, l1 - l0, p0 + d * l0, d))
+    cone = cq.Workplane().add(cq.Solid.makeCone(G2_BORE / 2 + 1.2, G2_BORE / 2, 1.2, G2_P0 - G2_DIR * 0.01, G2_DIR))
+    cap = cap.cut(cyl_along(G2_P0, G2_DIR, G2_BORE / 2, -3.0, G2_L)).cut(cone)
+    cap = cap.cut(cyl_along(G2_P0, G2_DIR, CABLE_D / 2 + 0.5, G2_L - 0.1, 30.0))
     return cap
 
 
@@ -458,6 +611,58 @@ def build_base():
     return to_global(build_base_local())
 
 
+def build_grommet():
+    """SEN0311 cable grommet (TPU tube), print orientation: axis vertical, z = 0 is the inner end."""
+    return cq.Workplane("XY").circle(G2_OD / 2).circle(G2_ID / 2).extrude(G2_L)
+
+
+def grommet_installed():
+    g = build_grommet().val()
+    # local +Z -> -G2_DIR (outward), local origin -> the bore's inner end
+    k = np.sqrt(0.5)
+    m = cq.Matrix([[1, 0, 0, 0], [0, k, k, 0], [0, -k, k, 0], [0, 0, 0, 1]])
+    return cq.Workplane().add(g.transformGeometry(m).translate(G2_P0 + G2_DIR * G2_L))
+
+
+def build_a02():
+    """Dummy SEN0311 (A02YYUW) in its installed position: body, bosses, ears, strain relief."""
+    zb = Z_NOSE
+    body = rr_prism(A_L / 2, A_W / 2, A_R, zb, A_H, A_YC)
+    z = zb + A_H
+    for d, h in A_BOSS:
+        for sx in (-1, 1):
+            body = body.union(cq.Workplane("XY").circle(d / 2).extrude(h).translate((sx * A_BOSS_X, A_YC, z)))
+        z += h
+    for sx in (-1, 1):
+        ear = (cq.Workplane("XY").center(sx * A_EAR_HOLE_X, A_YC).circle(A_EAR_R).extrude(A_EAR_T)
+               .union(cq.Workplane("XY").box(A_EAR_HOLE_X - A_L / 2 + 2, 2 * A_EAR_R, A_EAR_T, centered=(False, True, False))
+                      .translate((A_L / 2 - 2 if sx > 0 else -(A_EAR_HOLE_X), A_YC, 0)))
+               .cut(cq.Workplane("XY").center(sx * A_EAR_HOLE_X, A_YC).circle(A_EAR_HOLE_D / 2).extrude(A_EAR_T)))
+        body = body.union(ear.translate((0, 0, zb)))
+    y0 = A_YC + A_W / 2 - 0.5
+    cone = cq.Workplane().add(cq.Solid.makeCone(A_CONE_D0 / 2, A_CONE_D1 / 2, A_CONE_L + 0.5,
+                                                 cq.Vector(0, y0, zb + A_CONE_ZC), cq.Vector(0, 1, 0)))
+    return body, cone
+
+
+def build_cable():
+    prof = cq.Wire.makeCircle(CABLE_D / 2, cq.Vector(0, CAB_ARC_C[0], CAB_ARC_C[1] + CAB_R), cq.Vector(0, 1, 0))
+    return cq.Workplane().add(cq.Solid.sweep(prof, [], cable_path(), makeSolid=True, transitionMode="round"))
+
+
+def sensor_parts():
+    """Named fit-check solids for the selected sensor, installed position: [(name, wp, rgb)]."""
+    if SENSOR == "sen0311":
+        body, cone = build_a02()
+        return [("SEN0311_body", body, (0.12, 0.12, 0.13)), ("SEN0311_strain_relief", cone, (0.08, 0.08, 0.08)),
+                ("SEN0311_cable", build_cable(), (0.05, 0.05, 0.05)),
+                ("cable_grommet_TPU", grommet_installed(), (0.85, 0.35, 0.1))]
+    sensor, nut_o, nut_i, cable, washer, *_ = build_sensor()
+    return [("SEN0599_body", sensor, (0.55, 0.55, 0.55)), ("SEN0599_outer_nut", nut_o, (0.3, 0.3, 0.3)),
+            ("SEN0599_inner_nut", nut_i, (0.3, 0.3, 0.3)), ("SEN0599_cable", cable, (0.05, 0.05, 0.05)),
+            ("sensor_washer_TPU", washer, (0.1, 0.1, 0.1))]
+
+
 def build_sensor():
     """Dummy sensor pointing +Z out of the nose; washer compressed to W_T."""
     z_nut = Z_NOSE + W_T
@@ -474,8 +679,10 @@ def build_sensor():
 
 
 def main():
-    logo_path = sys.argv[1] if len(sys.argv) > 1 else None
-    out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
+    flags = ("--sensor", "--cable-d")
+    args = [a for i, a in enumerate(sys.argv[1:], 1) if a not in flags and sys.argv[i - 1] not in flags]
+    logo_path = args[0] if args else None
+    out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out_sen0311" if SENSOR == "sen0311" else "out")
     os.makedirs(out, exist_ok=True)
     mask = load_logo_mask(logo_path) if logo_path else placeholder_mask()
 
@@ -493,34 +700,41 @@ def main():
         f = wp.rotate((0, 0, 0), (1, 0, 0), 180)
         return f.translate((0, 0, -f.val().BoundingBox().zmin))
 
-    parts = {"AquaTap_Pod_Body": (body, body),                       # tail-down
-             "AquaTap_Pod_NoseCap": (cap, flip_to_bed(cap)),         # nose-down
-             "AquaTap_NeckGasket_TPU": (gasket, flip_to_bed(gasket)),  # lip flares up-out
-             "AquaTap_SensorWasher_TPU": (washer, washer),
-             "AquaTap_Pivot_Puck": (build_puck(), puck_print),
-             "AquaTap_Pivot_StrapBase": (build_base(), base_print)}
+    if SENSOR == "sen0311":
+        # only the nose cap and its seal differ; body, gasket, puck and base are the ones in ./out
+        parts = {"AquaTap_Pod_NoseCap_SEN0311": (cap, cap.translate((0, 0, -SKIRT_BOT))),   # face-up
+                 "AquaTap_CableGrommet_TPU": (grommet_installed(), build_grommet())}
+    else:
+        parts = {"AquaTap_Pod_Body": (body, body),                       # tail-down
+                 "AquaTap_Pod_NoseCap": (cap, flip_to_bed(cap)),         # nose-down
+                 "AquaTap_NeckGasket_TPU": (gasket, flip_to_bed(gasket)),  # lip flares up-out
+                 "AquaTap_SensorWasher_TPU": (washer, washer),
+                 "AquaTap_Pivot_Puck": (build_puck(), puck_print),
+                 "AquaTap_Pivot_StrapBase": (build_base(), base_print)}
     for name, (inst, prn) in parts.items():
         cq.exporters.export(inst, f"{out}/{name}.step")
         cq.exporters.export(prn, f"{out}/{name}.stl", tolerance=0.02, angularTolerance=0.1)
 
-    sensor, nut_o, nut_i, cable, washer_inst, z_face, z_rear, z_in = build_sensor()
-    assy = (cq.Assembly(name="AquaTap_TestPod")
+    assy = (cq.Assembly(name="AquaTap_TestPod_SEN0311" if SENSOR == "sen0311" else "AquaTap_TestPod")
             .add(body, name="body", color=cq.Color(0.15, 0.45, 0.75, 1))
             .add(cap, name="nose_cap", color=cq.Color(0.85, 0.88, 0.92, 1))
             .add(gasket, name="neck_gasket_TPU", color=cq.Color(0.1, 0.1, 0.1, 1))
-            .add(washer_inst, name="sensor_washer_TPU", color=cq.Color(0.1, 0.1, 0.1, 1))
-            .add(sensor, name="SEN0599_body", color=cq.Color(0.55, 0.55, 0.55, 1))
-            .add(nut_o, name="SEN0599_outer_nut", color=cq.Color(0.3, 0.3, 0.3, 1))
-            .add(nut_i, name="SEN0599_inner_nut", color=cq.Color(0.3, 0.3, 0.3, 1))
-            .add(cable, name="SEN0599_cable", color=cq.Color(0.05, 0.05, 0.05, 1))
             .add(build_puck(), name="pivot_puck", color=cq.Color(0.95, 0.6, 0.15, 1))
             .add(build_base(), name="strap_base", color=cq.Color(0.2, 0.2, 0.22, 1)))
-    assy.save(f"{out}/AquaTap_TestPod_assembly.step")
+    for n, w, c in sensor_parts():
+        assy = assy.add(w, name=n, color=cq.Color(*c, 1))
+    assy.save(f"{out}/AquaTap_TestPod{'_SEN0311' if SENSOR == 'sen0311' else ''}_assembly.step")
+    sensor, nut_o, nut_i, cable, washer_inst, z_face, z_rear, z_in = build_sensor()
+    if SENSOR == "sen0311":
+        z_face = Z_NOSE + A_H + sum(h for _, h in A_BOSS)
+        print(f"Sensor centre y = {A_YC:.1f}; cable groove y = {CAB_Y:.1f} (face {SY}); grommet "
+              f"{G2_OD:.1f} OD x {G2_ID:.1f} ID x {G2_L:.0f} for a {CABLE_D:.1f} mm cable")
 
     stack = SY - (Y_HEAD - (GAP + TOP_T + CH_T + SEP_T + STRAP_T + SKIN))
     print(f"Pod: {2*SX:.1f} wide x {2*SY:.1f} deep, {Z_NOSE:.0f} long (+{z_face - Z_NOSE:.1f} sensor); "
           f"stack off the head incl. base: {stack:.1f} mm")
-    print(f"Thread behind inner nut: {z_in - z_rear:.1f} mm")
+    if SENSOR == "sen0599":
+        print(f"Thread behind inner nut: {z_in - z_rear:.1f} mm")
     for n, (p, _) in parts.items():
         print(f"  {n}: {p.val().Volume()/1000:.2f} cm3")
 
