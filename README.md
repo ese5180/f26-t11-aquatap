@@ -577,7 +577,8 @@ description in *Product Function* above; see
 - **Six-axis IMU** (onboard LSM6DS3TR-C, 50 Hz) with *prototype* stroke/turn
   candidates — not validated swim metrics; calibration is deferred.
 - **Encrypted BLE swim service** used by the browser dashboard
-  (`41717561-5461-7000-8000-000000000001`; unchanged wire format 1).
+  ([tools/dashboard](tools/dashboard/README.md): live status, alert-zone editor,
+  cue previews, lap sync; `41717561-5461-7000-8000-000000000001`; unchanged wire format 1).
 - **Signed OTA**: MCUboot, ECDSA-P256 signatures, QSPI staging, trial images that
   confirm themselves only after self-tests and a BLE connection, rollback,
   downgrade prevention, watchdog-supervised threads, safe mode.
@@ -661,7 +662,8 @@ Requirement-by-requirement firmware audit (manual + team SEC/HRS/SRS): [docs/mvp
 python tools/check.py                         # Python diagnostics + packaging tests
 python tools/test_swim.py                     # and test_swim_motion / test_swim_packets /
 python tools/test_swim_telemetry.py           #     test_motion / test_power (native gcc)
-python tools/test_dashboard_contract.py       # firmware bytes decoded by the dashboard's protocol.mjs
+python tools/test_dashboard_contract.py       # firmware bytes decoded by the dashboard, plus its unit tests
+node tools/dashboard/server.mjs --open        # AquaTap Live dashboard (tools/dashboard/README.md)
 ```
 
 Without the Memfault project key, add `-AllowPlaceholderCloudKey`: the image

@@ -36,7 +36,7 @@ MVP firmware on `feature/mvp-swim-fleet`. "Firmware" = implemented in
 | 3.11.4 Closed-loop AI development | done | Requirements docs, CI, native + Ztest suites, Hapimatic bench records |
 | 3.11.5 Memfault for managing devices | done in firmware / pending in cloud | |
 | 3.11.6 Peripheral integration | done | Sonar, DRV2605L, IMU, BLE together in one image |
-| 3.13.8 All firmware **and software** source in the repository | partial | Firmware pushed. **The browser dashboard's source is not in the repository** (only a copy of `protocol.mjs` for tests). |
+| 3.13.8 All firmware **and software** source in the repository | done | Firmware pushed. The browser dashboard's source and unit tests are in `tools/dashboard/` (added 2026-11-29; before that only a copy of `protocol.mjs` was here). |
 | Appendix 7 CI: build in the Zephyr image, run tests, report, keep artifacts | done | `.github/workflows/closed-loop.yml`; now also builds the MVP image and keeps its `.hex` and manifest |
 | Appendix 6/7 pre-commit hooks with Ztest, static analysis, clang-format | partial | `.githooks/pre-push` runs `tools/check.py` (Python tests, whitespace) when enabled with `core.hooksPath`; no Ztest, clang-format or static-analysis hook |
 

@@ -21,14 +21,18 @@ Open a USB serial log for evidence: `python -m serial.tools.miniterm COM13 11520
 
 ## 1. Live sonar-to-haptic behaviour
 
-1. Sensor in the bucket, pod on USB. Dashboard → **Connect AquaTap** (pair).
-2. Move the plate from 1 m toward the sensor. Expect stages *Wall in range* →
-   *Close to wall* → *Turn cue* with slow pulse → fast pulse → continuous buzz.
-   Use bucket-sized zones (*Alert settings* → Warning 0.60 / Close 0.40 /
-   Turn 0.20 m, hysteresis 0.05 m → *Save to AquaTap*); restore 3.0 / 2.0 /
-   1.2 m / 0.15 m afterwards.
-3. Lift the sensor out of the water: *No echo returned. The sensor is
-   communicating.* (healthy, no echo). Unplug the sonar's white wire: stage
+1. Sensor in the bucket, pod on USB. Start the dashboard
+   (`tools/dashboard/Start-AquaTap.cmd`, or `node tools/dashboard/server.mjs --open`;
+   see [tools/dashboard/README.md](../../tools/dashboard/README.md)) → **Connect AquaTap** (pair).
+2. Use bucket-sized zones: *Alert zones* → **Bucket test** preset (0.60 / 0.40 /
+   0.20 m, hysteresis 0.05 m) → *Save to AquaTap*, and wait for *Saved and
+   confirmed* (the dashboard reads the distances back from the pod). Move the
+   plate from 1 m toward the sensor; the marker on the zone diagram follows it.
+   Expect stages *Wall in range* → *Close to wall* → *Turn cue* with slow pulse →
+   faster pulse → continuous buzz. Restore the **Pool** preset (3.00 / 2.00 /
+   1.20 m, 0.15 m) afterwards.
+3. Lift the sensor out of the water: *No echo: the sensor works but sees no
+   wall* (healthy, no echo). Unplug the sonar's white wire: stage
    *Sonar unavailable*, double-tick fault cue every 2 s.
 
 Retain: phone video of buzz + dashboard; USB log lines
@@ -67,11 +71,12 @@ Status: 7.2.0 **verified on hardware** (team); 7.3.0 **PENDING**.
 
 ## 3. Lap sync and settings
 
-1. Dashboard → *New session* (starts a fresh pod session). Simulate two lengths in the bucket: plate to the
+1. Dashboard → *Session* → *New session* (starts a fresh pod session). Simulate two lengths in the bucket: plate to the
    turn zone, then out of the water for > 1 s (= swimmer turned away), wait
    > 5 s, repeat.
 2. Dashboard → *Sync laps*: two rows with wall time, split and turn time.
-3. Change alert distances, disconnect, power-cycle, reconnect: the new
+3. Change alert distances (*Alert zones* → *Save to AquaTap*, confirmed by
+   read-back), disconnect, power-cycle, reconnect, then *Re-read*: the new
    distances persist (stored in flash).
 
 Retain: lap table screenshot + CSV; settings before/after.
@@ -136,8 +141,11 @@ wsl -e sh -c "for t in swim swim_motion swim_packets swim_telemetry motion power
 ```
 
 ```powershell
-python tools/test_dashboard_contract.py --skip-c --dashboard C:\Users\jimde\Documents\Codex\2026-11-24\new-chat-2\sites\aquatap-dashboard
+python tools/test_dashboard_contract.py --skip-c
 ```
+
+(firmware-to-dashboard contract plus the dashboard's own unit tests; the
+dashboard source is `tools/dashboard/`)
 
 Retain: test console output, CI run page, Saleae/PPK2 captures already in
 `docs/evidence/` (IMU, power). Clearly separate *automatically tested*

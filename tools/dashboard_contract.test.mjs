@@ -8,9 +8,9 @@
 // Environment:
 //   AQUATAP_VECTORS            vectors.json (default build/swim_packets-tests/vectors.json)
 //   AQUATAP_DASHBOARD_PROTOCOL protocol.mjs to test (default tools/dashboard/protocol.mjs,
-//                              a byte-identical copy of the dashboard's dist/protocol.mjs)
+//                              the dashboard's own source)
 // Run through tools/test_dashboard_contract.py, which regenerates the vectors
-// and checks the copy against the live dashboard source first.
+// first and then runs the dashboard's unit tests too.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

@@ -1,0 +1,11 @@
+{
+  "name": "aquatap-live",
+  "private": true,
+  "type": "module",
+  "description": "AquaTap Live: Web Bluetooth dashboard for the AquaTap swim pod. No dependencies.",
+  "scripts": {
+    "start": "node server.mjs --open",
+    "dev": "node server.mjs",
+    "test": "node --test tests/protocol.test.mjs tests/bluetooth.test.mjs tests/zones.test.mjs"
+  }
+}
