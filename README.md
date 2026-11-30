@@ -37,18 +37,7 @@ No camera, no tapper, no audio: the alert is silent and automatic.
 
 #### Model 2 — Self-contained goggle-strap wearable (current prototype)
 
-The current AquaTap prototype is designed to help blind and low-vision
-swimmers recognize when they are approaching the pool wall. An onboard
-SEN0599 underwater ultrasonic sensor sends a pulse and uses the returning
-echo to estimate the distance to the wall. As the swimmer approaches,
-the wearable gives slow pulses, then faster pulses, then a continuous
-vibration to cue the swimmer to prepare to turn or stop.
-
-Stakeholder feedback emphasized easy setup and portability between pools.
-Moving the sensor onto the wearable removed the need to install a beacon
-at each pool. Wall detection and haptic cues run on the wearable during
-the swim. Afterward, swimmers can sync their completed lengths and turn
-timing to the AquaTap dashboard over Bluetooth Low Energy.
+Stakeholder feedback emphasized simple setup and portability between pools. Switching to pulse-echo ranging removed the need for a wall-mounted beacon. Wall detection and vibration cues run on the wearable during the swim. Afterward, swimmers can sync completed lengths and turn timing to the AquaTap dashboard over Bluetooth Low Energy.
 
 ### Target Market & Demographics
 
@@ -69,11 +58,14 @@ timing to the AquaTap dashboard over Bluetooth Low Energy.
   wearable. Core wall alerts are included. AquaTap+ is a proposed optional
   $5.99/month plan. 
 
-|            | Value                                                                                                     | Basis |
-| ---------- | --------------------------------------------------------------------------------------------------------- | ----- |
-| TAM        | $215M | 1.08M blind Americans [1] × $199 (broad one-time ceiling)                                        |       |
-| SAM        | $10.7M | Assume 5% swim regularly or through a program → 54,000 kits × $199 (to validate in interviews) |       |
-| Year-1 SOM | $60K | 300 kits (~30 organizations × 10 kits) × $199 (planning goal, not a forecast)                    |       |
+| Market | Model 1 ($199 kit) | Model 2 ($189 wearable) | Basis |
+| --- | ---: | ---: | --- |
+| TAM | $214.92M | $204.12M | 1.08 million blind Americans [1]. Broad one-time hardware revenue ceiling. |
+| SAM | $10.75M | $10.21M | Assumes 5% swim regularly or through a program, equivalent to 54,000 potential buyers. The 5% assumption still needs validation. |
+| Year-1 SOM | $59,700 | $56,700 | Planning target of 300 units across approximately 30 organizations at 10 units each. |
+
+These estimates cover one-time hardware sales. The optional $5.99/month
+AquaTap+ subscription is excluded.
 
 [1] NORC / JAMA Ophthalmology, US prevalence of visual acuity loss and blindness (2017 est.): 7.08M with vision loss, 1.08M blind.
 
@@ -85,7 +77,7 @@ timing to the AquaTap dashboard over Bluetooth Low Energy.
 | Samsung Blind Cap    | Coach presses app button → cap vibrates              | No            | Still coach-triggered; never sold commercially                   |
 | Optic (Loughborough) | Wall unit + goggle wearable, bone-conduction audio    | Yes           | Student concept, not on market                                   |
 | HydroSight           | Ultrasonic sensing, audio cue                         | Yes           | Licensing stage; audio only                                      |
-| **AquaTap**    | Purchased wall beacon + wearable, graded haptic alert | **Yes** | **Silent, automatic, swimmer trains solo**                 |
+| **AquaTap**    | Purchased wall beacon + wearable, graded haptic alert | **Yes** | **Silent, automatic, swimmer trains solo**                 | **AquaTap (Model 2)** | Goggle-strap wearable with onboard pulse-echo sonar and graded vibration cues | **Yes** | Designed for independent lap training, with no poolside installation required. |
 
 ### Stakeholders
 
@@ -101,7 +93,7 @@ We contacted 50 stakeholders across five groups, including blind and low-vision 
 **How the feedback shaped AquaTap.** We moved from a wearable paired with a wall-mounted beacon to a self-contained goggle-strap wearable with onboard sonar. The new design requires no poolside installation and is intended for independent lap swimming and training.
 
 ### System-Level Diagrams
-**1st Model:**
+#### Model 1 — Original wall-beacon concept
 Two nodes: a wearable we design and build, and an off-the-shelf acoustic beacon we buy.
 
 ```mermaid
@@ -136,7 +128,7 @@ graph LR
     APP -->|OTA images, device status| CLOUD
     CLOUD --> APP
 ```
-**2nd Model:** Self-contained goggle-strap wearable 
+#### Model 2 — Current pulse-echo prototype 
 ```mermaid
 flowchart LR
     Wall["Pool wall"]
@@ -161,7 +153,7 @@ flowchart LR
 ```
 ### Security Requirements Specification
 
-Draft targets, to be refined as the course security labs progress.
+The security, hardware, and software requirements below capture the original Model 1 design. The Model 2 updates follow the original requirements.
 
 - **SEC-01 Secure firmware updates:** Only firmware images signed with the team's key shall boot or install (MCUboot signature verification); unsigned or tampered images are rejected.
 - **SEC-02 Rollback protection:** The bootloader shall reject firmware images older than the installed version.
@@ -197,6 +189,21 @@ Draft targets. Wearable firmware runs Zephyr RTOS on the Nordic MCU.
 - **SRS-06 OTA updates:** Support secure DFU over BLE (see SEC-01 and SEC-02).
 - **SRS-07 Fleet management:** Report firmware version, battery state, and session statistics so a pool operator can manage multiple units.
 - **SRS-08 Test coverage (planned):** Peripheral drivers (ultrasonic, IMU, haptic) shall have unit tests run in CI, and ranging-to-haptic behavior shall be verified on a hardware-in-the-loop rig with a simulated wall echo. These tests were not part of the XIAO checkoff session reported below.
+
+### Model 2 Requirements Updates
+
+The current prototype uses onboard pulse-echo sonar. The table records what changed from the original requirements and keeps the original IDs for reference.
+
+| Original requirement | Model 2 update |
+| --- | --- |
+| SEC-05 and SEC-06 | The firmware validates sonar frames and treats stale or invalid readings as unavailable. The wearable gives a distinct vibration pattern when distance data is unavailable. |
+| HRS-03 and HRS-04 | The onboard SEN0599 sonar estimates distance to the pool wall from returning echoes. The original 5 m range and ±0.3 m accuracy are targets that still need pool validation. |
+| HRS-05 | The current prototype uses a DRV2605L driver and an ERM vibration motor. |
+| HRS-09 | The purchased wall beacon applies to Model 1 only. |
+| SRS-01 | The firmware estimates distance from wall echoes. The configured sonar sampling rate is 20 Hz. |
+| SRS-04 | The AquaTap dashboard configures alert-zone distances over Bluetooth Low Energy. |
+| SRS-05 | IMU-based stroke and turn detection is experimental. Using IMU data to reduce false alerts remains a development target. |
+| SRS-07 | The Fleet + Swim firmware reports firmware version, USB power presence, device health, and swim-session metrics through Memfault. Battery state of charge remains a development target. |
 
 ## Closed Loop Development Feature Set
 
