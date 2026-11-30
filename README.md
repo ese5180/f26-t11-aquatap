@@ -39,6 +39,8 @@ No camera, no tapper, no audio: the alert is silent and automatic.
 
 Stakeholder feedback emphasized simple setup and portability between pools. Switching to pulse-echo ranging removed the need for a wall-mounted beacon. Wall detection and vibration cues run on the wearable during the swim. Afterward, swimmers can sync completed lengths and turn timing to the AquaTap dashboard over Bluetooth Low Energy.
 
+The current AquaTap prototype uses an onboard SEN0599 ultrasonic sensor to estimate distance to the pool wall from returning echoes and gives increasingly urgent vibration cues as the swimmer approaches.
+
 ### Target Market & Demographics
 
 **Beachhead:** adaptive swim programs and university rec centers, for training and lap swim (not competition). Competition rules still require tappers for the most visually impaired classes; daily training is where the tapper bottleneck hurts most.
@@ -77,7 +79,7 @@ AquaTap+ subscription is excluded.
 | Samsung Blind Cap    | Coach presses app button → cap vibrates              | No            | Still coach-triggered; never sold commercially                   |
 | Optic (Loughborough) | Wall unit + goggle wearable, bone-conduction audio    | Yes           | Student concept, not on market                                   |
 | HydroSight           | Ultrasonic sensing, audio cue                         | Yes           | Licensing stage; audio only                                      |
-| **AquaTap**    | Purchased wall beacon + wearable, graded haptic alert | **Yes** | **Silent, automatic, swimmer trains solo**                 | **AquaTap (Model 2)** | Goggle-strap wearable with onboard pulse-echo sonar and graded vibration cues | **Yes** | Designed for independent lap training, with no poolside installation required. |
+| **AquaTap (Model 2)** | Goggle-strap wearable with onboard pulse-echo sonar and graded vibration cues | **Yes** | Designed for independent lap training, with no poolside installation required. |
 
 ### Stakeholders
 
