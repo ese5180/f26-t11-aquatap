@@ -1,6 +1,6 @@
 # ESE5180: IoT Venture
 
-**Team Number:** 1337
+**Team Number:** 11
 
 **Team Name:** AquaTap
 
@@ -206,6 +206,19 @@ The current prototype uses onboard pulse-echo sonar. The table records what chan
 | SRS-04 | The AquaTap dashboard configures alert-zone distances over Bluetooth Low Energy. |
 | SRS-05 | IMU-based stroke and turn detection is experimental. Using IMU data to reduce false alerts remains a development target. |
 | SRS-07 | The Fleet + Swim firmware reports firmware version, USB power presence, device health, and swim-session metrics through Memfault. Battery state of charge remains a development target. |
+
+#### Model 2 Battery Life and Chip-on-Board Estimate
+
+With a 120 mAh battery, estimated runtime is about 6 hours at an assumed
+average draw of 20 mA, or about 4 hours at 30 mA. These estimates use the
+battery’s nominal capacity.
+
+For a chip-on-board (COB) version using the same battery, the same
+runtime estimates apply if average current draw stays the same. If the
+redesign reduces average draw from 20 mA to 15 mA, estimated runtime
+would increase from about 6 to 8 hours. The 15 mA figure is an example
+for planning.
+
 
 ## Closed Loop Development Feature Set
 
