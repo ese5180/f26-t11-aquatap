@@ -17,6 +17,8 @@
 
 ### Product Function
 
+#### Model 1 — Wearable with a wall-mounted beacon (original concept)
+
 AquaTap detects the approaching pool wall and alerts a blind or low-vision swimmer with vibration, so they can swim laps without a human "tapper."
 
 - **Wearable (built by the team):** a waterproof pod on the swim cap or goggle strap. It estimates distance to the wall from a 200 kHz ultrasonic signal and drives a haptic motor.
@@ -33,6 +35,21 @@ Haptic cue sequence:
 
 No camera, no tapper, no audio: the alert is silent and automatic.
 
+#### Model 2 — Self-contained goggle-strap wearable (current prototype)
+
+The current AquaTap prototype is designed to help blind and low-vision
+swimmers recognize when they are approaching the pool wall. An onboard
+SEN0599 underwater ultrasonic sensor sends a pulse and uses the returning
+echo to estimate the distance to the wall. As the swimmer approaches,
+the wearable gives slow pulses, then faster pulses, then a continuous
+vibration to cue the swimmer to prepare to turn or stop.
+
+Stakeholder feedback emphasized easy setup and portability between pools.
+Moving the sensor onto the wearable removed the need to install a beacon
+at each pool. Wall detection and haptic cues run on the wearable during
+the swim. Afterward, swimmers can sync their completed lengths and turn
+timing to the AquaTap dashboard over Bluetooth Low Energy.
+
 ### Target Market & Demographics
 
 **Beachhead:** adaptive swim programs and university rec centers, for training and lap swim (not competition). Competition rules still require tappers for the most visually impaired classes; daily training is where the tapper bottleneck hurts most.
@@ -43,7 +60,14 @@ No camera, no tapper, no audio: the alert is silent and automatic.
 | Secondary user | Adaptive swim coaches and instructors | Configure alerts through a BLE app; freed from tapping to actually coach                   |
 | Buyer          | Organizations and individuals         | Adaptive sports programs, swim clubs, rec centers, rehab facilities; swimmers and families |
 
-**Market sizing** (pricing assumption: $199 kit = wearable + purchased wall beacon; BOM ≈ $70–100 at prototype volumes, to be re-costed with the beacon's purchase price):
+**Market sizing — pricing assumptions before and after the redesign**
+
+- **Before (Model 1):** $199 estimated kit price for the wearable and a
+  purchased wall beacon. The estimated prototype BOM was $70–100, pending
+  confirmation of the beacon’s purchase price.
+- **After (Model 2):** $189 proposed one-time price for the self-contained
+  wearable. Core wall alerts are included. AquaTap+ is a proposed optional
+  $5.99/month plan. The updated hardware BOM is still to be confirmed.
 
 |            | Value                                                                                                     | Basis |
 | ---------- | --------------------------------------------------------------------------------------------------------- | ----- |
@@ -65,15 +89,19 @@ No camera, no tapper, no audio: the alert is silent and automatic.
 
 ### Stakeholders
 
-Stakeholders to interview (Oct 5 – Nov 23, ahead of the Nov 23 stakeholder meeting deliverable):
+We contacted 50 stakeholders across five groups, including blind and low-vision swimmers, coaches, pool operators, and adaptive swim programs. Our conversations focused on how swimmers receive wall cues today and what would make AquaTap practical for regular training.
 
-- Blind and low-vision swimmers
-- Adaptive swim coaches
-- Swim instructors
-- Pool operators (mounting the beacon, managing a fleet of wearables)
+| Stakeholder | Key feedback |
+| --- | --- |
+| **McGill aquatics staff** | Setup must be simple enough for everyday use, and the price needs to make sense compared with existing adaptive equipment. |
+| **Northwest Association for Blind Athletes** | The device should work across rented pools, stay comfortable and secure, and give a consistent wall cue on every length. |
+| **Swim England** | Asked about wall-detection accuracy, comfort over a full session, and the materials used in the device and strap. |
+| **United States Association of Blind Athletes** | Raised backstroke compatibility and competition rules for electronic cues. |
+
+**How the feedback shaped AquaTap.** We moved from a wearable paired with a wall-mounted beacon to a self-contained goggle-strap wearable with onboard sonar. The new design requires no poolside installation and is intended for independent lap swimming and training.
 
 ### System-Level Diagrams
-
+**1st Model:**
 Two nodes: a wearable we design and build, and an off-the-shelf acoustic beacon we buy.
 
 ```mermaid
@@ -108,7 +136,29 @@ graph LR
     APP -->|OTA images, device status| CLOUD
     CLOUD --> APP
 ```
+**2nd Model:**
+```mermaid
+flowchart LR
+    Wall["Pool wall"]
 
+    subgraph Pod["AquaTap goggle-strap wearable"]
+        Sonar["SEN0599 underwater sonar"]
+        IMU["Onboard 6-axis IMU"]
+        MCU["XIAO nRF52840 Sense<br/>Zephyr firmware"]
+        Driver["DRV2605L haptic driver"]
+        Motor["ERM vibration motor"]
+
+        Sonar -->|Distance readings via UART| MCU
+        IMU -->|Motion data| MCU
+        MCU -->|Haptic commands via I²C| Driver
+        Driver --> Motor
+    end
+
+    Wall <-->|Ultrasonic pulse and echo| Sonar
+    MCU <-->|BLE settings and length-log sync| Dashboard["AquaTap browser dashboard"]
+    MCU <-->|BLE diagnostics and firmware updates| Phone["nRF Connect Device Manager"]
+    Phone <-->|Internet| Cloud["Memfault / nRF Cloud"]
+```
 ### Security Requirements Specification
 
 Draft targets, to be refined as the course security labs progress.
