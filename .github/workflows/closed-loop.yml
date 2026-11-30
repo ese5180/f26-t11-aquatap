@@ -74,6 +74,12 @@ jobs:
       image: ghcr.io/nrfconnect/sdk-nrf-toolchain@sha256:f1dca44678dae83e37404e33f369786f5b2ffe2ed497eec1815f66c3a868bace
     steps:
       - uses: actions/checkout@v4
+      # The workspace is owned by the runner user but this container runs as
+      # root, so git rejects it ("dubious ownership") and check.py's git calls
+      # exit 128. actions/checkout trusts the path only during its own step.
+      - name: Trust the checkout for git inside the container
+        shell: bash
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: Prepare matching nRF Connect SDK sources
         shell: bash
         run: |

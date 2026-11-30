@@ -19,7 +19,9 @@ class BenchTests(unittest.TestCase):
             for name in ('../outside', '/outside', '', 'a/b', 'x' * 81):
                 with self.subTest(name=name), self.assertRaises(ValueError):
                     bench.run_directory(name, root)
-            self.assertEqual(bench.run_directory('imu-01', root), root / 'imu-01')
+            # run_directory returns a resolved path. Compare against the resolved
+            # root: the Windows runner's TEMP is an 8.3 short name (RUNNER~1).
+            self.assertEqual(bench.run_directory('imu-01', root), root.resolve() / 'imu-01')
 
     def test_copy_preserves_bytes_and_refuses_different_evidence(self):
         with tempfile.TemporaryDirectory() as directory:
