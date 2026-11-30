@@ -1,0 +1,18 @@
+name: Startup probe
+
+# Scratch workflow: checks whether GitHub Actions can start any job in this
+# repository at all. Not meant to be merged.
+on:
+  push:
+    branches: [ci/startup-probe]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "GitHub Actions started a job in $GITHUB_REPOSITORY"
