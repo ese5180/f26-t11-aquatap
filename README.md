@@ -67,7 +67,7 @@ timing to the AquaTap dashboard over Bluetooth Low Energy.
   confirmation of the beacon’s purchase price.
 - **After (Model 2):** $189 proposed one-time price for the self-contained
   wearable. Core wall alerts are included. AquaTap+ is a proposed optional
-  $5.99/month plan. The updated hardware BOM is still to be confirmed.
+  $5.99/month plan. 
 
 |            | Value                                                                                                     | Basis |
 | ---------- | --------------------------------------------------------------------------------------------------------- | ----- |
@@ -136,7 +136,7 @@ graph LR
     APP -->|OTA images, device status| CLOUD
     CLOUD --> APP
 ```
-**2nd Model:**
+**2nd Model:** Self-contained goggle-strap wearable 
 ```mermaid
 flowchart LR
     Wall["Pool wall"]
