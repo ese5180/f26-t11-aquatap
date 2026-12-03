@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AquaTap — Swim by feel</title>
+  <meta name="description" content="AquaTap is a student-built wearable prototype exploring tactile pool-wall cues for blind and low-vision swimmers. Explore the product and ESE 5180 project report.">
+  <link rel="icon" href="assets/favicon.png"><link rel="stylesheet" href="styles.css"><script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header"><div class="nav-wrap">
+    <a class="brand" href="index.html" aria-label="AquaTap home"><img src="assets/aquatap-wordmark.png" alt="AquaTap" width="720" height="118"></a>
+    <button class="menu-toggle" aria-expanded="false" aria-controls="navigation">Menu</button>
+    <nav id="navigation" aria-label="Main navigation"><a href="#idea">The idea</a><a href="#experience">How it works</a><a href="#team">Our team</a><a class="nav-button" href="report.html">Project report</a></nav>
+  </div></header>
+  <main id="main">
+    <section class="hero">
+      <div class="hero-copy"><h1>Find your rhythm.<br><span>Feel the wall.</span></h1><p class="hero-description">A small wearable. A tactile cue. AquaTap explores a more independent swim for blind and low-vision swimmers.</p><div class="button-row"><a class="button" href="#experience">Explore the experience</a><a class="text-link" href="report.html">Behind the prototype</a></div><p class="hero-note">A University of Pennsylvania student project<br>ESE 5180 · Fall 2026</p></div>
+      <figure class="hero-visual"><img src="assets/aquatap-goggles.png" alt="AquaTap A2 concept: a white and teal sonar pod mounted on a black goggle strap." width="1600" height="1000" fetchpriority="high"><figcaption><span>A2 product concept</span><span>CAD visualization</span></figcaption></figure>
+    </section>
+    <div class="principles" aria-label="Design principles"><span>Wall awareness, on the wearable</span><span>Graded tactile feedback</span><span>Connection after the swim</span></div>
+    <section class="section intro" id="idea">
+      <div><h2>More time swimming.<br>Less time waiting<br>for a tap.</h2></div>
+      <div class="intro-copy"><p class="large-copy">For a swimmer who cannot see the end of the lane, knowing when to turn is a shared task.</p><p>A human tapper can signal the approaching wall with a pole. AquaTap asks what happens when that cue comes from a wearable instead: a sensor on the swimmer detects the wall, and vibration becomes progressively more urgent as the distance closes.</p><p>Our current direction is self-contained pulse-echo sensing. No sensor needs to be installed on the pool wall.</p><p class="inline-note">AquaTap is a research prototype. Pool performance, waterproofing, comfort, and cue interpretation still need validation.</p></div>
+    </section>
+    <section class="experience" id="experience">
+      <div class="section experience-inner"><div class="section-heading"><div><h2>The closer the wall,<br>the clearer the cue.</h2></div><p>Explore the four intended cue stages. The illustration explains the interaction; it is not live sensor data.</p></div>
+        <div class="cue-demo" data-cue-demo>
+          <div class="cue-top"><span class="small-label">Interactive cue illustration</span><span class="demo-state" id="cue-caption">Clear water</span></div>
+          <div class="pool" aria-hidden="true"><div class="lane-line lane-top"></div><div class="lane-line lane-bottom"></div><div class="pool-marker"><div class="marker-rings"></div><span class="swimmer-dot"></span><span class="marker-label">Swimmer</span></div><div class="pool-wall"><span>Pool wall</span></div><div class="distance-rule"></div></div>
+          <div class="cue-buttons" role="group" aria-label="Choose an illustrative wall distance"><button data-cue="0" aria-pressed="true"><span class="cue-icon clear-icon" aria-hidden="true"></span><strong>Clear water</strong><span>No vibration</span></button><button data-cue="1" aria-pressed="false"><span class="cue-icon slow-icon" aria-hidden="true"></span><strong>Wall in range</strong><span>Slow pulses</span></button><button data-cue="2" aria-pressed="false"><span class="cue-icon fast-icon" aria-hidden="true"></span><strong>Getting close</strong><span>Faster pulses</span></button><button data-cue="3" aria-pressed="false"><span class="cue-icon turn-icon" aria-hidden="true"></span><strong>Time to turn</strong><span>Continuous cue</span></button></div>
+          <p id="cue-explanation" class="cue-explanation" aria-live="polite">Outside the warning zone, the wearable stays quiet.</p>
+        </div>
+        <div class="experience-footer"><span>Wall alerts run on the pod.</span><p>The phone is used for setup and session review outside the water. The alert loop does not depend on a phone connection.</p></div>
+      </div>
+    </section>
+    <section class="section design-story"><figure class="product-figure"><img src="assets/hardware/goggles-bench.jpg" alt="Assembled AquaTap prototype attached to a black goggle strap, with its white housing and front-facing sensor." width="1600" height="1393" loading="lazy"><figcaption>The assembled AquaTap prototype, photographed for our pitch deck.</figcaption></figure><div><h2>A small idea.<br>A real engineering<br>challenge.</h2><p>The assembled prototype mounts its sonar housing on a goggle strap. Firmware connects sensing, haptic cues, a lap log, and Bluetooth configuration.</p><p>The A2 concept above shows the product vision. The photograph here shows the hardware we built. See the report for both product photos and the validation results.</p><div class="detail-list"><div><strong>Sense</strong><span>Underwater sonar measures an echo from the wall.</span></div><div><strong>Respond</strong><span>The onboard controller maps distance to a haptic cue.</span></div><div><strong>Review</strong><span>A Bluetooth dashboard configures zones and reads session data.</span></div></div><a class="text-link" href="report.html#system">Explore the system design</a></div></section>
+    <section class="report-callout"><div class="section"><h2>What worked.<br>What didn’t.<br>What comes next.</h2><div><p>Explore our first-draft final report: requirements, measured bench results, design tradeoffs, and the work still needed to move from a prototype to a swimmer-ready product.</p><a class="button light" href="report.html">Read the project report</a><a class="quiet-link" href="requirements.html">View the submission checklist</a></div></div></section>
+    <section class="section team" id="team"><div class="section-heading"><div><h2>Built at Penn.</h2></div><p>Four teammates exploring accessible swimming through embedded systems, wireless communication, and product design.</p></div><div class="team-grid"><div><div class="team-photo"><img src="assets/team/reider-mcfeely.png" alt="Reider McFeely" width="800" height="800" loading="lazy"></div><h3>Reider McFeely</h3><p class="team-role">Customer Lead</p></div><div><div class="team-photo"><img src="assets/team/dimitris-deliakidis.jpg" alt="Dimitris Deliakidis" width="800" height="800" loading="lazy"></div><h3>Dimitris Deliakidis</h3><p class="team-role">Hardware Lead</p></div><div><div class="team-photo portrait-talal"><img src="assets/team/talal-ammache.jpg" alt="Talal Ammache" width="764" height="805" loading="lazy"></div><h3>Talal Ammache</h3><p class="team-role">Systems &amp; Business Lead</p></div><div><div class="team-photo portrait-aktilek"><img src="assets/team/aktilek-skakova.jpg" alt="Aktilek Skakova" width="800" height="800" loading="lazy"></div><h3>Aktilek Skakova</h3><p class="team-role">Firmware &amp; App Lead</p></div></div><p class="team-caption">ESE 5180: IoT Wireless, Security, &amp; Scaling · University of Pennsylvania</p></section>
+  </main>
+  <footer class="site-footer"><div><a class="brand" href="index.html"><img src="assets/aquatap-wordmark.png" alt="AquaTap" width="720" height="118" loading="lazy"></a><p>Swim by feel.</p></div><div class="footer-links"><a href="report.html">Project report</a><a href="requirements.html">Draft checklist</a><a href="https://github.com/ese5180/f26-t11-aquatap">Source repository</a></div><p class="footer-note">First website draft · December 2026<br>Product concept and student research prototype</p></footer>
+</body></html>
