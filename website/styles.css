@@ -27,3 +27,15 @@
 @media(max-width:780px){.hardware-gallery{grid-template-columns:1fr}.hardware-gallery figure>a{height:390px}.team-photo{margin-bottom:16px}.team-role{font-size:.875rem}}
 
 @media print{.site-header,.site-footer,.report-toc,.print-button,.menu-toggle{display:none}.page-hero,.section,.report-layout{padding:20px 0}.report-layout{display:block}.report-section{break-inside:auto}.validation,.data-figure{break-inside:avoid}.badge{white-space:normal}a{color:inherit}.hero{display:block}.hero-visual{min-height:320px}.experience,.architecture,.media-pending{background:#fff;color:#0b2030}.experience p,.architecture p,.media-pending p{color:#526773}.report-section h2{font-size:24pt}}
+
+/* Repository proof images retain their complete, uncropped contents. */
+.proof-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:25px 0 4px}
+.proof-gallery figure{min-width:0;border:1px solid var(--line);background:#fff;padding:12px}
+.proof-gallery figure>a{display:block}
+.proof-gallery img{display:block;width:100%;height:auto;max-height:400px;object-fit:contain}
+.proof-gallery .phone-proof img{height:390px}
+.proof-gallery figcaption{font-size:.82rem;color:var(--muted);line-height:1.55;margin-top:12px}
+.proof-wide{grid-template-columns:minmax(0,1fr)}
+.proof-wide img{max-height:none}
+.validation[id]{scroll-margin-top:105px}
+@media(max-width:640px){.proof-gallery{grid-template-columns:minmax(0,1fr)}.validation .badge{white-space:normal}.validation .table-wrap table{min-width:320px}}

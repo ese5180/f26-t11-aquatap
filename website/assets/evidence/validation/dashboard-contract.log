@@ -1,0 +1,16 @@
+✔ wire format version matches (1.4731ms)
+✔ status packets decode to the firmware fields (0.649ms)
+✔ no echo and missing sensor stay distinguishable (0.2116ms)
+✔ motion packets decode to the firmware fields (1.1979ms)
+✔ zone packets decode and round-trip through the dashboard command (0.6299ms)
+✔ lap pages decode with pagination (0.8706ms)
+✔ every dashboard command is accepted by the firmware parser (0.3783ms)
+✔ the firmware rejects what the dashboard never sends (0.2457ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 123.3399

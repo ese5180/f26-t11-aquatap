@@ -1,0 +1,8 @@
+PASS test_valid_echo_reports_millimetres
+PASS test_healthy_sensor_without_echo
+PASS test_missing_or_stale_sensor
+PASS test_inconsistent_inputs_are_not_reported_as_valid
+PASS test_imu_health_and_prototype_counters
+PASS test_without_sonar_counters
+PASS test_large_session_values
+7 swim telemetry tests passed

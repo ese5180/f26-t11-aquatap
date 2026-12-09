@@ -1,0 +1,139 @@
+{
+  "review_date": "2026-12-09",
+  "source_commit": "fe2c5ad840a948cd17ea30f8854890b7030a5ab3",
+  "scope": "Archived hardware evidence plus a new offline execution of existing software tests. No new hardware measurements.",
+  "copied_evidence": [
+    {
+      "file": "ota-v2.png",
+      "repository_source": "image/README/1793579927713.png",
+      "sha256": "e38a9298da9af9d863d61a931588fa4151ccf940af2eb1e54f2f1e369a5cca0d",
+      "unaltered_copy": true
+    },
+    {
+      "file": "ota-v5.png",
+      "repository_source": "image/README/1794237869350.png",
+      "sha256": "2fe3369b5d96cec9b7ac258e4fdc4820adeb70b05f7821d367ea85f79de8f35c",
+      "unaltered_copy": true
+    },
+    {
+      "file": "fleet-devices.png",
+      "repository_source": "image/README/1794250196826.png",
+      "sha256": "9305f87b2116607d2a04717d6513fcb7553a735efd171b2d8f0677d4c54dfff9",
+      "unaltered_copy": true
+    },
+    {
+      "file": "cloud-usb-power.png",
+      "repository_source": "image/README/1794237562560.png",
+      "sha256": "3e0751bac1235dc089eb77819a551db801be9d2502523ae2b8e3b2bdcf720938",
+      "unaltered_copy": true
+    },
+    {
+      "file": "cloud-cpu.png",
+      "repository_source": "image/README/1794237573404.png",
+      "sha256": "1ea0101118551c55602f82e497b8e317ab3bf42dea5d0f12bcf4c479df73fde8",
+      "unaltered_copy": true
+    },
+    {
+      "file": "cloud-alerts.png",
+      "repository_source": "image/README/1794237580418.png",
+      "sha256": "25ec7fd9324d1bf535e88f8eb587ab495aac45b2342790c8acd5c81079e4e1e1",
+      "unaltered_copy": true
+    },
+    {
+      "file": "power-profiler.png",
+      "repository_source": "docs/evidence/power/2026-11-16-optimized-7.0.4/operator-uploaded-power-profiler.png",
+      "sha256": "2637d39daae5b8543e20090effe93363cf251c42675cc623ea8096755218e99c",
+      "unaltered_copy": true
+    },
+    {
+      "file": "power-comparison.json",
+      "repository_source": "docs/evidence/power/2026-11-16-optimized-7.0.4/power-comparison-10s.json",
+      "sha256": "3d2e29e87c85450af3d6a3dd4be259846f100dba98ed30b84872e2de1c546b99",
+      "unaltered_copy": true
+    },
+    {
+      "file": "power-screenshot-comparison.json",
+      "repository_source": "docs/evidence/power/2026-11-16-optimized-7.0.4/screenshot-ground-truth-comparison.json",
+      "sha256": "6bcd378fcbfdc2f7a63944cee61e5b30c66cfaff44e60d9212392cc951c8e7ef",
+      "unaltered_copy": true
+    },
+    {
+      "file": "stationary-gpio.json",
+      "repository_source": "docs/evidence/hapimatic/imu-checkoff-1-20261116/stationary-gpio.json",
+      "sha256": "286ee8437f0a160e61b478b26c915ad6665b97250f4ce9507544ee1ccca2a0f9",
+      "unaltered_copy": true
+    },
+    {
+      "file": "stationary-uart.json",
+      "repository_source": "docs/evidence/hapimatic/imu-checkoff-1-20261116/stationary-uart.json",
+      "sha256": "23b87d806248b5c4b0610804b43a6ee8aec48e3cd2d48e3bc2dba4710853dc65",
+      "unaltered_copy": true
+    },
+    {
+      "file": "motion-gpio.json",
+      "repository_source": "docs/evidence/hapimatic/imu-checkoff-1-20261116/motion-gpio.json",
+      "sha256": "953f4d7fc6fb2173434d971b3999766ee83461111d886983a9f13a07399f2e0d",
+      "unaltered_copy": true
+    },
+    {
+      "file": "motion-uart.json",
+      "repository_source": "docs/evidence/hapimatic/imu-checkoff-1-20261116/motion-uart.json",
+      "sha256": "43369a7f423e39d4b5842c7963c4e7a39f7a37507b2ce77b1e0a98afb21c2f1f",
+      "unaltered_copy": true
+    }
+  ],
+  "software_tests": [
+    {
+      "file": "swim-policy.log",
+      "tests_passed": 23,
+      "tests_failed": 0,
+      "command": "python3 tools/test_swim.py",
+      "environment": "Ubuntu on WSL, GCC",
+      "source_commit": "fe2c5ad840a948cd17ea30f8854890b7030a5ab3",
+      "sha256": "7b3a39ba55e7ab6a9dd6cbb3a9637a17fbb9322645514364d5f7568126257815",
+      "scope": "Offline software test; synthetic inputs, no radio or sensor hardware"
+    },
+    {
+      "file": "telemetry.log",
+      "tests_passed": 7,
+      "tests_failed": 0,
+      "command": "python3 tools/test_swim_telemetry.py",
+      "environment": "Ubuntu on WSL, GCC",
+      "source_commit": "fe2c5ad840a948cd17ea30f8854890b7030a5ab3",
+      "sha256": "81292df01c84528c7aad5f12f207fe025452f15a3438d0ea18dd1e9843817113",
+      "scope": "Offline software test; synthetic inputs, no radio or sensor hardware"
+    },
+    {
+      "file": "packets.log",
+      "tests_passed": 5,
+      "tests_failed": 0,
+      "command": "python3 tools/test_swim_packets.py",
+      "environment": "Ubuntu on WSL, GCC",
+      "source_commit": "fe2c5ad840a948cd17ea30f8854890b7030a5ab3",
+      "sha256": "4d3efc1d76ac39e109dba8836382da2e0197edef7707e195345625ed739458ba",
+      "scope": "Offline software test; synthetic inputs, no radio or sensor hardware"
+    },
+    {
+      "file": "dashboard-contract.log",
+      "tests_passed": 8,
+      "tests_failed": 0,
+      "command": "node --test tools/dashboard_contract.test.mjs",
+      "environment": "Windows, Node.js 24.18.0",
+      "source_commit": "fe2c5ad840a948cd17ea30f8854890b7030a5ab3",
+      "sha256": "2ac584412fee15ba8024b3521728a105e57c426251293233eb56f2400e250dda",
+      "scope": "Offline software test; synthetic inputs, no radio or sensor hardware"
+    },
+    {
+      "file": "dashboard-tests.log",
+      "tests_passed": 47,
+      "tests_failed": 0,
+      "command": "node --test tools/dashboard/tests/bluetooth.test.mjs tools/dashboard/tests/protocol.test.mjs tools/dashboard/tests/zones.test.mjs",
+      "environment": "Windows, Node.js 24.18.0",
+      "source_commit": "fe2c5ad840a948cd17ea30f8854890b7030a5ab3",
+      "sha256": "c2fdc4955c080d3347bd94ae375f3e2f7937dee3db6819a321150800cdf7ed11",
+      "scope": "Offline software test; synthetic inputs, no radio or sensor hardware"
+    }
+  ],
+  "packet_vectors_sha256": "5d7a5fde87f34549823dd5e70718d31923d9b3af60471eb0db19c2ecb0551fb7",
+  "total_tests_passed": 90
+}
