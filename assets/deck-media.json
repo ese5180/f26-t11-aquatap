@@ -1,0 +1,328 @@
+{
+  "presentation_url": "https://docs.google.com/presentation/d/1FCIqwvK-6FbwvAkKHgU2zy_PrTNYoK4i0UN_AfPoGX8/edit",
+  "presentation_title": "Aquatap Pitch Deck #2",
+  "presentation_modified": "2026-12-01T21:26:06.316Z",
+  "retrieved": "2026-12-03",
+  "images": [
+    {
+      "name": "reider-mcfeely",
+      "file": "reider-mcfeely.png",
+      "slide": 7,
+      "element_id": "h62de11302e81aba8_6_6",
+      "description": "Headshot of Reider McFeely",
+      "width": 800,
+      "height": 800,
+      "bytes": 715335,
+      "sha256": "4113a74bd7641fafc62b6c463cc46fbf01964e9f6f37a1868ce54bcb2613d5f2",
+      "image_properties": {
+        "outline": {
+          "outlineFill": {
+            "solidFill": {
+              "color": {
+                "rgbColor": {
+                  "red": 0.8352941,
+                  "green": 0.87058824,
+                  "blue": 0.89411765
+                }
+              },
+              "alpha": 1
+            }
+          },
+          "weight": {
+            "magnitude": 28575,
+            "unit": "EMU"
+          },
+          "dashStyle": "SOLID"
+        },
+        "shadow": {
+          "type": "OUTER",
+          "transform": {
+            "scaleX": 1,
+            "scaleY": 1,
+            "unit": "EMU"
+          },
+          "alignment": "BOTTOM_LEFT",
+          "blurRadius": {
+            "unit": "EMU"
+          },
+          "color": {
+            "rgbColor": {}
+          },
+          "alpha": 1,
+          "rotateWithShape": false,
+          "propertyState": "NOT_RENDERED"
+        }
+      },
+      "website_path": "assets/team/reider-mcfeely.png"
+    },
+    {
+      "name": "dimitris-deliakidis",
+      "file": "dimitris-deliakidis.jpg",
+      "slide": 7,
+      "element_id": "h62de11302e81aba8_6_8",
+      "description": "Headshot of Dimitris Deliakidis",
+      "width": 800,
+      "height": 800,
+      "bytes": 130361,
+      "sha256": "ca7f9986375405adf44b2ba0722d56436c64f9e3b0e5caa48161b5f77a0d3301",
+      "image_properties": {
+        "outline": {
+          "outlineFill": {
+            "solidFill": {
+              "color": {
+                "rgbColor": {
+                  "red": 0.8352941,
+                  "green": 0.87058824,
+                  "blue": 0.89411765
+                }
+              },
+              "alpha": 1
+            }
+          },
+          "weight": {
+            "magnitude": 28575,
+            "unit": "EMU"
+          },
+          "dashStyle": "SOLID"
+        },
+        "shadow": {
+          "type": "OUTER",
+          "transform": {
+            "scaleX": 1,
+            "scaleY": 1,
+            "unit": "EMU"
+          },
+          "alignment": "BOTTOM_LEFT",
+          "blurRadius": {
+            "unit": "EMU"
+          },
+          "color": {
+            "rgbColor": {}
+          },
+          "alpha": 1,
+          "rotateWithShape": false,
+          "propertyState": "NOT_RENDERED"
+        }
+      },
+      "website_path": "assets/team/dimitris-deliakidis.jpg"
+    },
+    {
+      "name": "aktilek-skakova",
+      "file": "aktilek-skakova.jpg",
+      "slide": 7,
+      "element_id": "h62de11302e81aba8_6_10",
+      "description": "Headshot of Aktilek Skakova",
+      "width": 800,
+      "height": 800,
+      "bytes": 91584,
+      "sha256": "63e436648bbd17cf9c21ab4a188f24f34c8420fc812a8c718026572afc88ebfa",
+      "image_properties": {
+        "cropProperties": {
+          "leftOffset": 0.20232001,
+          "rightOffset": 0.15902007,
+          "bottomOffset": 0.3613
+        },
+        "outline": {
+          "outlineFill": {
+            "solidFill": {
+              "color": {
+                "rgbColor": {
+                  "red": 0.8352941,
+                  "green": 0.87058824,
+                  "blue": 0.89411765
+                }
+              },
+              "alpha": 1
+            }
+          },
+          "weight": {
+            "magnitude": 28575,
+            "unit": "EMU"
+          },
+          "dashStyle": "SOLID"
+        },
+        "shadow": {
+          "type": "OUTER",
+          "transform": {
+            "scaleX": 1,
+            "scaleY": 1,
+            "unit": "EMU"
+          },
+          "alignment": "BOTTOM_LEFT",
+          "blurRadius": {
+            "unit": "EMU"
+          },
+          "color": {
+            "rgbColor": {}
+          },
+          "alpha": 1,
+          "rotateWithShape": false,
+          "propertyState": "NOT_RENDERED"
+        }
+      },
+      "website_path": "assets/team/aktilek-skakova.jpg"
+    },
+    {
+      "name": "talal-ammache",
+      "file": "talal-ammache.jpg",
+      "slide": 7,
+      "element_id": "h62de11302e81aba8_6_12",
+      "description": "Headshot of Talal Ammache",
+      "width": 764,
+      "height": 805,
+      "bytes": 39415,
+      "sha256": "5afc6448c0111d130c20f968c25ae5eff0df0c4751748a37ccaf5f6d5f7f413e",
+      "image_properties": {
+        "cropProperties": {
+          "leftOffset": 0.14015001,
+          "rightOffset": 0.20677,
+          "bottomOffset": 0.38
+        },
+        "outline": {
+          "outlineFill": {
+            "solidFill": {
+              "color": {
+                "rgbColor": {
+                  "red": 0.8352941,
+                  "green": 0.87058824,
+                  "blue": 0.89411765
+                }
+              },
+              "alpha": 1
+            }
+          },
+          "weight": {
+            "magnitude": 28575,
+            "unit": "EMU"
+          },
+          "dashStyle": "SOLID"
+        },
+        "shadow": {
+          "type": "OUTER",
+          "transform": {
+            "scaleX": 1,
+            "scaleY": 1,
+            "unit": "EMU"
+          },
+          "alignment": "BOTTOM_LEFT",
+          "blurRadius": {
+            "unit": "EMU"
+          },
+          "color": {
+            "rgbColor": {}
+          },
+          "alpha": 1,
+          "rotateWithShape": false,
+          "propertyState": "NOT_RENDERED"
+        }
+      },
+      "website_path": "assets/team/talal-ammache.jpg"
+    },
+    {
+      "name": "hardware-assembled",
+      "file": "hardware-assembled.jpg",
+      "slide": 9,
+      "element_id": "h6db79b4b2471d1a_0_0",
+      "description": "IMG_3656.jpg",
+      "width": 1200,
+      "height": 1600,
+      "bytes": 114981,
+      "sha256": "317bc3ae88c6f7b534d6db8ed6af855707a86a51099a01064d8687c5ed504fdb",
+      "image_properties": {
+        "cropProperties": {
+          "leftOffset": 0.09477686,
+          "rightOffset": -5.9604645e-08,
+          "topOffset": 0.24107932,
+          "bottomOffset": 0.17106575
+        },
+        "outline": {
+          "outlineFill": {
+            "solidFill": {
+              "color": {
+                "themeColor": "DARK2"
+              },
+              "alpha": 1
+            }
+          },
+          "weight": {
+            "magnitude": 9525,
+            "unit": "EMU"
+          },
+          "dashStyle": "SOLID",
+          "propertyState": "NOT_RENDERED"
+        },
+        "shadow": {
+          "type": "OUTER",
+          "transform": {
+            "scaleX": 1,
+            "scaleY": 1,
+            "unit": "EMU"
+          },
+          "alignment": "BOTTOM_LEFT",
+          "blurRadius": {
+            "unit": "EMU"
+          },
+          "color": {
+            "rgbColor": {}
+          },
+          "alpha": 1,
+          "rotateWithShape": false,
+          "propertyState": "NOT_RENDERED"
+        }
+      },
+      "website_path": "assets/hardware/goggles-mounted.jpg"
+    },
+    {
+      "name": "hardware-electronics",
+      "file": "hardware-electronics.jpg",
+      "slide": 9,
+      "element_id": "h6db79b4b2471d1a_0_1",
+      "description": "IMG_4896.jpg",
+      "width": 1600,
+      "height": 1393,
+      "bytes": 133360,
+      "sha256": "08ef27d2889904b2ec5f39627fb500b2073153fbae228aa76b4b75fda33a9839",
+      "image_properties": {
+        "cropProperties": {
+          "leftOffset": 0,
+          "topOffset": 0.14588316
+        },
+        "outline": {
+          "outlineFill": {
+            "solidFill": {
+              "color": {
+                "themeColor": "DARK2"
+              },
+              "alpha": 1
+            }
+          },
+          "weight": {
+            "magnitude": 9525,
+            "unit": "EMU"
+          },
+          "dashStyle": "SOLID",
+          "propertyState": "NOT_RENDERED"
+        },
+        "shadow": {
+          "type": "OUTER",
+          "transform": {
+            "scaleX": 1,
+            "scaleY": 1,
+            "unit": "EMU"
+          },
+          "alignment": "BOTTOM_LEFT",
+          "blurRadius": {
+            "unit": "EMU"
+          },
+          "color": {
+            "rgbColor": {}
+          },
+          "alpha": 1,
+          "rotateWithShape": false,
+          "propertyState": "NOT_RENDERED"
+        }
+      },
+      "website_path": "assets/hardware/goggles-bench.jpg"
+    }
+  ]
+}
