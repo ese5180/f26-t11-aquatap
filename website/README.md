@@ -10,7 +10,7 @@ From the repository root:
 python -m http.server 8792 --bind 127.0.0.1 --directory website
 ```
 
-Open http://127.0.0.1:8792/. `index.html` is the product overview, `report.html` is the retrospective, and `requirements.html` is the rubric/gap checklist.
+Open http://127.0.0.1:8792/. `index.html` is the product overview; `report.html` contains the retrospective, validation evidence, hardware photos, and CAD gallery.
 
 ## Content still needed
 
@@ -19,7 +19,7 @@ Open http://127.0.0.1:8792/. `index.html` is the product overview, `report.html`
 - Final release commit/version and confirmation of actual Demo Day outcomes.
 - Team review of the retrospective and AI disclosure.
 
-Replace pending sections in `report.html` and update `requirements.html` when evidence is supplied. Do not relabel CAD or the browser illustration as physical evidence. Preserve the dated scope of historical measurements.
+Update `report.html` when additional evidence is supplied. Do not relabel CAD or the browser illustration as physical evidence. Preserve the dated scope of historical measurements.
 
 ## Hosting
 
@@ -43,10 +43,16 @@ All 8 SRS and 9 HRS requirements are copied from the repository README, alongsid
 
 The four portraits and roles come from slide 7 of [Aquatap Pitch Deck #2](https://docs.google.com/presentation/d/1FCIqwvK-6FbwvAkKHgU2zy_PrTNYoK4i0UN_AfPoGX8/edit); the physical hardware photos come from slide 9. Original image bytes are preserved. The Talal and Aktilek portraits use the same crop as the deck, applied with CSS. `assets/deck-media.json` records slide IDs, image descriptions, crop metadata, and SHA-256 hashes. The second hardware photo shows the assembled goggles on a bench, not exposed electronics.
 
-All heading eyebrow labels were removed across the three pages. Rubric numbering remains in the checklist table.
+All heading eyebrow labels are removed from the site.
 
 ## December 9 validation evidence
 
 The report assesses SRS-03, SRS-04, SRS-06, SRS-07, HRS-06, HRS-07, and HRS-08. It uses archived BLE/cloud screenshots, the November 16 IMU and power reports, the team-recorded 7.2.0 hardware baseline, and a fresh offline run of the existing tests (23 swim policy + 7 telemetry + 5 packet + 8 cross-language contract + 47 dashboard = 90 passing tests). No new hardware capture was performed.
 
 `assets/evidence/validation/manifest.json` records the exact tested source commit, commands, scope, and file hashes. Copied images and JSON reports preserve their original bytes. The fleet screenshot visibly shows versions 7.0.0 and 6.0.0, so the report uses those displayed values rather than the README narrative claiming both are 7.0.0. The two conflicting power results are both retained; neither establishes the two-hour runtime requirement.
+
+## Hardware and CAD galleries
+
+The homepage features both original hardware photos from the deck and previews of the enclosure CAD. The report includes eight CAD views: the front assembly, open enclosure, cutaway, charging receiver, pivot assembly, side profile, pivot range, and dimensioned drawings. Each image opens at its original resolution; diagrams are displayed without cropping. `assets/cad/manifest.json` records the source path, dimensions, and SHA-256 hash of every copied view. All copies preserve the repository image bytes.
+
+The submission checklist page and navigation links have been removed. Missing measurements remain identified in the validation sections, and the report retains a place for the demonstration video.

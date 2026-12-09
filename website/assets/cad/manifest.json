@@ -1,0 +1,62 @@
+{
+  "source_directory": "hardware/test_enclosure_refined/out",
+  "media_type": "CAD screenshots and drawings",
+  "images": [
+    {
+      "file": "enclosure-front.png",
+      "source": "hardware/test_enclosure_refined/out/render_pod_front.png",
+      "width": 1600,
+      "height": 966,
+      "sha256": "17b1eb5110dfb55e56f34bdc9959e11e5a9d700280e84ee8d0948c1e5c001c36"
+    },
+    {
+      "file": "enclosure-open.png",
+      "source": "hardware/test_enclosure_refined/out/render_pod_open.png",
+      "width": 1600,
+      "height": 997,
+      "sha256": "b31881aeadeb3552724c371c9b645c10a42d08ad239228dc5508d34fd8569e2b"
+    },
+    {
+      "file": "enclosure-cutaway.png",
+      "source": "hardware/test_enclosure_refined/out/render_pod_cutaway.png",
+      "width": 835,
+      "height": 457,
+      "sha256": "82a8b98042dfcc568855fa2f9d78591dacebd4bf47d362ad2e17592566291ac9"
+    },
+    {
+      "file": "charging-receiver.png",
+      "source": "hardware/test_enclosure_refined/out/render_receiver.png",
+      "width": 587,
+      "height": 891,
+      "sha256": "6d03a6612097f582e03186cb3a67e87b6f40fb6972a9172c1ab7020e2192e7a5"
+    },
+    {
+      "file": "pivot-assembly.png",
+      "source": "hardware/test_enclosure_refined/out/render_pod_exploded.png",
+      "width": 970,
+      "height": 1007,
+      "sha256": "1be05aa6f8a79668ca71478c79062b704f0d54a7126fbf4343a2fab0a78801e0"
+    },
+    {
+      "file": "enclosure-side.png",
+      "source": "hardware/test_enclosure_refined/out/render_pod_side.png",
+      "width": 729,
+      "height": 388,
+      "sha256": "e7b4eb2cb86a4c9fac5d2bb9e40d32ba8ddd763a1adbd89c26327b90bfcf16f2"
+    },
+    {
+      "file": "pivot-range.png",
+      "source": "hardware/test_enclosure_refined/out/render_pivot_range.png",
+      "width": 3080,
+      "height": 800,
+      "sha256": "4e4bcce384c3d09f80a4cc9b864107ce813948ea384349a72d31859b8f51f268"
+    },
+    {
+      "file": "dimensioned-views.png",
+      "source": "hardware/test_enclosure_refined/out/dimensioned_views.png",
+      "width": 1951,
+      "height": 1430,
+      "sha256": "5fd1c3deb78bb4b0f0c5b749683bbbde2a58e0a4c8e41327fca60d83f2f9fb66"
+    }
+  ]
+}
