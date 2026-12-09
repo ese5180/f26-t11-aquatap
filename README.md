@@ -15,7 +15,7 @@ Open http://127.0.0.1:8792/. `index.html` is the product overview, `report.html`
 ## Content still needed
 
 - A genuine demonstration video no longer than five minutes, including Memfault and/or AWS IoT. The two hardware photos from the pitch deck are already included.
-- Quantified end-to-end proof for three SRS and three HRS requirements. The report distinguishes existing IMU bench evidence from unmeasured sonar/haptic/pool behavior.
+- The report now includes four SRS and three HRS assessments from repository evidence. Remaining measurement gaps include full six-axis capture, assembled-device endurance, sonar range/accuracy, physical cue latency, sealing, mass, and mounted haptic perception. Keep partial conclusions explicit when no further measurements exist.
 - Final release commit/version and confirmation of actual Demo Day outcomes.
 - Team review of the retrospective and AI disclosure.
 
@@ -44,3 +44,9 @@ All 8 SRS and 9 HRS requirements are copied from the repository README, alongsid
 The four portraits and roles come from slide 7 of [Aquatap Pitch Deck #2](https://docs.google.com/presentation/d/1FCIqwvK-6FbwvAkKHgU2zy_PrTNYoK4i0UN_AfPoGX8/edit); the physical hardware photos come from slide 9. Original image bytes are preserved. The Talal and Aktilek portraits use the same crop as the deck, applied with CSS. `assets/deck-media.json` records slide IDs, image descriptions, crop metadata, and SHA-256 hashes. The second hardware photo shows the assembled goggles on a bench, not exposed electronics.
 
 All heading eyebrow labels were removed across the three pages. Rubric numbering remains in the checklist table.
+
+## December 9 validation evidence
+
+The report assesses SRS-03, SRS-04, SRS-06, SRS-07, HRS-06, HRS-07, and HRS-08. It uses archived BLE/cloud screenshots, the November 16 IMU and power reports, the team-recorded 7.2.0 hardware baseline, and a fresh offline run of the existing tests (23 swim policy + 7 telemetry + 5 packet + 8 cross-language contract + 47 dashboard = 90 passing tests). No new hardware capture was performed.
+
+`assets/evidence/validation/manifest.json` records the exact tested source commit, commands, scope, and file hashes. Copied images and JSON reports preserve their original bytes. The fleet screenshot visibly shows versions 7.0.0 and 6.0.0, so the report uses those displayed values rather than the README narrative claiming both are 7.0.0. The two conflicting power results are both retained; neither establishes the two-hour runtime requirement.

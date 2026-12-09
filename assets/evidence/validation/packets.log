@@ -1,0 +1,7 @@
+PASS test_status_layout
+PASS test_motion_layout
+PASS test_zones_layout
+PASS test_lap_pages
+PASS test_control_parsing
+golden vectors written to /mnt/c/Users/reide/.codex/worktrees/aquatap-report-copy/f26-t11-aquatap/build/swim_packets-tests/vectors.json
+5 swim packet tests passed
