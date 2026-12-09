@@ -48,13 +48,13 @@
     {
       "file": "power-comparison.json",
       "repository_source": "docs/evidence/power/2026-11-16-optimized-7.0.4/power-comparison-10s.json",
-      "sha256": "3d2e29e87c85450af3d6a3dd4be259846f100dba98ed30b84872e2de1c546b99",
+      "sha256": "7f8d37c9e0cb62d81962420f862e6e9e1110589d6a7135ba771b93861b4fa3a8",
       "unaltered_copy": true
     },
     {
       "file": "power-screenshot-comparison.json",
       "repository_source": "docs/evidence/power/2026-11-16-optimized-7.0.4/screenshot-ground-truth-comparison.json",
-      "sha256": "6bcd378fcbfdc2f7a63944cee61e5b30c66cfaff44e60d9212392cc951c8e7ef",
+      "sha256": "ac279fe23c39157ef04a808fd071cb8672e9c4398d153728405b33f4f650902b",
       "unaltered_copy": true
     },
     {
@@ -135,5 +135,6 @@
     }
   ],
   "packet_vectors_sha256": "5d7a5fde87f34549823dd5e70718d31923d9b3af60471eb0db19c2ecb0551fb7",
-  "total_tests_passed": 90
+  "total_tests_passed": 90,
+  "byte_preservation": "Archived files are copied from their committed Git blobs. Local attributes disable line-ending conversion for evidence files."
 }
