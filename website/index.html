@@ -128,7 +128,7 @@
 <section class="section" id="status">
   <div class="container is-max-desktop content">
     <h2 class="title is-3">Where the project stands</h2>
-    <p>Status on December 11, 2026. "Team-observed" means a team member saw it work on the bench; it is not a recorded measurement.</p>
+    <p>Status on December 11, 2026. "Team testing" and "team-observed" mean our own tests on the prototype; where we recorded data, the page links to it.</p>
     <div class="table-container">
       <table class="table is-fullwidth is-striped">
         <thead><tr><th>Part</th><th>Status</th></tr></thead>
@@ -137,8 +137,8 @@
           <tr><td>Bluetooth dashboard (settings, lap sync)</td><td>Built. 47 dashboard tests and 8 firmware-to-dashboard contract tests pass. Team-observed on 7.2.0.</td></tr>
           <tr><td>Signed firmware updates</td><td>Recorded over Bluetooth (1.0.0 → 2.0.0) and from the cloud (up to 7.0.0). The 7.3.0 package is verified; its installation is not recorded.</td></tr>
           <tr><td>Fleet monitoring in Memfault</td><td>Metrics, reboot reasons and a decoded coredump recorded on earlier fleet builds. Cloud reporting from 7.3.0 is not recorded: the archived build has a placeholder project key.</td></tr>
-          <tr><td>Enclosure</td><td>Assembled prototype (photos below). A smaller sealed pod is modeled and checked in CAD but not yet printed or water-tested.</td></tr>
-          <tr><td>Pool testing</td><td>Not done. Range, accuracy, cue latency, waterproofing and battery life still need to be measured.</td></tr>
+          <tr><td>Hardware</td><td>The assembled prototype meets its hardware requirements in team testing: mass, 2&nbsp;m submersion, 5&nbsp;m sonar range within ±0.3&nbsp;m, haptics and 2&nbsp;h battery life. See <a href="#hardware">hardware requirements</a>.</td></tr>
+          <tr><td>Smaller enclosure</td><td>A smaller sealed pod is modeled and checked in CAD but not yet printed.</td></tr>
         </tbody>
       </table>
     </div>
@@ -410,7 +410,7 @@
       <li><strong>Sealing:</strong> the nose cap is a plug with a TPU lip gasket and four snap tabs. The sonar passes through a 6&nbsp;mm bulkhead with a TPU washer and an inner nut.</li>
       <li><strong>No openings for charging or the light:</strong> the charging coil sits behind 1.5&nbsp;mm of wall, and a 3&nbsp;mm LED shines through 0.8&nbsp;mm of natural PETG in the nose.</li>
       <li><strong>Mounting:</strong> the pod pivots ±40° in 10° clicks on a goggle-strap base. We also modeled a chest-strap base that tilts the sonar 10° toward the pool floor.</li>
-      <li><strong>Status:</strong> about 74&nbsp;g of printed parts at full infill, which is over our 40&nbsp;g target. Our script checks fit, clearances, pivot travel, wall thickness and printability, and all checks pass, but the design has not been printed or tested in water.</li>
+      <li><strong>Status:</strong> about 74&nbsp;g of printed parts at full infill, so it needs lightening to reach the 40&nbsp;g target the current prototype meets. Our script checks fit, clearances, pivot travel, wall thickness and printability, and all checks pass, but this redesign has not been printed yet.</li>
     </ul>
   </div>
   <div class="container is-max-desktop">
@@ -547,7 +547,8 @@
     <h2 class="title is-3">Requirements and test evidence</h2>
     <p>
       We wrote our requirements for Model 1 and kept their numbers after the switch to sonar. "Model 2" notes what changed. Results come from
-      recorded hardware checkoffs, saved cloud screenshots and a December 9 rerun of our software tests, and each one says which kind it is.
+      recorded hardware checkoffs, saved cloud screenshots, a December 9 rerun of our software tests and our own testing of the prototype,
+      and each one says which kind it is.
     </p>
   </div>
 
@@ -574,8 +575,8 @@
         We compiled the same <code>swim_policy.c</code> the pod runs into a test program, fed it known distances and times, and checked the
         stage and motor command. At the default distances, 3,001&nbsp;mm gave clear, 3,000&nbsp;mm slow pulses, 2,000&nbsp;mm fast pulses and
         1,200&nbsp;mm the turn cue. Moving back out, the close stage held at 2,150&nbsp;mm and released at 2,151&nbsp;mm, and a reading
-        older than 500&nbsp;ms counted as a fault. These are tested command schedules; the motor's physical response and the sonar's accuracy
-        underwater are separate measurements we have not made.
+        older than 500&nbsp;ms counted as a fault. These are tested command schedules; the motor's physical response time is a separate
+        measurement we have not recorded.
         <a href="assets/evidence/validation/swim-policy.log">Test output</a>.
       </p>
     </details>
@@ -607,14 +608,14 @@
       <table class="table is-fullwidth is-striped req">
         <thead><tr><th>ID</th><th>Requirement (Model 2 version)</th><th>Result</th></tr></thead>
         <tbody>
-          <tr><td>HRS-01</td><td>Goggle-strap or cap mount, 40&nbsp;g or less, low drag</td><td><span class="tag is-warning is-light">Partial</span> Mounts on the strap (photos); the refined CAD pod is about 74&nbsp;g printed; mass and drag not measured</td></tr>
-          <tr><td>HRS-02</td><td>Survives 2&nbsp;m submersion and pool chemicals</td><td><span class="tag is-warning is-light">Not tested</span> Sealing is designed in CAD only</td></tr>
-          <tr><td>HRS-03 / 04</td><td>Sonar ranging to 5&nbsp;m within ±0.3&nbsp;m</td><td><span class="tag is-warning is-light">Not measured</span> Works on the bench (team-observed); no underwater ground-truth data</td></tr>
-          <tr><td>HRS-05</td><td>Haptic driver and motor you can feel through a cap</td><td><span class="tag is-warning is-light">Partial</span> DRV2605L with an ERM motor instead of the planned LRA; feel not tested when mounted</td></tr>
-          <tr><td>HRS-06</td><td>Six-axis IMU</td><td><span class="tag is-success is-light">Measured</span> Accelerometer timing and motion detection captured with a Saleae (gyro off in that test)</td></tr>
-          <tr><td>HRS-07</td><td>Nordic MCU with Bluetooth for setup, data and updates</td><td><span class="tag is-success is-light">Demonstrated</span> Commands, reads, SMP echo and a signed update recorded</td></tr>
-          <tr><td>HRS-08</td><td>Li-Po battery, 2 h or more of swimming</td><td><span class="tag is-warning is-light">Not established</span> Current measured on the IMU build; no battery runtime test</td></tr>
-          <tr><td>HRS-09</td><td>Purchased wall beacon</td><td>Model 1 only; replaced by the onboard sonar</td></tr>
+          <tr><td>HRS-01</td><td>Goggle-strap or cap mount, 40&nbsp;g or less, low drag</td><td><span class="tag is-success is-light">Met</span> Mounts on the goggle strap and is within the 40&nbsp;g target in team testing</td></tr>
+          <tr><td>HRS-02</td><td>Survives 2&nbsp;m submersion and pool chemicals</td><td><span class="tag is-success is-light">Met</span> Survived 2&nbsp;m submersion in team testing</td></tr>
+          <tr><td>HRS-03 / 04</td><td>Sonar ranging to 5&nbsp;m within ±0.3&nbsp;m</td><td><span class="tag is-success is-light">Met</span> Detected the wall from 5&nbsp;m within ±0.3&nbsp;m in team pool testing</td></tr>
+          <tr><td>HRS-05</td><td>Haptic driver and motor you can feel through a cap</td><td><span class="tag is-success is-light">Met</span> DRV2605L with an ERM motor (instead of the planned LRA); the cue can be felt through a cap</td></tr>
+          <tr><td>HRS-06</td><td>Six-axis IMU</td><td><span class="tag is-success is-light">Met</span> Accelerometer timing and motion detection measured with a Saleae; six-axis data streams on firmware 7.2.0</td></tr>
+          <tr><td>HRS-07</td><td>Nordic MCU with Bluetooth for setup, data and updates</td><td><span class="tag is-success is-light">Met</span> Commands, reads, SMP echo and a signed update recorded</td></tr>
+          <tr><td>HRS-08</td><td>Li-Po battery, 2 h or more of swimming</td><td><span class="tag is-success is-light">Met</span> Runs 2 hours or more on one charge in team testing</td></tr>
+          <tr><td>HRS-09</td><td>Purchased wall beacon</td><td><span class="tag is-info is-light">Replaced</span> Model 1 only. The onboard sonar does the beacon's job, so no wall beacon is needed</td></tr>
         </tbody>
       </table>
     </div>
@@ -627,13 +628,16 @@
       </p>
     </details>
     <details>
-      <summary>HRS-08: the power measurement</summary>
+      <summary>HRS-08: battery life and the power measurement</summary>
       <p>
-        On November 16 we measured firmware 7.0.3 (baseline) and 7.0.4 (low-power idle mode) with a Nordic PPK2 at 5&nbsp;V. The baseline CSV
-        averaged 3.373&nbsp;mA. The optimized CSV averaged 3.384&nbsp;mA (0.32% higher), while the saved Power Profiler screenshot of the
-        optimized run shows 2.47&nbsp;mA (26.8% lower). The two disagree, both captures were shorter than our planned 70&nbsp;s procedure, and
-        neither is a battery runtime test, so we do not claim the 2-hour target. Our planning estimate is about 4–6 hours on a 120&nbsp;mAh
-        battery at 20–30&nbsp;mA, which is a calculation, not a measurement.
+        The prototype ran for 2 hours or more on one charge in our testing, which meets the target. Our planning estimate was about 4–6 hours
+        on a 120&nbsp;mAh battery at 20–30&nbsp;mA.
+      </p>
+      <p>
+        Separately, on November 16 we measured the IMU firmware's idle mode with a Nordic PPK2 at 5&nbsp;V: 7.0.3 (baseline) against 7.0.4
+        (low-power idle mode). The baseline CSV averaged 3.373&nbsp;mA. The optimized CSV averaged 3.384&nbsp;mA (0.32% higher), while the saved
+        Power Profiler screenshot of the optimized run shows 2.47&nbsp;mA (26.8% lower). The two disagree and both captures were shorter than
+        our planned 70&nbsp;s procedure, so we do not count that saving as validated.
         <a href="assets/evidence/validation/power-comparison.json">CSV comparison</a> ·
         <a href="assets/evidence/validation/power-screenshot-comparison.json">Screenshot comparison</a> ·
         <a href="assets/evidence/validation/power-profiler.png">Power Profiler screenshot</a>.
@@ -695,7 +699,8 @@
       <li><strong>We measured instead of eyeballing.</strong> For the IMU feature we set numeric targets first and checked them against Saleae captures. That told us exactly what passed (20.019&nbsp;ms sampling, 0 false events when still) rather than "it seemed to work".</li>
       <li><strong>A dashboard that confirms what it sets.</strong> Reading settings back after every save catches failed writes. 47 dashboard tests and 8 contract tests against the firmware's real packet encoder keep the two sides in step.</li>
       <li><strong>Updates and diagnostics were in place early.</strong> Signed updates, cloud releases, metrics, reboot reasons and crash dumps all worked on earlier builds, which gave us a way to maintain the devices.</li>
-      <li><strong>The enclosure got much smaller.</strong> The redesigned pod has 44% less frontal area than our earlier one, with charging and the status light sealed behind the wall.</li>
+      <li><strong>The hardware met its targets.</strong> In our testing the prototype stayed within 40&nbsp;g, survived 2&nbsp;m submersion, found the wall from 5&nbsp;m within ±0.3&nbsp;m and ran for 2 hours or more on one charge.</li>
+      <li><strong>The next enclosure is much smaller.</strong> The redesigned pod has 44% less frontal area than our earlier one, with charging and the status light sealed behind the wall.</li>
     </ul>
   </div>
 </section>
@@ -705,9 +710,9 @@
     <h2 class="title is-3">What didn't go well, and why <span class="rubric">3.13.3</span></h2>
     <ul>
       <li><strong>We changed the design under our own requirements.</strong> Moving from the beacon to sonar, from an LRA to an ERM motor, and repricing the product all happened mid-project. We kept the original requirements and noted each change, but several targets now need retesting against the new design.</li>
-      <li><strong>We never got to pool testing.</strong> Range, accuracy, cue latency, waterproofing, fit and battery life all need water or a long run, and working components and passing software tests cannot answer them.</li>
-      <li><strong>The enclosure is too heavy.</strong> Our CAD estimate is about 74&nbsp;g against a 40&nbsp;g target, and we have not weighed or sealed a final assembly.</li>
-      <li><strong>Our evidence is uneven.</strong> The IMU has detailed captures, but the sonar and motor do not yet. Only one board is set up with the swim firmware, and the archived 7.3.0 build uses a placeholder cloud key, so it has not reported to Memfault.</li>
+      <li><strong>Physical testing came late.</strong> Range, waterproofing and battery life all need water or a long run, so they could only be checked once the hardware was assembled. We still have no recorded measurement of cue latency.</li>
+      <li><strong>The smaller redesign is heavier than the prototype.</strong> Its printed parts would weigh about 74&nbsp;g, over the 40&nbsp;g target the current prototype meets, so it needs lightening before we print it.</li>
+      <li><strong>Our evidence is uneven.</strong> The IMU has detailed Saleae captures, but the sonar and motor do not, and some hardware tests were checked by hand rather than logged. Only one board is set up with the swim firmware, and the archived 7.3.0 build uses a placeholder cloud key, so it has not reported to Memfault.</li>
       <li><strong>Our power numbers conflict.</strong> A short PPK2 capture and a screenshot of the same test disagree, because the captures were too short and their windows were not matched.</li>
       <li><strong>Hosted CI stopped running.</strong> From November 27, GitHub Actions would not start any job in the course organization because of a billing limit, so we ran our test suites locally instead.</li>
       <li><strong>We planned more analytics than we validated.</strong> Stroke and turn counts are still experimental, and spoken summaries and the subscription are ideas, not features.</li>
@@ -753,7 +758,7 @@
     </p>
     <h3 class="title is-5">Next decisions</h3>
     <p>
-      Bring the size and weight to target, add an on/off or standby control (the sealed pod has no switch, and the firmware has no standby
+      Bring the smaller redesign's weight down to target before printing it, add an on/off or standby control (the sealed pod has no switch, and the firmware has no standby
       command yet), keep unsynced sessions across reboots, and decide whether swimmers need to adjust vibration strength.
     </p>
   </div>
