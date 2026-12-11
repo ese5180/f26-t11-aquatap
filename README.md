@@ -13,6 +13,8 @@
 
 **GitHub Repository URL:** https://github.com/ese5180/f26-t11-aquatap
 
+**GitHub Website URL:** https://ese5180.github.io/f26-t11-aquatap/
+
 ## Concept Development
 
 ### Product Function
