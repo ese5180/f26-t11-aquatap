@@ -102,7 +102,7 @@
           <p>
             Most blind and low-vision swimmers rely on a "tapper": a coach at the end of the lane who taps them with a pole just before
             the wall. It works, but someone has to be there for every training session. For our ESE 5180 project we built AquaTap, a small
-            pod that clips onto the goggle strap and gives that warning with vibration instead.
+            pod that clips onto the goggle strap or on a strap around the swimmer's chest and gives that warning with vibration instead.
           </p>
           <p>
             The pod uses a DFRobot SEN0599 underwater sonar to measure the distance to the wall about 20 times a second. A Seeed XIAO
@@ -110,6 +110,7 @@
             nothing in open water, slow pulses inside 3&nbsp;m, faster pulses inside 2&nbsp;m and a continuous buzz inside 1.2&nbsp;m.
             All of this happens on the pod itself, because Bluetooth doesn't work underwater.
           </p>
+          
           <p>
             Bluetooth Low Energy comes in once the swimmer is out of the pool. Our browser dashboard connects to the pod to change the
             alert distances and pull the lap log, and a phone running nRF Connect Device Manager forwards diagnostics to Memfault
@@ -414,7 +415,7 @@
   <div class="container is-max-desktop content" id="cad">
     <h3 class="title is-4">Enclosure design (CAD)</h3>
     <p>
-      After the prototype, we redesigned the enclosure in CadQuery to make it smaller and smoother in the water. The new design is built
+      The design was done in onshape. The new design is built
       around a fixed 50 × 40 × 32&nbsp;mm electronics block that includes an Adafruit #1407 wireless-charging receiver. The drawings and
       renders below come straight from that model; none of them are photos.
     </p>
@@ -753,9 +754,9 @@
   <div class="container is-max-desktop content">
     <h2 class="title is-3">What didn't go well, and why <span class="rubric">3.13.3</span></h2>
     <p>
-      We changed the design out from under our own requirements. Switching from the beacon to sonar, swapping the LRA for an ERM motor and
+      We changed the design out from under our own requirements. Switching from the beacon to sonar and
       repricing the product all happened in the middle of the project. We kept the original requirements and noted each change, but it
-      meant re-checking targets that had been written for a different design.
+      meant re-checking targets that had been written for a different design. The design changes were made to make the produt more realiistic and feasible to make.
     </p>
     <p>
       Physical testing came late. Range, waterproofing and battery life need water or a long run, so we could only check them once the
@@ -763,7 +764,7 @@
       (about 145&nbsp;ms), but we don't have a measurement of it.
     </p>
     <p>
-      The smaller enclosure came out heavier than the prototype. Its printed parts would weigh about 74&nbsp;g, which is over the 40&nbsp;g
+      The smaller enclosure came out heavier than the prototype. We also visualized the enclosure design to be smaller initially, but its printed parts would weigh about 74&nbsp;g, which is over the 40&nbsp;g
       target, so it needs another pass before we print it.
     </p>
     <p>
@@ -771,8 +772,7 @@
       hand without saving any data.
     </p>
     <p>
-      Our power numbers disagree. A short PPK2 capture and a screenshot of the same test give different answers, because the captures
-      were too short and the time windows didn't line up.
+      Our power measurements and battery life were not tested but approximated. We used the PPK2 and the Power Profiler for the estimates but we never tested the battery life in a pool with a real swimmer. 
     </p>
     <p>
       Hosted CI stopped running. From November 27 on, GitHub Actions wouldn't start any job in the course organization because of a
@@ -781,6 +781,9 @@
     <p>
       We planned more analytics than we validated. Stroke and turn counting is still experimental, and spoken summaries and the
       subscription are ideas, not features.
+    </p>
+        <p>
+      We didn't have enough time to test the device underwater due to the the semester's schedule and the work required by the redesigns.
     </p>
   </div>
 </section>
