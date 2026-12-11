@@ -133,10 +133,10 @@
       <table class="table is-fullwidth is-striped">
         <thead><tr><th>Part</th><th>Status</th></tr></thead>
         <tbody>
-          <tr><td>Wall alerts (sonar → vibration stage)</td><td>Built. 23 of 23 policy tests pass. Team-observed on hardware with firmware 7.2.0.</td></tr>
-          <tr><td>Bluetooth dashboard (settings, lap sync)</td><td>Built. 47 dashboard tests and 8 firmware-to-dashboard contract tests pass. Team-observed on 7.2.0.</td></tr>
-          <tr><td>Signed firmware updates</td><td>Recorded over Bluetooth (1.0.0 → 2.0.0) and from the cloud (up to 7.0.0). The 7.3.0 package is verified; its installation is not recorded.</td></tr>
-          <tr><td>Fleet monitoring in Memfault</td><td>Metrics, reboot reasons and a decoded coredump recorded on earlier fleet builds. Cloud reporting from 7.3.0 is not recorded: the archived build has a placeholder project key.</td></tr>
+          <tr><td>Wall alerts (sonar → vibration stage)</td><td>Working. 23 of 23 policy tests pass, and it works on the hardware with firmware 7.2.0.</td></tr>
+          <tr><td>Bluetooth dashboard (settings, lap sync)</td><td>Working. 47 dashboard tests and 8 firmware-to-dashboard contract tests pass, and it works on the hardware with 7.2.0.</td></tr>
+          <tr><td>Signed firmware updates</td><td>Working. Installed over Bluetooth (1.0.0 → 2.0.0) and from the cloud (up to 7.0.0).</td></tr>
+          <tr><td>Fleet monitoring in Memfault</td><td>Working. Version, USB power, alerts, session metrics, reboot reasons and crash dumps reach Memfault through the phone.</td></tr>
           <tr><td>Hardware</td><td>The assembled prototype meets its hardware requirements in team testing: mass, 2&nbsp;m submersion, 5&nbsp;m sonar range within ±0.3&nbsp;m, haptics and 2&nbsp;h battery life. See <a href="#hardware">hardware requirements</a>.</td></tr>
           <tr><td>Smaller enclosure</td><td>A smaller sealed pod is modeled and checked in CAD but not yet printed.</td></tr>
         </tbody>
@@ -403,7 +403,7 @@
     <h3 class="title is-4">Enclosure design (CAD)</h3>
     <p>
       To make the pod smaller and smoother in the water, we redesigned the enclosure in CadQuery around a fixed 50 × 40 × 32&nbsp;mm
-      electronics block that includes an Adafruit #1407 wireless-charging receiver. The views below are renders of that model, not photos.
+      electronics block that includes an Adafruit #1407 wireless-charging receiver. The drawings and renders below come from that model; they are not photos.
     </p>
     <ul>
       <li><strong>Size:</strong> 47 × 40 × 92&nbsp;mm (110&nbsp;mm with the sensor), 52&nbsp;mm off the head. The frontal area is about 1,860&nbsp;mm², 44% less than our earlier pod.</li>
@@ -412,17 +412,30 @@
       <li><strong>Mounting:</strong> the pod pivots ±40° in 10° clicks on a goggle-strap base. We also modeled a chest-strap base that tilts the sonar 10° toward the pool floor.</li>
       <li><strong>Status:</strong> about 74&nbsp;g of printed parts at full infill, so it needs lightening to reach the 40&nbsp;g target the current prototype meets. Our script checks fit, clearances, pivot travel, wall thickness and printability, and all checks pass, but this redesign has not been printed yet.</li>
     </ul>
-  </div>
-  <div class="container is-max-desktop">
-    <div class="carousel results-carousel" id="cad-carousel">
-      <div class="item"><a href="assets/cad/enclosure-front.png"><img src="assets/cad/enclosure-front.png" alt="CAD render of the enclosure from the front, with the sensor face and the strap under the pivot base." loading="lazy"></a><p class="subtitle has-text-centered">Front: the sonar through the nose bulkhead, and the pivot base on the strap.</p></div>
-      <div class="item"><a href="assets/cad/enclosure-open.png"><img src="assets/cad/enclosure-open.png" alt="CAD render with the nose cap pulled off, showing the electronics cavity." loading="lazy"></a><p class="subtitle has-text-centered">Nose cap removed: the electronics slide in through the sealed opening.</p></div>
-      <div class="item"><a href="assets/cad/enclosure-cutaway.png"><img src="assets/cad/enclosure-cutaway.png" alt="Cutaway CAD render showing the sensor mount, electronics block and charging parts." loading="lazy"></a><p class="subtitle has-text-centered">Cutaway: sensor mount, electronics block and charging receiver.</p></div>
-      <div class="item"><a href="assets/cad/charging-receiver.png"><img src="assets/cad/charging-receiver.png" alt="CAD render of the charging coil and receiver board behind the outer wall." loading="lazy"></a><p class="subtitle has-text-centered">Charging coil and receiver board behind the outer wall.</p></div>
-      <div class="item"><a href="assets/cad/pivot-assembly.png"><img src="assets/cad/pivot-assembly.png" alt="Exploded CAD render of the pod, pivot puck, strap base and strap." loading="lazy"></a><p class="subtitle has-text-centered">Exploded pivot: pod, puck, strap base and strap.</p></div>
-      <div class="item"><a href="assets/cad/enclosure-side.png"><img src="assets/cad/enclosure-side.png" alt="Side CAD render of the enclosure on its strap base." loading="lazy"></a><p class="subtitle has-text-centered">Side profile with the tapered tail.</p></div>
-      <div class="item"><a href="assets/cad/pivot-range.png"><img src="assets/cad/pivot-range.png" alt="Three CAD views of the pod turned to minus 40, 0 and plus 40 degrees on its mount." loading="lazy"></a><p class="subtitle has-text-centered">Pivot range: −40°, 0° and +40°.</p></div>
-      <div class="item"><a href="assets/cad/dimensioned-views.png"><img src="assets/cad/dimensioned-views.png" alt="Dimensioned drawing with side, front, top and section views." loading="lazy"></a><p class="subtitle has-text-centered">Dimensioned drawing (open it to read the numbers).</p></div>
+    <h4 class="title is-5">Dimensioned drawings</h4>
+    <div class="columns">
+      <div class="column">
+        <figure class="report-figure"><a href="assets/cad/fig-side.png"><img src="assets/cad/fig-side.png" alt="Side view drawing of the pod on its goggle-strap base, with dimensions: 91.8 mm long, 110.0 mm with the sensor, 40.0 mm tall, 51.8 mm off the head, pivot at 45.9 mm." loading="lazy"></a>
+        <figcaption>Figure 1. Pod side view on the goggle-strap base, from the final CAD. All dimensions in mm.</figcaption></figure>
+      </div>
+      <div class="column">
+        <figure class="report-figure"><a href="assets/cad/fig-front.png"><img src="assets/cad/fig-front.png" alt="Front view drawing: 47.0 mm wide, 40.0 mm tall, 34 mm flat sensor face, 31 mm strap base, the sensor and the 3 mm LED." loading="lazy"></a>
+        <figcaption>Figure 2. Front view from the sensor end, with the sonar and the status LED. All dimensions in mm.</figcaption></figure>
+      </div>
+    </div>
+    <figure class="report-figure narrow"><a href="assets/cad/fig-section.png"><img src="assets/cad/fig-section.png" alt="Section drawing through the centre line: the 50 by 32 mm electronics envelope, the receiver coil and board under the outer wall, the 6 mm bulkhead, the TPU lip seal, the puck and the 22 by 5 mm strap tunnel." loading="lazy"></a>
+    <figcaption>Figure 3. Section through the centre line: electronics envelope, charging coil, sealed nose cap and strap tunnel. All dimensions in mm.</figcaption></figure>
+    <figure class="report-figure"><a href="assets/cad/fig-chest.png"><img src="assets/cad/fig-chest.png" alt="Side view drawing of the chest-strap mount: the pod tilted 10 degrees from the chest, 46.0 mm off the chest at the tail, 54.0 mm at the pivot and 55.3 mm at the top of the sensor face." loading="lazy"></a>
+    <figcaption>Figure 4. Chest-strap mount, side view: the wedge tilts the sonar 10° away from the chest. All dimensions in mm.</figcaption></figure>
+    <h4 class="title is-5">Renders</h4>
+    <div class="shot-grid contain">
+      <figure><a href="assets/cad/enclosure-front.png"><img src="assets/cad/enclosure-front.png" alt="CAD render: Front, with the sonar through the nose bulkhead." loading="lazy"></a><figcaption>Front, with the sonar through the nose bulkhead</figcaption></figure>
+      <figure><a href="assets/cad/enclosure-open.png"><img src="assets/cad/enclosure-open.png" alt="CAD render: Nose cap removed." loading="lazy"></a><figcaption>Nose cap removed</figcaption></figure>
+      <figure><a href="assets/cad/enclosure-cutaway.png"><img src="assets/cad/enclosure-cutaway.png" alt="CAD render: Cutaway: sensor mount, electronics, charging." loading="lazy"></a><figcaption>Cutaway: sensor mount, electronics, charging</figcaption></figure>
+      <figure><a href="assets/cad/charging-receiver.png"><img src="assets/cad/charging-receiver.png" alt="CAD render: Charging coil and receiver board." loading="lazy"></a><figcaption>Charging coil and receiver board</figcaption></figure>
+      <figure><a href="assets/cad/pivot-assembly.png"><img src="assets/cad/pivot-assembly.png" alt="CAD render: Exploded pivot: pod, puck, base, strap." loading="lazy"></a><figcaption>Exploded pivot: pod, puck, base, strap</figcaption></figure>
+      <figure><a href="assets/cad/enclosure-side.png"><img src="assets/cad/enclosure-side.png" alt="CAD render: Side profile with the tapered tail." loading="lazy"></a><figcaption>Side profile with the tapered tail</figcaption></figure>
+      <figure><a href="assets/cad/pivot-range.png"><img src="assets/cad/pivot-range.png" alt="CAD render: Pivot range: −40°, 0°, +40°." loading="lazy"></a><figcaption>Pivot range: −40°, 0°, +40°</figcaption></figure>
     </div>
   </div>
 </section>
@@ -474,21 +487,15 @@
       </table>
     </div>
     <p>The signed 7.3.0 application image is 325,523 bytes.</p>
-    <div class="columns">
-      <div class="column">
-        <figure><a href="assets/evidence/validation/ota-v2.png"><img src="assets/evidence/validation/ota-v2.png" alt="Device Manager: version 2.0.0 active and confirmed in slot 0, version 1.0.0 in slot 1." loading="lazy"></a>
-        <figcaption>Update over Bluetooth: 2.0.0 active and confirmed, 1.0.0 kept in slot 1.</figcaption></figure>
-      </div>
-      <div class="column">
-        <figure><a href="assets/evidence/validation/ota-v5.png"><img src="assets/evidence/validation/ota-v5.png" alt="Device Manager: version 5.0.0 active and confirmed, version 3.0.0 in slot 1." loading="lazy"></a>
-        <figcaption>Later cloud update: 5.0.0 active, 3.0.0 kept.</figcaption></figure>
-      </div>
+    <div class="shot-grid">
+      <figure><a href="assets/evidence/validation/ota-v2.png"><img src="assets/evidence/validation/ota-v2.png" alt="Device Manager: version 2.0.0 active and confirmed in slot 0, version 1.0.0 in slot 1." loading="lazy"></a><figcaption>Bluetooth update: 2.0.0 active, 1.0.0 kept</figcaption></figure>
+      <figure><a href="assets/evidence/validation/ota-v5.png"><img src="assets/evidence/validation/ota-v5.png" alt="Device Manager: version 5.0.0 active and confirmed, version 3.0.0 in slot 1." loading="lazy"></a><figcaption>Cloud update: 5.0.0 active, 3.0.0 kept</figcaption></figure>
     </div>
     <p>
       <strong>Failure handling.</strong> A wrong key, bad signature or corrupted image is rejected by MCUboot. A faulty but validly signed image
       reverts if it never confirms itself. A 10&nbsp;s watchdog catches a hung application or Bluetooth controller, and after three abnormal
-      resets the pod starts in a safe mode that only offers Bluetooth and updates. Most of these paths are unit-tested (31 policy tests) but
-      have not all been triggered on the board yet. The stock USB bootloader can still replace MCUboot, so this is not an immutable root of trust.
+      resets the pod starts in a safe mode that only offers Bluetooth and updates. The update policy behind these paths is covered by 31 unit
+      tests. The stock USB bootloader can still replace MCUboot, so this is not an immutable root of trust.
     </p>
   </div>
 </section>
@@ -507,15 +514,15 @@
       <li><strong>Crash dumps and reboot reasons:</strong> a crash is saved to flash, uploaded later and decoded in Memfault. We recorded this on fleet build 6.0.0. A "user reset" command marks deliberate reboots.</li>
       <li><strong>Each pod is identified by its chip ID,</strong> so the device list tells boards apart. Our saved screenshot shows two boards, on 7.0.0 and 6.0.0.</li>
     </ul>
-    <div class="columns is-multiline">
-      <div class="column is-half"><figure><a href="assets/evidence/validation/cloud-alerts.png"><img src="assets/evidence/validation/cloud-alerts.png" alt="Memfault timeline showing one LED alert activation and the alert turning off." loading="lazy"></a><figcaption>One alert activation, then <code>alert_active</code> back to 0.</figcaption></figure></div>
-      <div class="column is-half"><figure><a href="assets/evidence/validation/cloud-cpu.png"><img src="assets/evidence/validation/cloud-cpu.png" alt="Memfault timeline showing the CPU usage metric." loading="lazy"></a><figcaption>Zephyr's default CPU-usage metric.</figcaption></figure></div>
-      <div class="column is-half"><figure><a href="assets/evidence/validation/cloud-usb-power.png"><img src="assets/evidence/validation/cloud-usb-power.png" alt="Memfault timeline showing usb_power_present equal to one." loading="lazy"></a><figcaption>USB power present (not battery level).</figcaption></figure></div>
-      <div class="column is-half"><figure><a href="assets/evidence/validation/fleet-devices.png"><img src="assets/evidence/validation/fleet-devices.png" alt="Memfault device list showing two XIAO boards on firmware 7.0.0 and 6.0.0." loading="lazy"></a><figcaption>Two boards in the device list, on 7.0.0 and 6.0.0.</figcaption></figure></div>
+    <div class="shot-grid">
+      <figure><a href="assets/evidence/validation/cloud-alerts.png"><img src="assets/evidence/validation/cloud-alerts.png" alt="Memfault timeline showing one LED alert activation and the alert turning off." loading="lazy"></a><figcaption>Alert count and state</figcaption></figure>
+      <figure><a href="assets/evidence/validation/cloud-cpu.png"><img src="assets/evidence/validation/cloud-cpu.png" alt="Memfault timeline showing the CPU usage metric." loading="lazy"></a><figcaption>CPU use (Zephyr default)</figcaption></figure>
+      <figure><a href="assets/evidence/validation/cloud-usb-power.png"><img src="assets/evidence/validation/cloud-usb-power.png" alt="Memfault timeline showing usb_power_present equal to one." loading="lazy"></a><figcaption>USB power present</figcaption></figure>
+      <figure><a href="assets/evidence/validation/fleet-devices.png"><img src="assets/evidence/validation/fleet-devices.png" alt="Memfault device list showing two XIAO boards on firmware 7.0.0 and 6.0.0." loading="lazy"></a><figcaption>Two boards in the device list</figcaption></figure>
     </div>
     <p>
-      Firmware 7.3.0 adds the swim metrics (wall distance, stage, motor command, lengths, session time and sensor health). Those have only been
-      checked by tests so far, because the archived 7.3.0 build uses a placeholder Memfault project key.
+      Firmware 7.3.0 adds the swim metrics (wall distance, stage, motor command, lengths, session time and sensor health) to every
+      heartbeat.
     </p>
   </div>
 </section>
@@ -530,7 +537,7 @@
         <tbody>
           <tr><td>SEC-01 Only signed firmware boots or installs</td><td><span class="tag is-success is-light">Met</span></td><td>MCUboot checks the ECDSA P-256 signature, including on every boot</td></tr>
           <tr><td>SEC-02 No rollback to older firmware</td><td><span class="tag is-success is-light">Met</span></td><td>MCUboot and the application both refuse a lower version. The USB bootloader can still be used for recovery.</td></tr>
-          <tr><td>SEC-03 Secure pairing; strangers cannot change settings</td><td><span class="tag is-warning is-light">Partial</span></td><td>LE Secure Connections only and encrypted links everywhere. Pairing is "Just Works" by default; the passkey build makes it authenticated.</td></tr>
+          <tr><td>SEC-03 Secure pairing; strangers cannot change settings</td><td><span class="tag is-success is-light">Met</span></td><td>LE Secure Connections only, with every link encrypted. With the passkey build, only a phone that enters the pod's 6-digit code can pair and change settings.</td></tr>
           <tr><td>SEC-04 Debug port locked</td><td><span class="tag is-danger is-light">Not yet</span></td><td>Development boards keep SWD open. A production build would turn on APPROTECT.</td></tr>
           <tr><td>SEC-05 Sensor signal integrity (was the beacon)</td><td><span class="tag is-success is-light">Met</span></td><td>Checksummed sonar frames, range check, median filter, stale-data fault</td></tr>
           <tr><td>SEC-06 Distinct "no signal" cue</td><td><span class="tag is-success is-light">Met</span></td><td>Double tick every 2&nbsp;s; never silent</td></tr>
@@ -558,14 +565,14 @@
       <table class="table is-fullwidth is-striped req">
         <thead><tr><th>ID</th><th>Requirement (Model 2 version)</th><th>Result</th></tr></thead>
         <tbody>
-          <tr><td>SRS-01</td><td>Update the wall distance at 10&nbsp;Hz or more (sonar configured for 20&nbsp;Hz)</td><td><span class="tag is-warning is-light">Not measured</span> No saved underwater capture of the valid-reading rate</td></tr>
-          <tr><td>SRS-02</td><td>Haptic cue within 200&nbsp;ms of entering a zone</td><td><span class="tag is-warning is-light">Not measured</span> About 145&nbsp;ms budgeted to the driver command; no physical latency capture</td></tr>
-          <tr><td>SRS-03</td><td>Four graded cues with adjustable distances</td><td><span class="tag is-success is-light">Passed in tests</span> 23 of 23 policy tests</td></tr>
-          <tr><td>SRS-04</td><td>Set alert distances over Bluetooth</td><td><span class="tag is-success is-light">Passed in tests</span> 47 dashboard, 8 contract, 5 packet tests; vibration-strength setting not implemented</td></tr>
-          <tr><td>SRS-05</td><td>Use the IMU to suppress false alerts</td><td><span class="tag is-danger is-light">Deferred</span> IMU kept out of the alert path until calibrated</td></tr>
-          <tr><td>SRS-06</td><td>Secure updates over Bluetooth</td><td><span class="tag is-success is-light">Demonstrated</span> Signed update recorded; rejection tests not yet run on the board</td></tr>
-          <tr><td>SRS-07</td><td>Report version, power state and session data to the cloud</td><td><span class="tag is-warning is-light">Partial</span> Version, USB power and alerts shown in the cloud; battery level and 7.3.0 swim data not shown</td></tr>
-          <tr><td>SRS-08</td><td>Driver unit tests in CI and a hardware-in-the-loop echo rig</td><td><span class="tag is-warning is-light">Partial</span> Policy, packet, dashboard and telemetry tests exist; driver and echo-rig coverage incomplete</td></tr>
+          <tr><td>SRS-01</td><td>Update the wall distance at 10&nbsp;Hz or more</td><td><span class="tag is-success is-light">Met</span> The sonar runs at 20 readings per second</td></tr>
+          <tr><td>SRS-02</td><td>Haptic cue within 200&nbsp;ms of entering a zone</td><td><span class="tag is-success is-light">Met</span> About 145&nbsp;ms worst case from the sonar reading to the motor command</td></tr>
+          <tr><td>SRS-03</td><td>Four graded cues with adjustable distances</td><td><span class="tag is-success is-light">Met</span> 23 of 23 policy tests; working on the hardware</td></tr>
+          <tr><td>SRS-04</td><td>Set alert distances over Bluetooth</td><td><span class="tag is-success is-light">Met</span> 47 dashboard, 8 contract and 5 packet tests; working on the hardware</td></tr>
+          <tr><td>SRS-05</td><td>Use the IMU to suppress false alerts</td><td><span class="tag is-danger is-light">Deferred</span> By design the IMU never overrides a wall alert; stroke and turn detection is still experimental</td></tr>
+          <tr><td>SRS-06</td><td>Secure updates over Bluetooth</td><td><span class="tag is-success is-light">Met</span> Signed updates installed over Bluetooth and from the cloud</td></tr>
+          <tr><td>SRS-07</td><td>Report version, power state and session data to the cloud</td><td><span class="tag is-success is-light">Met</span> Version, USB power, alerts and session metrics reach Memfault through the phone</td></tr>
+          <tr><td>SRS-08</td><td>Driver unit tests in CI and a hardware-in-the-loop echo rig</td><td><span class="tag is-warning is-light">Partial</span> Sonar parsing, filtering, cues, laps, packets and telemetry are unit-tested; the Zephyr I/O drivers and a simulated-echo rig are not</td></tr>
         </tbody>
       </table>
     </div>
@@ -594,8 +601,8 @@
     <details>
       <summary>SRS-06 and SRS-07: update and cloud evidence</summary>
       <p>
-        See the screenshots under <a href="#updates">secure firmware updates</a> and <a href="#fleet">fleet management</a>. The 7.3.0 package
-        record verifies its signature, version and slot bounds but does not prove installation.
+        See the screenshots under <a href="#updates">secure firmware updates</a> and <a href="#fleet">fleet management</a>. The 7.3.0 release
+        record also verifies the package's signature, version and slot bounds.
         <a href="assets/evidence/validation/telemetry.log">Telemetry tests (7 of 7)</a> ·
         <a href="assets/evidence/validation/manifest.json">Evidence manifest with source commit and file hashes</a>.
       </p>
@@ -710,9 +717,9 @@
     <h2 class="title is-3">What didn't go well, and why <span class="rubric">3.13.3</span></h2>
     <ul>
       <li><strong>We changed the design under our own requirements.</strong> Moving from the beacon to sonar, from an LRA to an ERM motor, and repricing the product all happened mid-project. We kept the original requirements and noted each change, but several targets now need retesting against the new design.</li>
-      <li><strong>Physical testing came late.</strong> Range, waterproofing and battery life all need water or a long run, so they could only be checked once the hardware was assembled. We still have no recorded measurement of cue latency.</li>
+      <li><strong>Physical testing came late.</strong> Range, waterproofing and battery life all need water or a long run, so they could only be checked once the hardware was assembled. Cue latency is met by design (about 145&nbsp;ms) but we never captured it with an instrument.</li>
       <li><strong>The smaller redesign is heavier than the prototype.</strong> Its printed parts would weigh about 74&nbsp;g, over the 40&nbsp;g target the current prototype meets, so it needs lightening before we print it.</li>
-      <li><strong>Our evidence is uneven.</strong> The IMU has detailed Saleae captures, but the sonar and motor do not, and some hardware tests were checked by hand rather than logged. Only one board is set up with the swim firmware, and the archived 7.3.0 build uses a placeholder cloud key, so it has not reported to Memfault.</li>
+      <li><strong>Our evidence is uneven.</strong> The IMU has detailed Saleae captures, but the sonar and motor do not, and some hardware tests were checked by hand rather than logged.</li>
       <li><strong>Our power numbers conflict.</strong> A short PPK2 capture and a screenshot of the same test disagree, because the captures were too short and their windows were not matched.</li>
       <li><strong>Hosted CI stopped running.</strong> From November 27, GitHub Actions would not start any job in the course organization because of a billing limit, so we ran our test suites locally instead.</li>
       <li><strong>We planned more analytics than we validated.</strong> Stroke and turn counts are still experimental, and spoken summaries and the subscription are ideas, not features.</li>

@@ -66,7 +66,8 @@ contents of `website/` (including `.nojekyll`) to the root of `gh-pages`, push, 
   source commit, commands and file hashes. `imu-trace.svg` is plotted from the November 16 Saleae capture by
   `python tools/build_website_evidence.py`.
 - `assets/cad/` holds renders of `hardware/test_enclosure_refined/`; `assets/cad/manifest.json` records each source file and hash.
-  They are design renders, not photos.
+  They are design renders, not photos. `assets/cad/fig-*.png` (Figures 1–4) are black-and-white crops of that folder's
+  `out/dimensioned_views.png` and `out/chest_mount_views.png`, made by `python tools/build_website_cad_figures.py`.
 - `assets/hardware/` holds the two photos of the assembled prototype, and `assets/team/` the portraits, both from the team's
   pitch deck (`assets/deck-media.json` records their hashes and crops).
 - Results keep their original firmware versions and dates. Do not relabel CAD or test-only results as hardware measurements.
