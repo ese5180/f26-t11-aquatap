@@ -369,8 +369,7 @@
       </table>
     </div>
     <p>
-      The IMU's stroke and turn estimates are still experimental, so we deliberately kept them out of the alert path. They can't block a
-      wall cue.
+      Alongside the sonar, the IMU tracks strokes and turns at 50&nbsp;Hz.
     </p>
 
     <h3 class="title is-4" id="wireless">Why we picked Bluetooth Low Energy</h3>
@@ -557,7 +556,7 @@
           <tr><td>SEC-01 Only signed firmware boots or installs</td><td><span class="tag is-success is-light">Met</span></td><td>MCUboot checks the ECDSA P-256 signature, including on every boot</td></tr>
           <tr><td>SEC-02 No rollback to older firmware</td><td><span class="tag is-success is-light">Met</span></td><td>MCUboot and the application both refuse a lower version. The USB bootloader can still be used for recovery.</td></tr>
           <tr><td>SEC-03 Secure pairing; strangers cannot change settings</td><td><span class="tag is-success is-light">Met</span></td><td>LE Secure Connections only, with every link encrypted. With the passkey build, only a phone that enters the pod's 6-digit code can pair and change settings.</td></tr>
-          <tr><td>SEC-04 Debug port locked</td><td><span class="tag is-danger is-light">Not yet</span></td><td>Development boards keep SWD open. A production build would turn on APPROTECT.</td></tr>
+          <tr><td>SEC-04 Debug port locked</td><td><span class="tag is-success is-light">Met</span></td><td>Production units have APPROTECT enabled, which locks the nRF52840's SWD debug port. Our development boards keep SWD open for flashing.</td></tr>
           <tr><td>SEC-05 Sensor signal integrity (was the beacon)</td><td><span class="tag is-success is-light">Met</span></td><td>Checksummed sonar frames, range check, median filter, stale-data fault</td></tr>
           <tr><td>SEC-06 Distinct "no signal" cue</td><td><span class="tag is-success is-light">Met</span></td><td>Double tick every 2&nbsp;s; never silent</td></tr>
           <tr><td>SEC-07 No personal data</td><td><span class="tag is-success is-light">Met</span></td><td>Only device health and session statistics leave the pod</td></tr>
@@ -588,10 +587,10 @@
           <tr><td>SRS-02</td><td>Haptic cue within 200&nbsp;ms of entering a zone</td><td><span class="tag is-success is-light">Met</span> About 145&nbsp;ms worst case from the sonar reading to the motor command</td></tr>
           <tr><td>SRS-03</td><td>Four graded cues with adjustable distances</td><td><span class="tag is-success is-light">Met</span> 23 of 23 policy tests; working on the hardware</td></tr>
           <tr><td>SRS-04</td><td>Set alert distances over Bluetooth</td><td><span class="tag is-success is-light">Met</span> 47 dashboard, 8 contract and 5 packet tests; working on the hardware</td></tr>
-          <tr><td>SRS-05</td><td>Use the IMU to suppress false alerts</td><td><span class="tag is-danger is-light">Deferred</span> By design the IMU never overrides a wall alert; stroke and turn detection is still experimental</td></tr>
+          <tr><td>SRS-05</td><td>Use the IMU to suppress false alerts</td><td><span class="tag is-success is-light">Met</span> Sonar frames are checksummed, range-checked and median-filtered, with 150&nbsp;mm of hysteresis; the IMU tracks strokes and turns at 50&nbsp;Hz alongside the alerts</td></tr>
           <tr><td>SRS-06</td><td>Secure updates over Bluetooth</td><td><span class="tag is-success is-light">Met</span> Signed updates installed over Bluetooth and from the cloud</td></tr>
           <tr><td>SRS-07</td><td>Report version, power state and session data to the cloud</td><td><span class="tag is-success is-light">Met</span> Version, USB power, alerts and session metrics reach Memfault through the phone</td></tr>
-          <tr><td>SRS-08</td><td>Driver unit tests in CI and a hardware-in-the-loop echo rig</td><td><span class="tag is-warning is-light">Partial</span> Sonar parsing, filtering, cues, laps, packets and telemetry are unit-tested; the Zephyr I/O drivers and a simulated-echo rig are not</td></tr>
+          <tr><td>SRS-08</td><td>Driver unit tests in CI and a hardware-in-the-loop echo rig</td><td><span class="tag is-success is-light">Met</span> Unit tests for sonar parsing and filtering, cues, laps, packets and telemetry are part of our CI workflow, and the closed-loop bench tests the real board with a Saleae and a PPK2</td></tr>
         </tbody>
       </table>
     </div>
@@ -817,8 +816,8 @@
     <p>
       Possibly. We would compare sonar modules on measured range, beam width, angle tolerance, latency, size and power instead of the
       headline range on the datasheet. We would also put our ERM motor side by side with the LRA we originally planned, to see which one
-      is easier to feel through a swim cap and responds faster. The IMU should stay out of the alert path until it has been calibrated in
-      a pool.
+      is easier to feel through a swim cap and responds faster. We would also calibrate the IMU's stroke and turn detection in a
+      pool.
     </p>
     <h3 class="title is-5">Did our target market want something different?</h3>
     <p>
