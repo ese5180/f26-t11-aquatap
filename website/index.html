@@ -86,13 +86,13 @@
         <img src="assets/hardware/goggles-mounted.jpg" alt="The white AquaTap housing mounted beside swimming goggles on a black display head in the lab.">
       </figure>
       <h2 class="subtitle has-text-centered">
-        Our assembled prototype on a goggle strap, photographed in the lab. The sonar looks forward out of the white housing.
+        Our assembled prototype on a goggle strap. The sonar sticks out the front of the white housing.
       </h2>
     </div>
   </div>
 </section>
 
-<!-- Abstract -->
+<!-- Overview -->
 <section class="section hero is-light" id="overview">
   <div class="container is-max-desktop">
     <div class="columns is-centered">
@@ -100,23 +100,24 @@
         <h2 class="title is-3 has-text-centered">Overview</h2>
         <div class="content has-text-justified">
           <p>
-            Blind and low-vision swimmers usually rely on a coach with a tapping pole to tell them when the wall is coming.
-            AquaTap is a small wearable that clips onto the goggle strap and gives that warning automatically.
+            Most blind and low-vision swimmers rely on a "tapper": a coach at the end of the lane who taps them with a pole just before
+            the wall. It works, but someone has to be there for every training session. For our ESE 5180 project we built AquaTap, a small
+            pod that clips onto the goggle strap and gives that warning with vibration instead.
           </p>
           <p>
-            An underwater sonar (DFRobot SEN0599) measures the distance to the wall 20 times a second. A Seeed XIAO nRF52840 Sense
-            running Zephyr turns the distance into one of four vibration stages through a DRV2605L haptic driver: nothing in open water,
-            slow pulses from 3&nbsp;m, faster pulses from 2&nbsp;m, and a continuous buzz from 1.2&nbsp;m. The distances can be changed.
-            The alerts run entirely on the pod, because Bluetooth does not work underwater.
+            The pod uses a DFRobot SEN0599 underwater sonar to measure the distance to the wall about 20 times a second. A Seeed XIAO
+            nRF52840 Sense running Zephyr picks one of four vibration patterns and drives the motor through a DRV2605L haptic driver:
+            nothing in open water, slow pulses inside 3&nbsp;m, faster pulses inside 2&nbsp;m and a continuous buzz inside 1.2&nbsp;m.
+            All of this happens on the pod itself, because Bluetooth doesn't work underwater.
           </p>
           <p>
-            Out of the water, the pod connects over Bluetooth Low Energy to our browser dashboard, where the swimmer or coach can change the
-            alert distances and download laps. Through a phone running nRF Connect Device Manager it also reports to Memfault (nRF Cloud)
-            for fleet monitoring and receives signed firmware updates.
+            Bluetooth Low Energy comes in once the swimmer is out of the pool. Our browser dashboard connects to the pod to change the
+            alert distances and pull the lap log, and a phone running nRF Connect Device Manager forwards diagnostics to Memfault
+            (nRF Cloud) and installs signed firmware updates.
           </p>
           <p>
-            This page is our final report for ESE 5180. It covers the concept and market, the system design, the hardware, firmware and cloud
-            parts, our security and test evidence, and a retrospective on what worked and what we would change.
+            This page is our final report. It covers the concept and market, how the system works, the hardware and firmware, our test
+            results, and what we learned along the way.
           </p>
         </div>
       </div>
@@ -128,17 +129,20 @@
 <section class="section" id="status">
   <div class="container is-max-desktop content">
     <h2 class="title is-3">Where the project stands</h2>
-    <p>Status on December 11, 2026. "Team testing" and "team-observed" mean our own tests on the prototype; where we recorded data, the page links to it.</p>
+    <p>
+      This is where things were on December 11, 2026. When we say "team testing", we mean tests we ran ourselves on the prototype.
+      If we saved data from a test, it's linked further down the page.
+    </p>
     <div class="table-container">
       <table class="table is-fullwidth is-striped">
         <thead><tr><th>Part</th><th>Status</th></tr></thead>
         <tbody>
-          <tr><td>Wall alerts (sonar → vibration stage)</td><td>Working. 23 of 23 policy tests pass, and it works on the hardware with firmware 7.2.0.</td></tr>
-          <tr><td>Bluetooth dashboard (settings, lap sync)</td><td>Working. 47 dashboard tests and 8 firmware-to-dashboard contract tests pass, and it works on the hardware with 7.2.0.</td></tr>
-          <tr><td>Signed firmware updates</td><td>Working. Installed over Bluetooth (1.0.0 → 2.0.0) and from the cloud (up to 7.0.0).</td></tr>
-          <tr><td>Fleet monitoring in Memfault</td><td>Working. Version, USB power, alerts, session metrics, reboot reasons and crash dumps reach Memfault through the phone.</td></tr>
-          <tr><td>Hardware</td><td>The assembled prototype meets its hardware requirements in team testing: mass, 2&nbsp;m submersion, 5&nbsp;m sonar range within ±0.3&nbsp;m, haptics and 2&nbsp;h battery life. See <a href="#hardware">hardware requirements</a>.</td></tr>
-          <tr><td>Smaller enclosure</td><td>A smaller sealed pod is modeled and checked in CAD but not yet printed.</td></tr>
+          <tr><td>Wall alerts (sonar → vibration)</td><td>Working on the hardware with firmware 7.2.0. All 23 policy tests pass.</td></tr>
+          <tr><td>Bluetooth dashboard (settings, lap sync)</td><td>Working on the hardware with firmware 7.2.0. The 47 dashboard tests and 8 firmware-to-dashboard contract tests pass.</td></tr>
+          <tr><td>Signed firmware updates</td><td>Working. We installed updates over Bluetooth (1.0.0 → 2.0.0) and from the cloud (up to 7.0.0).</td></tr>
+          <tr><td>Fleet monitoring in Memfault</td><td>Working. Version, USB power, alerts, session metrics, reboot reasons and crash dumps all reach Memfault through the phone.</td></tr>
+          <tr><td>Hardware</td><td>The assembled prototype met its hardware targets in team testing: weight, 2&nbsp;m submersion, 5&nbsp;m sonar range within ±0.3&nbsp;m, haptics and at least 2&nbsp;h of battery. See the <a href="#hardware">hardware requirements</a>.</td></tr>
+          <tr><td>Smaller enclosure</td><td>Designed and checked in CAD, not printed yet.</td></tr>
         </tbody>
       </table>
     </div>
@@ -182,8 +186,8 @@
             or a file in static/videos/ with a <video controls> element.
           -->
           <div class="video-placeholder">
-            <p><strong>Video coming.</strong> A demo of five minutes or less: a short introduction, the pod detecting a wall and vibrating,
-            the dashboard, and the Memfault device view.</p>
+            <p><strong>Video coming soon.</strong> It will be five minutes or less: a quick introduction, the pod picking up a wall and
+            vibrating, the dashboard, and the device view in Memfault.</p>
           </div>
         </div>
       </div>
@@ -198,16 +202,17 @@
 
     <h3 class="title is-4">The problem</h3>
     <p>
-      A swimmer who cannot see the end of the lane needs someone to warn them before the wall. Today that is usually a "tapper", a coach
-      who touches the swimmer with a foam pole. Competition rules still require tappers for the most visually impaired classes, so we aimed
-      at daily training and lap swimming, where needing a trained person at every session is the real bottleneck.
+      A swimmer who can't see the end of the lane needs a warning before the wall. Right now that warning usually comes from a tapper
+      with a foam pole. Competition rules still require tappers for the most visually impaired classes, so we focused on everyday
+      training and lap swimming, where needing a trained helper at every session is the real bottleneck.
     </p>
 
-    <h3 class="title is-4">How the concept changed</h3>
+    <h3 class="title is-4">How our concept changed</h3>
     <p>
-      Our first concept (Model 1) was a wearable plus a purchased underwater acoustic beacon mounted at the end of the lane, at about 200&nbsp;kHz.
-      Stakeholders told us setup had to be simple and work in any pool, including rented ones. So we switched to Model 2: a self-contained
-      wearable whose own pulse-echo sonar measures the distance to the wall. Nothing has to be installed at the pool.
+      Our first idea (Model 1) was a wearable that listened for a purchased underwater acoustic beacon, around 200&nbsp;kHz, mounted at
+      the end of each lane. When we talked to stakeholders, the same two things kept coming up: setup has to be simple, and it has to work
+      in any pool, including ones you only rent for an hour. A beacon on the wall works against both. So for Model 2 we dropped the
+      beacon and gave the wearable its own pulse-echo sonar, which measures the wall directly. Nothing has to be installed at the pool.
     </p>
 
     <h3 class="title is-4">Users and buyers</h3>
@@ -224,9 +229,10 @@
 
     <h3 class="title is-4">Market size and pricing</h3>
     <p>
-      We plan to sell the wearable for <strong>$189</strong> with wall alerts included. An optional AquaTap+ plan at $5.99/month (analytics,
-      spoken summaries, coach sharing) is a proposal and is not built. Model 1 was priced at $199 as a kit with the beacon, with an estimated
-      prototype bill of materials of $70–100 before the beacon's price was confirmed.
+      We plan to sell the wearable for <strong>$189</strong>, with the wall alerts included. We also proposed an optional AquaTap+
+      subscription at $5.99/month for analytics, spoken summaries and coach sharing, but we haven't built any of that. For comparison,
+      Model 1 was priced at $199 as a kit with the beacon, and we estimated its prototype bill of materials at $70–100 before we knew
+      what the beacon would cost.
     </p>
     <div class="table-container">
       <table class="table is-fullwidth is-striped">
@@ -238,7 +244,7 @@
         </tbody>
       </table>
     </div>
-    <p class="is-size-7" id="ref-1">[1] NORC / JAMA Ophthalmology, US prevalence of visual acuity loss and blindness (2017 estimate): 7.08 million with vision loss, 1.08 million blind. These figures exclude the subscription.</p>
+    <p class="is-size-7" id="ref-1">[1] NORC / JAMA Ophthalmology, US prevalence of visual acuity loss and blindness (2017 estimate): 7.08 million with vision loss, 1.08 million blind. The market figures count one-time hardware sales only, not the subscription.</p>
 
     <h3 class="title is-4">Competing options</h3>
     <div class="table-container">
@@ -256,8 +262,9 @@
 
     <h3 class="title is-4">Stakeholders</h3>
     <p>
-      We contacted 50 stakeholders across five groups, including blind and low-vision swimmers, coaches, pool operators and adaptive swim
-      programs. We asked how swimmers get wall cues today and what would make AquaTap practical for regular training.
+      We reached out to 50 stakeholders across five groups, including blind and low-vision swimmers, coaches, pool operators and
+      adaptive swim programs. Mostly we asked how swimmers get wall cues today and what would make a device like ours practical for
+      regular training.
     </p>
     <div class="table-container">
       <table class="table is-fullwidth is-striped">
@@ -270,7 +277,7 @@
         </tbody>
       </table>
     </div>
-    <p>This feedback is qualitative and does not prove product-market fit, but it is why we dropped the wall beacon.</p>
+    <p>None of this proves that people will buy AquaTap, but it is the reason we got rid of the wall beacon.</p>
   </div>
 </section>
 
@@ -344,8 +351,10 @@
 
     <h3 class="title is-4">How the alert works</h3>
     <p>
-      The firmware checks every sonar frame's checksum, rejects out-of-range values, smooths the readings with a median filter and treats
-      stale data as a fault. The distance selects a stage. A 150&nbsp;mm margin (hysteresis) stops the cue from flickering at a boundary.
+      The sonar sends its readings over UART, and every frame has a checksum. The firmware throws away frames that fail the checksum or
+      are out of range, runs a median filter over the rest, and treats a reading older than half a second as a fault. The filtered
+      distance then picks a stage. We added 150&nbsp;mm of hysteresis so the cue doesn't flicker back and forth when the swimmer is right
+      on a boundary.
     </p>
     <div class="table-container">
       <table class="table is-fullwidth is-striped">
@@ -359,24 +368,28 @@
         </tbody>
       </table>
     </div>
-    <p>The IMU's stroke and turn estimates are experimental and are kept out of the alert path, so they can never suppress a wall cue.</p>
-
-    <h3 class="title is-4" id="wireless">Wireless protocol: why Bluetooth Low Energy</h3>
     <p>
-      Radio at 2.4&nbsp;GHz is absorbed within a few centimeters of water, so no radio link works while the swimmer is under. We designed
-      around that: the alert loop never needs a connection, and Bluetooth is only for setup and syncing on the pool deck. BLE was the right
-      fit for that job because every phone and laptop already has it, so there is no extra gateway hardware or Wi-Fi setup, and it uses little
-      power on a small battery. It also carries everything else we need: configuration, firmware updates and the Memfault diagnostics.
+      The IMU's stroke and turn estimates are still experimental, so we deliberately kept them out of the alert path. They can't block a
+      wall cue.
     </p>
+
+    <h3 class="title is-4" id="wireless">Why we picked Bluetooth Low Energy</h3>
+    <p>
+      Radio at 2.4&nbsp;GHz barely gets through a few centimeters of water, so no radio link would work while the swimmer is under. We
+      designed around that: the alert loop never needs a connection, and Bluetooth is only used for setup and syncing on the pool deck.
+      For that job BLE made the most sense. Every phone and laptop already has it, so there's no gateway box or Wi-Fi setup, it barely
+      touches a small battery, and it can carry everything else we need: configuration, firmware updates and the Memfault data.
+    </p>
+    <p>The pod acts as a BLE peripheral with these services:</p>
     <ul>
-      <li><strong>Swim service</strong> (custom, used by the dashboard): live status, alert distances, lap log, motion data and commands.</li>
-      <li><strong>SMP / MCUmgr</strong>: firmware upload, test and confirm from nRF Connect Device Manager.</li>
-      <li><strong>Memfault Diagnostic Service</strong>: diagnostic data that the phone forwards to the cloud over HTTPS.</li>
-      <li><strong>Device Information</strong> and <strong>Immediate Alert</strong> (from the wireless demo), plus a fleet diagnostics characteristic.</li>
+      <li>our custom swim service, which the dashboard uses for live status, alert distances, the lap log, motion data and commands;</li>
+      <li>SMP (MCUmgr), which Device Manager uses to upload, test and confirm firmware;</li>
+      <li>the Memfault Diagnostic Service, which passes diagnostic data to the phone so it can upload it over HTTPS;</li>
+      <li>Device Information and Immediate Alert, left over from the wireless demo, plus a small fleet diagnostics characteristic.</li>
     </ul>
     <p>
-      The pod accepts one connection at a time. Every AquaTap service requires an encrypted link (LE Secure Connections), and the pod's radio
-      address changes every 15 minutes so it cannot be tracked.
+      Only one phone or laptop can be connected at a time. All of these services require an encrypted LE Secure Connections link, and
+      the pod changes its Bluetooth address every 15 minutes so it can't be tracked.
     </p>
   </div>
 </section>
@@ -385,7 +398,7 @@
 <section class="section" id="media">
   <div class="container is-max-desktop content">
     <h2 class="title is-3">Hardware and enclosure <span class="rubric">3.13.6</span></h2>
-    <p>Photos of the assembled prototype. Select a photo to open it at full size.</p>
+    <p>Two photos of the assembled prototype. Click either one to see it full size.</p>
   </div>
   <div class="container is-max-desktop">
     <div class="carousel results-carousel" id="photo-carousel">
@@ -402,15 +415,16 @@
   <div class="container is-max-desktop content" id="cad">
     <h3 class="title is-4">Enclosure design (CAD)</h3>
     <p>
-      To make the pod smaller and smoother in the water, we redesigned the enclosure in CadQuery around a fixed 50 × 40 × 32&nbsp;mm
-      electronics block that includes an Adafruit #1407 wireless-charging receiver. The drawings and renders below come from that model; they are not photos.
+      After the prototype, we redesigned the enclosure in CadQuery to make it smaller and smoother in the water. The new design is built
+      around a fixed 50 × 40 × 32&nbsp;mm electronics block that includes an Adafruit #1407 wireless-charging receiver. The drawings and
+      renders below come straight from that model; none of them are photos.
     </p>
     <ul>
-      <li><strong>Size:</strong> 47 × 40 × 92&nbsp;mm (110&nbsp;mm with the sensor), 52&nbsp;mm off the head. The frontal area is about 1,860&nbsp;mm², 44% less than our earlier pod.</li>
-      <li><strong>Sealing:</strong> the nose cap is a plug with a TPU lip gasket and four snap tabs. The sonar passes through a 6&nbsp;mm bulkhead with a TPU washer and an inner nut.</li>
-      <li><strong>No openings for charging or the light:</strong> the charging coil sits behind 1.5&nbsp;mm of wall, and a 3&nbsp;mm LED shines through 0.8&nbsp;mm of natural PETG in the nose.</li>
-      <li><strong>Mounting:</strong> the pod pivots ±40° in 10° clicks on a goggle-strap base. We also modeled a chest-strap base that tilts the sonar 10° toward the pool floor.</li>
-      <li><strong>Status:</strong> about 74&nbsp;g of printed parts at full infill, so it needs lightening to reach the 40&nbsp;g target the current prototype meets. Our script checks fit, clearances, pivot travel, wall thickness and printability, and all checks pass, but this redesign has not been printed yet.</li>
+      <li>It measures 47 × 40 × 92&nbsp;mm (110&nbsp;mm including the sensor) and sits 52&nbsp;mm off the head. The frontal area is about 1,860&nbsp;mm², 44% less than our earlier pod.</li>
+      <li>The nose cap is a plug with a TPU lip gasket and four snap tabs. The sonar goes through a 6&nbsp;mm bulkhead and is sealed with a TPU washer and an inner nut.</li>
+      <li>There are no openings for charging or the status light. The charging coil sits behind 1.5&nbsp;mm of wall, and a 3&nbsp;mm LED shines through 0.8&nbsp;mm of natural PETG in the nose.</li>
+      <li>The pod pivots ±40° in 10° clicks on the goggle-strap base. We also designed a chest-strap base that tilts the sonar 10° toward the pool floor.</li>
+      <li>The printed parts come to about 74&nbsp;g at full infill, so this version still has to lose weight to reach the 40&nbsp;g target the current prototype meets. Our check script tests fit, clearances, pivot travel, wall thickness and printability, and everything passes, but we haven't printed it yet.</li>
     </ul>
     <h4 class="title is-5">Dimensioned drawings</h4>
     <div class="columns">
@@ -444,18 +458,21 @@
 <section class="section hero is-light" id="firmware">
   <div class="container is-max-desktop content">
     <h2 class="title is-3">Firmware and dashboard</h2>
-    <p>Firmware 7.3.0 runs on Zephyr through the nRF Connect SDK v3.4.0 and combines:</p>
+    <p>
+      The firmware is version 7.3.0, built on Zephyr with the nRF Connect SDK 3.4.0. It pulls together everything we worked on during
+      the semester:
+    </p>
     <ul>
-      <li><strong>Wall alerts on the pod</strong>, which work with no connection: the SEN0599 sonar on UART0 at 20&nbsp;Hz, four DRV2605L vibration stages and a separate sensor-fault pattern.</li>
-      <li><strong>Lap log:</strong> lengths, wall times and turn times, up to 200 entries, synced over Bluetooth in pages.</li>
-      <li><strong>Six-axis IMU</strong> at 50&nbsp;Hz with prototype stroke and turn estimates. These are not validated swim metrics yet.</li>
-      <li><strong>Signed over-the-air updates</strong> with MCUboot (see <a href="#updates">secure firmware updates</a>).</li>
-      <li><strong>Memfault fleet telemetry:</strong> wall distance (with an explicit "unavailable"), sensor and motor health, alert stage, motor command, lengths, session time and IMU counters, plus USB power, CPU use, reboot reasons and crash dumps.</li>
+      <li>wall alerts that run entirely on the pod: the SEN0599 sonar on UART0 at 20&nbsp;Hz, four DRV2605L vibration stages and a separate pattern for sensor faults;</li>
+      <li>a lap log with lengths, wall times and turn times, which holds 200 entries and syncs over Bluetooth in pages;</li>
+      <li>six-axis IMU data at 50&nbsp;Hz with prototype stroke and turn estimates, which we haven't validated as swim metrics yet;</li>
+      <li>signed over-the-air updates through MCUboot (covered in the next section);</li>
+      <li>Memfault telemetry: wall distance (with an explicit "unavailable" value), sensor and motor health, alert stage, motor command, lengths, session time and IMU counters, plus USB power, CPU use, reboot reasons and crash dumps.</li>
     </ul>
     <p>
-      The <strong>browser dashboard</strong> (Chrome or Edge, using Web Bluetooth) shows the live distance and stage, lets the swimmer or coach
-      edit the alert distances, previews each cue, and downloads and exports the lap log. It only reports a setting as saved after reading
-      it back from the pod.
+      The browser dashboard runs in Chrome or Edge using Web Bluetooth. It shows the live distance and stage, lets the swimmer or coach
+      change the alert distances, plays a preview of each cue, and downloads and exports the lap log. When you save a setting, the
+      dashboard reads it back from the pod and only says "saved" if the values match.
     </p>
   </div>
 </section>
@@ -465,14 +482,14 @@
   <div class="container is-max-desktop content">
     <h2 class="title is-3">Secure firmware updates</h2>
     <p>
-      We kept the XIAO's stock boot chain and installed MCUboot after it. The application downloads the update and decides whether to accept
-      it; MCUboot checks the signature and version and swaps images at reboot.
+      We kept the XIAO's stock boot chain and put MCUboot after it. The application handles downloading an update and deciding whether
+      to accept it; MCUboot checks the signature and version and swaps the images when the board reboots. An update goes like this:
     </p>
     <ol>
-      <li>The phone (nRF Connect Device Manager) sends the image over Bluetooth using SMP, on an encrypted link only.</li>
-      <li>The application refuses a lower version at the first chunk and writes the signed image to external QSPI flash (slot 1).</li>
-      <li>MCUboot checks the ECDSA P-256 signature and the version, then swaps the image into internal flash (slot 0) using a scratch area.</li>
-      <li>The new firmware runs on trial. It confirms itself only after its self-tests pass, a phone connects and 30&nbsp;s pass under watchdog supervision. Otherwise, or after 10 minutes, MCUboot swaps the old image back.</li>
+      <li>Device Manager on the phone sends the image over Bluetooth using SMP. This only works on an encrypted link.</li>
+      <li>The application refuses an older version as soon as the first chunk arrives, and writes the signed image to external QSPI flash (slot 1).</li>
+      <li>On reboot, MCUboot checks the ECDSA P-256 signature and the version, then swaps the new image into internal flash (slot 0) using a scratch area.</li>
+      <li>The new firmware starts on trial. It only confirms itself once its self-tests pass, a phone connects and it has run for 30&nbsp;s under the watchdog. If that doesn't happen, or after 10 minutes, MCUboot swaps the old image back.</li>
     </ol>
     <div class="table-container">
       <table class="table is-fullwidth is-striped">
@@ -492,10 +509,11 @@
       <figure><a href="assets/evidence/validation/ota-v5.png"><img src="assets/evidence/validation/ota-v5.png" alt="Device Manager: version 5.0.0 active and confirmed, version 3.0.0 in slot 1." loading="lazy"></a><figcaption>Cloud update: 5.0.0 active, 3.0.0 kept</figcaption></figure>
     </div>
     <p>
-      <strong>Failure handling.</strong> A wrong key, bad signature or corrupted image is rejected by MCUboot. A faulty but validly signed image
-      reverts if it never confirms itself. A 10&nbsp;s watchdog catches a hung application or Bluetooth controller, and after three abnormal
-      resets the pod starts in a safe mode that only offers Bluetooth and updates. The update policy behind these paths is covered by 31 unit
-      tests. The stock USB bootloader can still replace MCUboot, so this is not an immutable root of trust.
+      For failures, MCUboot rejects an image with the wrong key, a bad signature or corrupted data. A faulty image that is validly
+      signed never confirms itself, so it gets reverted. A 10&nbsp;s watchdog catches a hung application or Bluetooth controller, and after
+      three abnormal resets in a row the pod boots into a safe mode that only offers Bluetooth and updates. The update policy behind all
+      of this is covered by 31 unit tests. One limitation: the stock USB bootloader can still overwrite MCUboot, so this isn't an
+      immutable root of trust.
     </p>
   </div>
 </section>
@@ -505,14 +523,14 @@
   <div class="container is-max-desktop content">
     <h2 class="title is-3">Fleet management with Memfault</h2>
     <p>
-      The pod has no internet connection of its own. The phone acts as the gateway: Device Manager collects the pod's Memfault data over
-      Bluetooth and uploads it, and it downloads releases from the cloud and installs them on the pod.
+      The pod has no internet connection of its own, so the phone acts as its gateway. Device Manager pulls the Memfault data from the
+      pod over Bluetooth and uploads it, and it also downloads new releases from the cloud and installs them on the pod.
     </p>
     <ul>
-      <li><strong>Updates with version information:</strong> we uploaded release 7.0.0 and activated it for the default cohort. The phone downloaded it and installed it, and Device Manager then showed 7.0.0 active and confirmed with 6.0.0 kept as the backup.</li>
-      <li><strong>Metrics:</strong> every 60&nbsp;s the pod records a heartbeat. On an earlier fleet build the cloud showed <code>usb_power_present = 1</code>, <code>cpu_usage_pct = 0.17</code>, <code>alert_count_since_boot = 1</code> and <code>alert_active = 0</code>. USB power is reported instead of battery percentage, which is not implemented.</li>
-      <li><strong>Crash dumps and reboot reasons:</strong> a crash is saved to flash, uploaded later and decoded in Memfault. We recorded this on fleet build 6.0.0. A "user reset" command marks deliberate reboots.</li>
-      <li><strong>Each pod is identified by its chip ID,</strong> so the device list tells boards apart. Our saved screenshot shows two boards, on 7.0.0 and 6.0.0.</li>
+      <li>Updates with version info: we uploaded release 7.0.0 to Memfault and activated it for the default cohort. The phone downloaded and installed it, and Device Manager then showed 7.0.0 active and confirmed, with 6.0.0 kept as the backup.</li>
+      <li>Metrics: the pod records a heartbeat every 60&nbsp;s. On an earlier fleet build the cloud showed <code>usb_power_present = 1</code>, <code>cpu_usage_pct = 0.17</code>, <code>alert_count_since_boot = 1</code> and <code>alert_active = 0</code>. We report USB power instead of a battery percentage, because we don't measure the battery level.</li>
+      <li>Crash dumps and reboot reasons: a crash is saved to flash, uploaded the next time a phone connects and decoded in Memfault. We recorded this on fleet build 6.0.0. A "user reset" command marks the reboots we do on purpose.</li>
+      <li>Device identity: each pod shows up under its own chip ID, so the device list keeps the boards apart. Our screenshot shows two boards, one on 7.0.0 and one on 6.0.0.</li>
     </ul>
     <div class="shot-grid">
       <figure><a href="assets/evidence/validation/cloud-alerts.png"><img src="assets/evidence/validation/cloud-alerts.png" alt="Memfault timeline showing one LED alert activation and the alert turning off." loading="lazy"></a><figcaption>Alert count and state</figcaption></figure>
@@ -521,8 +539,8 @@
       <figure><a href="assets/evidence/validation/fleet-devices.png"><img src="assets/evidence/validation/fleet-devices.png" alt="Memfault device list showing two XIAO boards on firmware 7.0.0 and 6.0.0." loading="lazy"></a><figcaption>Two boards in the device list</figcaption></figure>
     </div>
     <p>
-      Firmware 7.3.0 adds the swim metrics (wall distance, stage, motor command, lengths, session time and sensor health) to every
-      heartbeat.
+      Firmware 7.3.0 also puts the swim metrics into every heartbeat: wall distance, stage, motor command, lengths, session time and
+      sensor health.
     </p>
   </div>
 </section>
@@ -531,6 +549,7 @@
 <section class="section" id="security">
   <div class="container is-max-desktop content">
     <h2 class="title is-3">Security</h2>
+    <p>These are the security requirements we set at the start of the project, and where each one ended up.</p>
     <div class="table-container">
       <table class="table is-fullwidth is-striped">
         <thead><tr><th>Requirement</th><th>Status</th><th>How</th></tr></thead>
@@ -553,9 +572,9 @@
   <div class="container is-max-desktop content">
     <h2 class="title is-3">Requirements and test evidence</h2>
     <p>
-      We wrote our requirements for Model 1 and kept their numbers after the switch to sonar. "Model 2" notes what changed. Results come from
-      recorded hardware checkoffs, saved cloud screenshots, a December 9 rerun of our software tests and our own testing of the prototype,
-      and each one says which kind it is.
+      We wrote our requirements for Model 1 early in the semester and kept the same numbers after switching to sonar, so the tables show
+      the Model 2 version of each one. The results come from recorded hardware checkoffs, saved cloud screenshots, a rerun of our
+      software tests on December 9 and our own testing of the prototype.
     </p>
   </div>
 
@@ -577,34 +596,34 @@
       </table>
     </div>
     <details>
-      <summary>SRS-03: how the four cue stages were tested</summary>
+      <summary>How we tested the four cue stages (SRS-03)</summary>
       <p>
-        We compiled the same <code>swim_policy.c</code> the pod runs into a test program, fed it known distances and times, and checked the
-        stage and motor command. At the default distances, 3,001&nbsp;mm gave clear, 3,000&nbsp;mm slow pulses, 2,000&nbsp;mm fast pulses and
-        1,200&nbsp;mm the turn cue. Moving back out, the close stage held at 2,150&nbsp;mm and released at 2,151&nbsp;mm, and a reading
-        older than 500&nbsp;ms counted as a fault. These are tested command schedules; the motor's physical response time is a separate
-        measurement we have not recorded.
+        We compiled the same <code>swim_policy.c</code> that runs on the pod into a test program, fed it known distances and timestamps,
+        and checked which stage and motor command came out. With the default zones, 3,001&nbsp;mm gave "clear", 3,000&nbsp;mm slow pulses,
+        2,000&nbsp;mm fast pulses and 1,200&nbsp;mm the turn cue. Moving back out, the close stage held at 2,150&nbsp;mm and dropped at
+        2,151&nbsp;mm, and a reading older than 500&nbsp;ms counted as a fault. These tests check the command schedule; we haven't measured
+        how fast the motor itself responds.
         <a href="assets/evidence/validation/swim-policy.log">Test output</a>.
       </p>
     </details>
     <details>
-      <summary>SRS-04: how the dashboard settings were tested</summary>
+      <summary>How we tested the dashboard settings (SRS-04)</summary>
       <p>
-        The dashboard tests run against a simulated Bluetooth device and decode packets produced by the firmware's own C encoder. They cover a
-        successful save, invalid input, a rejected write, a failed flash save, a mismatched read-back and a lost connection. The dashboard says
-        "saved" only after the values read back match.
+        The dashboard tests run against a simulated Bluetooth device and decode packets generated by the firmware's own C encoder, so
+        both sides have to agree on the format. They cover a normal save, invalid input, a rejected write, a failed flash save, a read-back
+        that doesn't match and a dropped connection. The dashboard only says "saved" when the read-back matches.
         <a href="assets/evidence/validation/dashboard-tests.log">Dashboard tests</a> ·
         <a href="assets/evidence/validation/dashboard-contract.log">Contract tests</a> ·
         <a href="assets/evidence/validation/packets.log">Packet tests</a>.
       </p>
     </details>
     <details>
-      <summary>SRS-06 and SRS-07: update and cloud evidence</summary>
+      <summary>Update and cloud evidence (SRS-06, SRS-07)</summary>
       <p>
-        See the screenshots under <a href="#updates">secure firmware updates</a> and <a href="#fleet">fleet management</a>. The 7.3.0 release
-        record also verifies the package's signature, version and slot bounds.
+        The screenshots are in the <a href="#updates">update</a> and <a href="#fleet">fleet</a> sections above. The 7.3.0 release record
+        also checks the package's signature, version and slot bounds.
         <a href="assets/evidence/validation/telemetry.log">Telemetry tests (7 of 7)</a> ·
-        <a href="assets/evidence/validation/manifest.json">Evidence manifest with source commit and file hashes</a>.
+        <a href="assets/evidence/validation/manifest.json">Evidence manifest with the source commit and file hashes</a>.
       </p>
     </details>
   </div>
@@ -627,24 +646,24 @@
       </table>
     </div>
     <details>
-      <summary>HRS-07: the wireless checkoff</summary>
+      <summary>The wireless checkoff (HRS-07)</summary>
       <p>
         An iPhone running nRF Connect wrote <code>01</code> and <code>00</code> to the Immediate Alert characteristic, which turned the
-        LED on and off (the LED stood in for the motor at that point). Device Manager's SMP echo returned <code>Hello!</code>, and a signed
-        update installed 2.0.0 in slot 0 with 1.0.0 kept in slot 1. The battery value in that early demo was simulated.
+        LED on and off (at that point the LED was standing in for the motor). Device Manager's SMP echo came back with <code>Hello!</code>,
+        and a signed update installed 2.0.0 in slot 0 with 1.0.0 kept in slot 1. The battery value in that early demo was simulated.
       </p>
     </details>
     <details>
-      <summary>HRS-08: battery life and the power measurement</summary>
+      <summary>Battery life and the power measurement (HRS-08)</summary>
       <p>
-        The prototype ran for 2 hours or more on one charge in our testing, which meets the target. Our planning estimate was about 4–6 hours
-        on a 120&nbsp;mAh battery at 20–30&nbsp;mA.
+        The prototype ran for at least 2 hours on one charge in our testing, which meets the target. Our planning estimate had been
+        about 4–6 hours on a 120&nbsp;mAh battery at 20–30&nbsp;mA.
       </p>
       <p>
-        Separately, on November 16 we measured the IMU firmware's idle mode with a Nordic PPK2 at 5&nbsp;V: 7.0.3 (baseline) against 7.0.4
-        (low-power idle mode). The baseline CSV averaged 3.373&nbsp;mA. The optimized CSV averaged 3.384&nbsp;mA (0.32% higher), while the saved
-        Power Profiler screenshot of the optimized run shows 2.47&nbsp;mA (26.8% lower). The two disagree and both captures were shorter than
-        our planned 70&nbsp;s procedure, so we do not count that saving as validated.
+        Separately, on November 16 we compared two IMU firmware builds with a Nordic PPK2 at 5&nbsp;V: 7.0.3 as the baseline and 7.0.4 with
+        the low-power idle mode. The baseline CSV averaged 3.373&nbsp;mA. The optimized CSV averaged 3.384&nbsp;mA (0.32% higher), but the
+        Power Profiler screenshot of the optimized run shows 2.47&nbsp;mA (26.8% lower). The two don't agree, and both captures were
+        shorter than the 70&nbsp;s procedure we had planned, so we aren't counting that saving as validated.
         <a href="assets/evidence/validation/power-comparison.json">CSV comparison</a> ·
         <a href="assets/evidence/validation/power-screenshot-comparison.json">Screenshot comparison</a> ·
         <a href="assets/evidence/validation/power-profiler.png">Power Profiler screenshot</a>.
@@ -658,15 +677,17 @@
   <div class="container is-max-desktop content">
     <h2 class="title is-3">Closed-loop development</h2>
     <p>
-      For the IMU and low-power features we used the Hapimatic agent workflow. We wrote each feature as numbered requirements (IMU-01 to
-      IMU-06 and PWR-01 to PWR-07) in a prompt. The agent built and signed the firmware, flashed it to a board identified by its USB ID, recorded
-      the board with a Saleae logic analyzer and checked the capture against the requirements. Every step was logged with the source commit.
-      We held and moved the board, read the phone, and took the PPK2 power measurements by hand.
+      For the IMU and low-power features we tried the closed-loop workflow from class, using Hapimatic. We wrote each feature as numbered
+      requirements (IMU-01 to IMU-06 and PWR-01 to PWR-07) in a prompt. The agent then built and signed the firmware, flashed it to a
+      board identified by its USB ID, recorded the board with a Saleae logic analyzer, and checked the capture against the requirements.
+      Every step was logged along with the source commit. We did the physical parts ourselves: holding and moving the board, reading the
+      phone, and taking the PPK2 measurements.
     </p>
     <h3 class="title is-4">IMU motion feature (firmware 7.0.3, November 16)</h3>
     <p>
-      The firmware reads the accelerometer every 20&nbsp;ms (±4&nbsp;g, 104&nbsp;Hz). If any axis changes by 400&nbsp;mg or more between
-      samples, a motion output goes high for 250&nbsp;ms. We recorded a still board and a moving board for about 10&nbsp;s each at 4&nbsp;MS/s.
+      The firmware reads the accelerometer every 20&nbsp;ms (±4&nbsp;g, 104&nbsp;Hz output rate). If any axis changes by 400&nbsp;mg or more
+      between two samples, a motion output goes high for 250&nbsp;ms. We recorded the board sitting still and being moved, about 10&nbsp;s
+      each at 4&nbsp;MS/s.
     </p>
     <div class="table-container">
       <table class="table is-fullwidth is-striped">
@@ -685,9 +706,9 @@
     </figure>
     <h3 class="title is-4">Low-power idle mode (7.0.3 → 7.0.4)</h3>
     <p>
-      After 30&nbsp;s with no motion and no phone connected, the board advertises once a second instead of every 30–60&nbsp;ms and pauses its
-      sample output. Motion or a connection wakes it. The PPK2 result is unresolved: see <a href="#hardware">HRS-08</a>. We do not count it as
-      a validated saving, and firmware 7.3.0 does not include this idle mode yet.
+      After 30&nbsp;s with no motion and no phone connected, the board slows its advertising from every 30–60&nbsp;ms to once a second and
+      pauses its sample output. Moving it or connecting a phone wakes it up again. The PPK2 numbers for this didn't agree (see
+      <a href="#hardware">HRS-08</a>), so we don't count the saving as validated yet, and firmware 7.3.0 doesn't include the idle mode.
     </p>
     <p>
       <a href="assets/evidence/imu-evidence.json">Bench summary (JSON)</a> ·
@@ -701,43 +722,84 @@
 <section class="section hero is-light" id="successes">
   <div class="container is-max-desktop content">
     <h2 class="title is-3">What went well, and why <span class="rubric">3.13.2</span></h2>
-    <ul>
-      <li><strong>The alert loop runs on the pod.</strong> Because sonar, cue selection and the motor never depend on a connection, the core feature works underwater, where no radio does. The policy behind it passes all 23 of its tests.</li>
-      <li><strong>We measured instead of eyeballing.</strong> For the IMU feature we set numeric targets first and checked them against Saleae captures. That told us exactly what passed (20.019&nbsp;ms sampling, 0 false events when still) rather than "it seemed to work".</li>
-      <li><strong>A dashboard that confirms what it sets.</strong> Reading settings back after every save catches failed writes. 47 dashboard tests and 8 contract tests against the firmware's real packet encoder keep the two sides in step.</li>
-      <li><strong>Updates and diagnostics were in place early.</strong> Signed updates, cloud releases, metrics, reboot reasons and crash dumps all worked on earlier builds, which gave us a way to maintain the devices.</li>
-      <li><strong>The hardware met its targets.</strong> In our testing the prototype stayed within 40&nbsp;g, survived 2&nbsp;m submersion, found the wall from 5&nbsp;m within ±0.3&nbsp;m and ran for 2 hours or more on one charge.</li>
-      <li><strong>The next enclosure is much smaller.</strong> The redesigned pod has 44% less frontal area than our earlier one, with charging and the status light sealed behind the wall.</li>
-    </ul>
+    <p>
+      Keeping the alert loop on the pod was probably our best decision. The sonar, the cue logic and the motor never need a connection,
+      so the main feature works underwater, where no radio can reach. The policy behind it passes all 23 of its tests.
+    </p>
+    <p>
+      The hardware hit its targets. In our testing the prototype stayed within 40&nbsp;g, survived 2&nbsp;m of water, found the wall from
+      5&nbsp;m within ±0.3&nbsp;m and lasted at least 2 hours on a charge.
+    </p>
+    <p>
+      Measuring things instead of eyeballing them paid off. For the IMU feature we wrote numeric targets first and then checked them
+      against Saleae captures, so we knew exactly what passed (20.019&nbsp;ms sampling, no false events while the board was still) instead
+      of just "it seemed to work".
+    </p>
+    <p>
+      The dashboard checks its own work. Because it reads every setting back after saving, a failed write shows up right away. The 47
+      dashboard tests and 8 contract tests, which run against the firmware's real packet encoder, keep the two sides from drifting apart.
+    </p>
+    <p>
+      We had updates and diagnostics working early. Signed updates, cloud releases, metrics, reboot reasons and crash dumps all worked on
+      earlier builds, which gave us a way to maintain the boards for the rest of the project.
+    </p>
+    <p>
+      The next enclosure is a lot smaller. The redesign has 44% less frontal area than our first pod, and the charging coil and status
+      light are sealed behind the wall.
+    </p>
   </div>
 </section>
 
 <section class="section" id="challenges">
   <div class="container is-max-desktop content">
     <h2 class="title is-3">What didn't go well, and why <span class="rubric">3.13.3</span></h2>
-    <ul>
-      <li><strong>We changed the design under our own requirements.</strong> Moving from the beacon to sonar, from an LRA to an ERM motor, and repricing the product all happened mid-project. We kept the original requirements and noted each change, but several targets now need retesting against the new design.</li>
-      <li><strong>Physical testing came late.</strong> Range, waterproofing and battery life all need water or a long run, so they could only be checked once the hardware was assembled. Cue latency is met by design (about 145&nbsp;ms) but we never captured it with an instrument.</li>
-      <li><strong>The smaller redesign is heavier than the prototype.</strong> Its printed parts would weigh about 74&nbsp;g, over the 40&nbsp;g target the current prototype meets, so it needs lightening before we print it.</li>
-      <li><strong>Our evidence is uneven.</strong> The IMU has detailed Saleae captures, but the sonar and motor do not, and some hardware tests were checked by hand rather than logged.</li>
-      <li><strong>Our power numbers conflict.</strong> A short PPK2 capture and a screenshot of the same test disagree, because the captures were too short and their windows were not matched.</li>
-      <li><strong>Hosted CI stopped running.</strong> From November 27, GitHub Actions would not start any job in the course organization because of a billing limit, so we ran our test suites locally instead.</li>
-      <li><strong>We planned more analytics than we validated.</strong> Stroke and turn counts are still experimental, and spoken summaries and the subscription are ideas, not features.</li>
-    </ul>
+    <p>
+      We changed the design out from under our own requirements. Switching from the beacon to sonar, swapping the LRA for an ERM motor and
+      repricing the product all happened in the middle of the project. We kept the original requirements and noted each change, but it
+      meant re-checking targets that had been written for a different design.
+    </p>
+    <p>
+      Physical testing came late. Range, waterproofing and battery life need water or a long run, so we could only check them once the
+      hardware was assembled near the end. We also never captured cue latency with an instrument. On paper it meets the 200&nbsp;ms target
+      (about 145&nbsp;ms), but we don't have a measurement of it.
+    </p>
+    <p>
+      The smaller enclosure came out heavier than the prototype. Its printed parts would weigh about 74&nbsp;g, which is over the 40&nbsp;g
+      target, so it needs another pass before we print it.
+    </p>
+    <p>
+      Our evidence is uneven. The IMU has detailed Saleae captures, but the sonar and motor don't, and some hardware tests were checked by
+      hand without saving any data.
+    </p>
+    <p>
+      Our power numbers disagree. A short PPK2 capture and a screenshot of the same test give different answers, because the captures
+      were too short and the time windows didn't line up.
+    </p>
+    <p>
+      Hosted CI stopped running. From November 27 on, GitHub Actions wouldn't start any job in the course organization because of a
+      billing problem, so we ran all of our test suites locally instead.
+    </p>
+    <p>
+      We planned more analytics than we validated. Stroke and turn counting is still experimental, and spoken summaries and the
+      subscription are ideas, not features.
+    </p>
   </div>
 </section>
 
 <section class="section hero is-light" id="approach">
   <div class="container is-max-desktop content">
     <h2 class="title is-3">What we would do differently <span class="rubric">3.13.4</span></h2>
-    <p>With the same time and budget, we would test the riskiest assumption first: can this sonar reliably find a pool wall at the angles and speeds a swimmer creates?</p>
+    <p>
+      If we started over with the same time and the same budget of about $50 per person for parts, we would test the riskiest assumption
+      first: can this sonar reliably find a pool wall at the angles and speeds a real swimmer creates? In practice that means:
+    </p>
     <ul>
-      <li><strong>Put the sensor in water in week one,</strong> with a simple fixture and measured distances, before spending time on the enclosure or analytics.</li>
-      <li><strong>Freeze a small, measurable MVP:</strong> valid distance, clear cues, fault behavior and a safe mount, with three software and three hardware tests defined up front.</li>
-      <li><strong>Buy a second full sensor and motor set early,</strong> so two complete devices exist for the fleet and demo requirements.</li>
-      <li><strong>Keep one living specification,</strong> and record the reason whenever a part or target changes.</li>
-      <li><strong>Keep a known-good release</strong> and capture photos, waveforms, video and cloud screenshots at every milestone instead of at the end.</li>
-      <li><strong>Test fit, setup and cue meaning with swimmers and coaches</strong> before adding features.</li>
+      <li>getting the sensor in water during the first week, with a simple fixture and measured distances, before spending time on the enclosure or the analytics;</li>
+      <li>freezing a small MVP we could actually measure (valid distance, clear cues, fault behavior and a safe mount), with three software and three hardware tests written up front;</li>
+      <li>buying a second full sensor and motor set early, so we would have two complete devices for the fleet and demo requirements;</li>
+      <li>keeping one living spec and writing down why whenever a part or a target changes;</li>
+      <li>keeping a known-good release and saving photos, scope traces, video and cloud screenshots at every milestone, instead of collecting them at the end;</li>
+      <li>putting the device on real swimmers and coaches earlier, to check fit, setup and whether the cues make sense, before adding features.</li>
     </ul>
   </div>
 </section>
@@ -747,26 +809,29 @@
     <h2 class="title is-3">Would we change the system design? <span class="rubric">3.13.5</span></h2>
     <h3 class="title is-5">Was Bluetooth the right wireless choice?</h3>
     <p>
-      Yes, for what it does: setup and syncing on the pool deck with a phone or laptop. No radio would have worked underwater, which is why the
-      alerts never depend on it. We would make the passkey pairing the default, keep unsynced laps in flash so a reboot cannot lose them, and
-      test connection recovery with several pods at once.
+      Yes, for what we use it for, which is setup and syncing on the pool deck with a phone or laptop. Nothing would have worked
+      underwater, and that's exactly why the alerts don't depend on the radio. If we kept going, we would make passkey pairing the
+      default, save unsynced laps to flash so a reboot can't lose them, and test reconnecting with several pods at once.
     </p>
     <h3 class="title is-5">Would other sensors or actuators work better?</h3>
     <p>
-      We would compare sonar modules on measured range, beam width, angle tolerance, latency, size and power rather than on headline range.
-      We would also compare our ERM motor with the LRA we first planned, by testing how well each can be felt through a cap and how fast it
-      responds. The IMU should stay out of the alert path until it has been calibrated in the pool.
+      Possibly. We would compare sonar modules on measured range, beam width, angle tolerance, latency, size and power instead of the
+      headline range on the datasheet. We would also put our ERM motor side by side with the LRA we originally planned, to see which one
+      is easier to feel through a swim cap and responds faster. The IMU should stay out of the alert path until it has been calibrated in
+      a pool.
     </p>
     <h3 class="title is-5">Did our target market want something different?</h3>
     <p>
-      Partly. The feedback we got was about comfort, staying put, setting it up alone, moving between pools, backstroke and price, not about
-      analytics. A simple, dependable cue matters more at first than a long feature list. We also modeled a chest-strap mount as an
-      alternative to the goggle strap. Accessible setup (screen readers, spoken feedback) needs to be designed and tested with blind swimmers before we can claim it.
+      Somewhat. What people actually brought up was comfort, staying in place, setting it up alone, moving between pools, backstroke and
+      price, not analytics. A simple cue that always works matters more at first than a long feature list. We also designed a chest-strap
+      mount as an alternative to the goggle strap. Accessible setup, like screen-reader support or spoken feedback, would have to be
+      designed and tested with blind swimmers before we could claim it.
     </p>
-    <h3 class="title is-5">Next decisions</h3>
+    <h3 class="title is-5">What we would decide next</h3>
     <p>
-      Bring the smaller redesign's weight down to target before printing it, add an on/off or standby control (the sealed pod has no switch, and the firmware has no standby
-      command yet), keep unsynced sessions across reboots, and decide whether swimmers need to adjust vibration strength.
+      Get the smaller redesign down to the weight target before printing it, add an on/off or standby control (the sealed pod has no
+      switch, and the firmware doesn't have a standby command yet), keep unsynced sessions across reboots, and decide whether swimmers need
+      to adjust the vibration strength.
     </p>
   </div>
 </section>
@@ -776,8 +841,8 @@
   <div class="container is-max-desktop content">
     <h2 class="title is-3">Source code <span class="rubric">3.13.8</span></h2>
     <p>
-      All of our firmware and software is in the <a href="https://github.com/ese5180/f26-t11-aquatap">IoT Venture repository</a>, which is
-      private to the course organization. This website is in the same repository.
+      All of our firmware and software is in our <a href="https://github.com/ese5180/f26-t11-aquatap">IoT Venture repository</a>, which
+      is private to the course organization. This website lives in the same repository.
     </p>
     <div class="table-container">
       <table class="table is-fullwidth is-striped">
@@ -803,17 +868,17 @@ python tools/test_dashboard_contract.py</code></pre>
 <section class="section" id="ai">
   <div class="container is-max-desktop content">
     <h2 class="title is-3">AI disclosure <span class="rubric">3.13.9</span></h2>
-    <p>We used AI tools throughout the project, and we treated their output as drafts to be checked, not as evidence.</p>
+    <p>We used AI tools a lot this semester, and we treated what they produced as drafts that still had to be tested.</p>
     <ul>
-      <li><strong>OpenAI Codex</strong> helped with the closed-loop checkoffs (requirement prompts, the bench tool, analysis scripts) and built the first version of this website.</li>
-      <li><strong>Anthropic Claude Code</strong> helped write firmware (the secure update design, fleet diagnostics, the swim and IMU firmware), the browser dashboard, the CadQuery enclosure model and its checks, CI fixes and documentation, including this version of the website. Commits it helped with are marked with a co-author line.</li>
-      <li><strong>Hapimatic</strong> ran the agent sessions for the closed-loop work, with each build, flash and capture logged.</li>
-      <li><strong>OpenAI image generation</strong> made the AquaTap wordmark.</li>
+      <li>OpenAI Codex helped with the closed-loop checkoffs (the requirement prompts, the bench tool and the analysis scripts) and built the first version of this website.</li>
+      <li>Anthropic Claude Code helped write firmware (the secure update design, fleet diagnostics, and the swim and IMU firmware), the browser dashboard, the CadQuery enclosure model and its checks, the CI fixes and documentation, including this version of the website. Commits it helped with have a co-author line.</li>
+      <li>Hapimatic ran the agent sessions for the closed-loop work and logged every build, flash and capture.</li>
+      <li>The AquaTap wordmark was made with OpenAI image generation.</li>
     </ul>
     <p>
-      The team set the requirements, assembled the hardware, ran the bench and phone tests, took the Saleae and PPK2 measurements, and
-      reviewed and accepted the code. Every result on this page comes from a human-operated measurement, a saved screenshot or a test run,
-      and anything that was only simulated or is untested is labeled as such.
+      We set the requirements, assembled the hardware, ran the bench and phone tests, took the Saleae and PPK2 measurements, and reviewed
+      and accepted the code ourselves. Every result on this page comes from a measurement we made, a saved screenshot or a test run, and
+      anything that was only simulated or is still untested is labeled that way.
     </p>
   </div>
 </section>
