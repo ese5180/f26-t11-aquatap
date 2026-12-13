@@ -160,7 +160,7 @@
         <li><a href="#security">Security</a></li>
         <li><a href="#validation">Requirements and test evidence</a></li>
         <li><a href="#bench">Closed-loop development</a></li>
-        <li><a href="#successes">What went well</a></li>
+        <li><a href="#successes">What we consider a success</a></li>
         <li><a href="#challenges">What didn't go well</a></li>
         <li><a href="#approach">What we would do differently</a></li>
         <li><a href="#design-changes">Would we change the design?</a></li>
@@ -721,7 +721,12 @@
 <!-- Retrospective (3.13.2 - 3.13.5) -->
 <section class="section hero is-light" id="successes">
   <div class="container is-max-desktop content">
-    <h2 class="title is-3">What went well, and why <span class="rubric">3.13.2</span></h2>
+    <h2 class="title is-3">What we consider a success, and why <span class="rubric">3.13.2</span></h2>
+    <p>
+      We consider AquaTap a success in three ways. The core feature, warning a swimmer before the wall, runs entirely on the pod and
+      works without any connection. The surrounding system (dashboard, signed updates and Memfault monitoring) works end to end. And we
+      backed our results with tests and measurements instead of relying on a live demo alone. In more detail:
+    </p>
     <p>
       Keeping the alert loop on the pod was probably our best decision. The sonar, the cue logic and the motor never need a connection,
       so the main feature works underwater, where no radio can reach. The policy behind it passes all 23 of its tests.
