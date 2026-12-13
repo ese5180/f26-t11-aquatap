@@ -147,3 +147,5 @@ table.req td:first-child { white-space: nowrap; }
   color: var(--text-primary);
   margin-top: 0.5rem;
 }
+
+.demo-video { display: block; width: 100%; max-width: 900px; margin: 0 auto; border-radius: var(--border-radius); background: #000; }
