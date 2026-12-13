@@ -485,7 +485,7 @@ The IMU results above come from fresh recordings. The screenshot-based 10 s resu
 | Nov 16 | Fleet management                 | OTA and telemetry for multi-unit pools                                                  |
 | Nov 23 | Stakeholder meeting              | Interviews with swimmers, coaches, and pool operators complete                          |
 | Dec 7  | Demo Day: MVP + pitch            | Wearable + purchased beacon working in pool trials                                      |
-| Dec 12 | Final report (website)           |                                                                                         |
+| Dec 12 | Final report (website)           | [Project website](https://ese5180.github.io/f26-t11-aquatap/) with the retrospective and demo video |
 
 ## 3.5 Wireless Demo & Secure Firmware Updates
 
@@ -742,3 +742,14 @@ node tools/dashboard/server.mjs --open        # AquaTap Live dashboard (tools/da
 
 Without the Memfault project key, add `-AllowPlaceholderCloudKey`: the image
 works but **cannot demonstrate live cloud data**.
+
+## 3.13 Final Report
+
+Our final report is on the project website: **https://ese5180.github.io/f26-t11-aquatap/**
+
+- [Demo video](https://ese5180.github.io/f26-t11-aquatap/#demo-video) (under 5 minutes)
+- [What went well](https://ese5180.github.io/f26-t11-aquatap/#successes), [what didn't](https://ese5180.github.io/f26-t11-aquatap/#challenges), [what we would do differently](https://ese5180.github.io/f26-t11-aquatap/#approach) and [design changes](https://ese5180.github.io/f26-t11-aquatap/#design-changes)
+- [Hardware photos and CAD](https://ese5180.github.io/f26-t11-aquatap/#media)
+- [Source code](https://ese5180.github.io/f26-t11-aquatap/#source) and [AI disclosure](https://ese5180.github.io/f26-t11-aquatap/#ai)
+
+The website source is in [website/](website/).
